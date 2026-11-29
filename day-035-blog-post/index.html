@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="en" class="dark scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Day 035: Blog Post & Editorial Reading Studio | Daily UI/UX</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Google Fonts: Newsreader, Playfair Display, Inter, JetBrains Mono, Space Grotesk -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,600&family=Playfair+Display:ital,wght@0,600;0,700;0,800;0,900;1,600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            edit: {
+              brand: '#6366F1',       // Indigo editorial accent
+              brandHover: '#4F46E5',
+              sepiaBg: '#FBF7EE',      // Warm paper cream
+              sepiaCard: '#F4ECE0',
+              sepiaText: '#2D2926',
+              sepiaBorder: '#E6DCB8',
+              obsidian: '#090D16',     // Deep obsidian dark
+              card: '#0F1523',
+              surface: '#151D30',
+              border: '#1F2B44',
+              borderLight: '#2F3F63'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            serif: ['Newsreader', 'Georgia', 'serif'],
+            display: ['Playfair Display', 'Georgia', 'serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+            accent: ['Space Grotesk', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #090D16;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1F2B44;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #2F3F63;
+    }
+
+    /* Glassmorphism */
+    .glass-card {
+      background: rgba(15, 21, 35, 0.85);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .glass-panel {
+      background: rgba(21, 29, 48, 0.72);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    /* Editorial Drop Cap */
+    .drop-cap::first-letter {
+      float: left;
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 4.5rem;
+      line-height: 0.8;
+      padding-top: 4px;
+      padding-right: 12px;
+      padding-bottom: 2px;
+      color: #818CF8;
+      font-weight: 700;
+    }
+
+    /* Theme Styles */
+    body.theme-sepia {
+      background-color: #FBF7EE !important;
+      color: #2D2926 !important;
+    }
+    body.theme-sepia .article-body {
+      color: #2D2926 !important;
+    }
+    body.theme-sepia .glass-card, 
+    body.theme-sepia .glass-panel {
+      background: rgba(244, 236, 224, 0.9) !important;
+      border-color: #E6DCB8 !important;
+      color: #2D2926 !important;
+    }
+    body.theme-sepia header {
+      background: rgba(251, 247, 238, 0.95) !important;
+      border-color: #E6DCB8 !important;
+    }
+
+    body.theme-oled {
+      background-color: #000000 !important;
+      color: #E2E8F0 !important;
+    }
+    body.theme-oled .glass-card,
+    body.theme-oled .glass-panel {
+      background: #080808 !important;
+      border-color: #1A1A1A !important;
+    }
+
+    body.theme-white {
+      background-color: #FFFFFF !important;
+      color: #0F172A !important;
+    }
+    body.theme-white .article-body {
+      color: #1E293B !important;
+    }
+    body.theme-white .glass-card, 
+    body.theme-white .glass-panel {
+      background: #F8FAFC !important;
+      border-color: #E2E8F0 !important;
+      color: #0F172A !important;
+    }
+    body.theme-white header {
+      background: rgba(255, 255, 255, 0.95) !important;
+      border-color: #E2E8F0 !important;
+    }
+
+    /* Focus Mode - Hides header & chrome for pure distraction-free reading */
+    body.focus-mode header,
+    body.focus-mode #reading-sidebar,
+    body.focus-mode footer,
+    body.focus-mode #floating-audio-bar {
+      display: none !important;
+    }
+    body.focus-mode #article-container {
+      max-width: 760px !important;
+      margin: 0 auto !important;
+      padding-top: 4rem !important;
+    }
+  </style>
+</head>
+<body id="page-body" class="bg-edit-obsidian text-slate-100 min-h-screen selection:bg-indigo-500 selection:text-white flex flex-col font-serif relative overflow-x-hidden">
+
+  <!-- Sticky Top Reading Progress Bar -->
+  <div class="fixed top-0 inset-x-0 h-1 z-50 bg-slate-800 pointer-events-none">
+    <div id="reading-progress-fill" class="h-full bg-gradient-to-r from-indigo-500 via-purple-400 to-cyan-400 transition-all duration-75" style="width: 0%;"></div>
+  </div>
+
+  <!-- Live ARIA Announcer for Screen Readers -->
+  <div id="reader-announcer" class="sr-only" aria-live="polite" aria-atomic="true">
+    Editorial reader initialized. 8 minute estimated reading time.
+  </div>
+
+  <!-- Contextual Text Selection Quote Tooltip -->
+  <div id="selection-tooltip" class="fixed z-50 hidden -translate-x-1/2 -translate-y-full mb-2 bg-slate-900 border border-indigo-500/50 rounded-xl p-1 shadow-2xl flex items-center gap-1 font-sans text-xs">
+    <button id="copy-quote-btn" class="px-2.5 py-1 rounded-lg hover:bg-slate-800 text-slate-200 hover:text-white flex items-center gap-1.5 transition-colors font-medium">
+      <i data-lucide="copy" class="w-3.5 h-3.5 text-indigo-400"></i>
+      <span>Copy Quote</span>
+    </button>
+    <div class="h-3 w-[1px] bg-slate-700"></div>
+    <button id="share-quote-btn" class="px-2.5 py-1 rounded-lg hover:bg-slate-800 text-slate-200 hover:text-white flex items-center gap-1.5 transition-colors font-medium">
+      <i data-lucide="share-2" class="w-3.5 h-3.5 text-cyan-400"></i>
+      <span>Share</span>
+    </button>
+  </div>
+
+  <!-- Top Sticky Navigation Bar -->
+  <header class="sticky top-0 z-40 border-b border-edit-border/80 bg-edit-obsidian/90 backdrop-blur-xl font-sans">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      
+      <!-- Brand & Hub Nav -->
+      <div class="flex items-center gap-3">
+        <a href="../" class="group flex items-center gap-2 text-slate-400 hover:text-white transition-colors">
+          <div class="w-8 h-8 rounded-lg bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400 group-hover:bg-indigo-600 group-hover:text-white transition-all shadow-sm">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          </div>
+          <span class="text-xs font-mono font-medium hidden sm:inline text-slate-400 group-hover:text-slate-200">Daily UI Hub</span>
+        </a>
+        <div class="h-4 w-[1px] bg-edit-border"></div>
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-lg bg-gradient-to-tr from-indigo-600 via-purple-500 to-cyan-400 flex items-center justify-center text-white shadow-md shadow-indigo-500/30 font-bold font-display text-sm">
+            35
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-sm font-bold tracking-tight text-white font-display">The Monocle Dispatch</h1>
+              <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                ESSAY ISSUE #84
+              </span>
+            </div>
+            <p class="text-[11px] text-slate-400 hidden md:block">Longform Editorial Studio &amp; Distraction-Free Reader</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Controls: Reading Themes, Font Controls & Focus Mode -->
+      <div class="flex items-center gap-2.5">
+        
+        <!-- Reading Theme Selector (Obsidian, Sepia, OLED, White) -->
+        <div class="flex items-center bg-edit-surface border border-edit-border rounded-xl p-1 text-xs font-mono">
+          <button class="theme-btn active-theme p-1.5 rounded-lg text-indigo-400 bg-indigo-500/20" data-theme="obsidian" title="Obsidian Dark Theme">
+            <i data-lucide="moon" class="w-3.5 h-3.5"></i>
+          </button>
+          <button class="theme-btn p-1.5 rounded-lg text-slate-400 hover:text-amber-500" data-theme="sepia" title="Warm Paper / Sepia Theme">
+            <i data-lucide="coffee" class="w-3.5 h-3.5"></i>
+          </button>
+          <button class="theme-btn p-1.5 rounded-lg text-slate-400 hover:text-white" data-theme="oled" title="OLED Pure Black Theme">
+            <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
+          </button>
+          <button class="theme-btn p-1.5 rounded-lg text-slate-400 hover:text-slate-800" data-theme="white" title="Nordic Light White Theme">
+            <i data-lucide="sun" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+
+        <!-- Font Size Scaler (A- / A+) -->
+        <div class="hidden sm:flex items-center bg-edit-surface border border-edit-border rounded-xl p-1 text-xs font-mono">
+          <button id="font-decrease-btn" class="px-2 py-1 rounded-lg text-slate-400 hover:text-white" title="Decrease Font Size">A-</button>
+          <span id="font-size-label" class="px-1 text-[11px] font-bold text-slate-300">100%</span>
+          <button id="font-increase-btn" class="px-2 py-1 rounded-lg text-slate-400 hover:text-white" title="Increase Font Size">A+</button>
+        </div>
+
+        <!-- Typography Family Switcher (Serif, Sans, Mono) -->
+        <div class="hidden md:flex items-center bg-edit-surface border border-edit-border rounded-xl p-1 text-xs font-mono">
+          <button class="font-fam-btn active-fam px-2.5 py-1 rounded-lg font-serif font-bold text-indigo-300 bg-indigo-950/40" data-font="serif">Serif</button>
+          <button class="font-fam-btn px-2.5 py-1 rounded-lg font-sans text-slate-400 hover:text-white" data-font="sans">Sans</button>
+          <button class="font-fam-btn px-2.5 py-1 rounded-lg font-mono text-slate-400 hover:text-white" data-font="mono">Mono</button>
+        </div>
+
+        <!-- Audio Synthesizer Feedback Toggle -->
+        <button id="sound-toggle-btn" class="p-2 rounded-xl bg-edit-surface border border-edit-border text-slate-400 hover:text-indigo-400 transition-all flex items-center justify-center text-xs" title="Toggle audio feedback">
+          <i id="sound-icon" data-lucide="volume-2" class="w-4 h-4 text-emerald-400"></i>
+        </button>
+
+        <!-- Focus Mode Toggle (Distraction-Free) -->
+        <button id="focus-mode-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-semibold text-xs shadow-md shadow-indigo-600/30 transition-all transform active:scale-95">
+          <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Focus Mode</span>
+        </button>
+
+      </div>
+
+    </div>
+  </header>
+
+  <!-- Main Editorial Workspace -->
+  <main class="relative z-10 flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
+    
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+      
+      <!-- LEFT ARTICLE STREAM (8 Cols) -->
+      <article id="article-container" class="lg:col-span-8 space-y-8 max-w-[720px] mx-auto lg:mx-0">
+        
+        <!-- Article Header & Metadata -->
+        <header class="space-y-4 pb-6 border-b border-edit-border/80 font-sans">
+          
+          <!-- Category & Tag Pills -->
+          <div class="flex flex-wrap items-center gap-2 text-xs font-mono">
+            <span class="px-2.5 py-0.5 rounded-full bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 font-bold">
+              ESSAY &amp; DESIGN CRITIQUE
+            </span>
+            <span class="text-slate-500">•</span>
+            <span class="text-slate-400">8 min read (1,940 words)</span>
+            <span class="text-slate-500">•</span>
+            <span class="text-slate-400">Published Nov 29, 2026</span>
+          </div>
+
+          <!-- Headline -->
+          <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold font-display text-white tracking-tight leading-tight">
+            The Architecture of Quiet Computing: Designing Beyond the Attention Economy
+          </h1>
+
+          <!-- Subtitle / Lede -->
+          <p class="text-lg sm:text-xl font-serif text-slate-300 italic leading-relaxed">
+            Why the future of software belongs to interfaces that respect human stillness, sovereign cognitive energy, and ambient spatial calm.
+          </p>
+
+          <!-- Author Info Row -->
+          <div class="flex items-center justify-between pt-4 text-xs">
+            <div class="flex items-center gap-3">
+              <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80" alt="Elena Vance" class="w-11 h-11 rounded-full object-cover border-2 border-indigo-500/50">
+              <div>
+                <div class="flex items-center gap-1.5 font-bold text-white font-sans">
+                  <span>Elena Vance</span>
+                  <span class="inline-flex items-center px-1 rounded text-[9px] bg-indigo-500/20 text-indigo-400 font-mono">
+                    <i data-lucide="check" class="w-2.5 h-2.5 mr-0.5"></i> Verified
+                  </span>
+                </div>
+                <p class="text-[11px] text-slate-400 font-mono">Principal Systems Architect @ Aetheris Labs</p>
+              </div>
+            </div>
+
+            <!-- Follow Author Button -->
+            <button id="author-follow-btn" class="px-3.5 py-1.5 rounded-xl bg-edit-surface hover:bg-indigo-600 hover:text-white border border-edit-border text-slate-200 text-xs font-semibold font-sans transition-all">
+              Follow
+            </button>
+          </div>
+
+        </header>
+
+        <!-- Article Hero Image -->
+        <figure class="rounded-2xl overflow-hidden border border-edit-border/80 shadow-2xl relative group">
+          <img 
+            src="https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=1400&q=80" 
+            alt="Minimalist architectural space with warm natural light"
+            class="w-full h-[380px] object-cover transition-transform duration-700 group-hover:scale-105"
+          >
+          <figcaption class="p-3 bg-black/60 backdrop-blur-md text-[11px] font-mono text-slate-400 flex items-center justify-between font-sans">
+            <span>Spatial acoustics study, Zurich Design Pavilion, 2026.</span>
+            <span>Photo via Unsplash</span>
+          </figcaption>
+        </figure>
+
+        <!-- Article Body Text -->
+        <div id="article-body" class="article-body space-y-6 text-lg sm:text-[19px] leading-relaxed text-slate-200">
+          
+          <!-- Section 1 -->
+          <p class="drop-cap">
+            For the past two decades, our software industry has been governed by a singular, unexamined dogma: <em class="text-indigo-400">engagement maximization</em>. Every push notification, badge counter, endless algorithmic scroll, and fluorescent pulsing modal was deliberately engineered to exploit human dopamine pathways. We built digital casinos and called them productivity suites.
+          </p>
+
+          <p>
+            Yet as we cross into 2026, a profound philosophical exhaustion has set in. Knowledge workers, researchers, and creators are no longer impressed by software that screams for their attention. They are fleeing to quiet tools—Markdown files stored as local text, distraction-free typography workspaces, e-ink spatial tablets, and systems that do their work with elegant restraint <button class="citation-btn text-xs font-mono text-indigo-400 hover:underline px-1 py-0.5 rounded bg-indigo-500/10 font-bold" data-citation="1">[1]</button>.
+          </p>
+
+          <!-- Section 2: Table of Contents Target Heading -->
+          <h2 id="heading-hemodynamics" class="text-2xl sm:text-3xl font-bold font-display text-white pt-6 pb-1 border-b border-edit-border/60 scroll-mt-24">
+            I. Cognitive Hemodynamics: The True Cost of Interruption
+          </h2>
+
+          <p>
+            When a designer or programmer is interrupted by an unsolicited ping, cognitive science shows that returning to deep flow requires an average of twenty-three minutes and fifteen seconds <button class="citation-btn text-xs font-mono text-indigo-400 hover:underline px-1 py-0.5 rounded bg-indigo-500/10 font-bold" data-citation="2">[2]</button>. But the penalty is not merely temporal—it is biological. Task-switching floods the prefrontal cortex with cortisol, depleting glycogen reserves and leaving the intellect fatigued before midday.
+          </p>
+
+          <!-- Editorial Pull Quote -->
+          <figure class="my-8 pl-6 border-l-4 border-indigo-500 italic text-xl sm:text-2xl font-serif text-indigo-200 bg-indigo-950/20 py-4 pr-4 rounded-r-2xl">
+            “The most sophisticated piece of software is not the one that commands your gaze the longest; it is the one that disappears the fastest after fulfilling your intent.”
+          </figure>
+
+          <p>
+            Quiet computing demands that interfaces invert their operational relationship with the human nervous system. Rather than being <strong class="text-white">push-first</strong>, quiet software is strictly <strong class="text-white">pull-sovereign</strong>. It remains dormant, silent, and aesthetically serene until summoned by deliberate human intention.
+          </p>
+
+          <!-- Section 3: Technical Architecture -->
+          <h2 id="heading-principles" class="text-2xl sm:text-3xl font-bold font-display text-white pt-6 pb-1 border-b border-edit-border/60 scroll-mt-24">
+            II. The Four Pillars of Quiet Interface Architecture
+          </h2>
+
+          <p>
+            To translate this ethos into concrete engineering practices, our laboratory at Aetheris developed a four-tier design matrix:
+          </p>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 my-6 font-sans text-xs">
+            <div class="p-4 rounded-xl border border-edit-border bg-edit-surface/60">
+              <div class="flex items-center gap-2 mb-1.5 font-bold text-white">
+                <i data-lucide="shield-off" class="w-4 h-4 text-indigo-400"></i>
+                <span>1. Zero Unsolicited Telemetry</span>
+              </div>
+              <p class="text-slate-400 leading-normal">No badges, red dots, or notification trays unless explicit life-safety thresholds are breached.</p>
+            </div>
+
+            <div class="p-4 rounded-xl border border-edit-border bg-edit-surface/60">
+              <div class="flex items-center gap-2 mb-1.5 font-bold text-white">
+                <i data-lucide="palette" class="w-4 h-4 text-cyan-400"></i>
+                <span>2. Low-Luminance Typography</span>
+              </div>
+              <p class="text-slate-400 leading-normal">High-legibility serif typefaces calibrated to ambient room lumens rather than blinding neon whites.</p>
+            </div>
+
+            <div class="p-4 rounded-xl border border-edit-border bg-edit-surface/60">
+              <div class="flex items-center gap-2 mb-1.5 font-bold text-white">
+                <i data-lucide="database" class="w-4 h-4 text-emerald-400"></i>
+                <span>3. Local-First Sovereignty</span>
+              </div>
+              <p class="text-slate-400 leading-normal">Immediate client-side execution with offline durability. No loading spinners or cloud round-trip stutters.</p>
+            </div>
+
+            <div class="p-4 rounded-xl border border-edit-border bg-edit-surface/60">
+              <div class="flex items-center gap-2 mb-1.5 font-bold text-white">
+                <i data-lucide="sparkles" class="w-4 h-4 text-amber-400"></i>
+                <span>4. Micro-Acoustic Tactility</span>
+              </div>
+              <p class="text-slate-400 leading-normal">Subtle auditory feedback synthesized directly in Web Audio, replacing jarring synthesized bells.</p>
+            </div>
+          </div>
+
+          <!-- Code Snippet Demonstration -->
+          <div class="my-6 rounded-2xl border border-edit-border bg-black/80 overflow-hidden font-mono text-xs shadow-xl">
+            <div class="flex items-center justify-between px-4 py-2.5 border-b border-slate-800 bg-slate-900/60 font-sans">
+              <span class="text-slate-400 font-mono text-[11px] flex items-center gap-1.5">
+                <i data-lucide="code-2" class="w-3.5 h-3.5 text-indigo-400"></i>
+                ambient-calm.css
+              </span>
+              <button id="copy-code-btn" class="text-slate-400 hover:text-white flex items-center gap-1 text-[11px] transition-colors">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                <span>Copy CSS</span>
+              </button>
+            </div>
+            <pre class="p-4 text-slate-300 overflow-x-auto leading-relaxed"><code>/* Respecting human circadian rhythms */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --text-primary: #e2e8f0;      /* Soft parchment, not #ffffff */
+    --surface-quiet: #090d16;     /* Deep velvet obsidian */
+    --measure-optimal: 68ch;      /* 45-75 chars optimal eye tracking */
+    --line-height-reading: 1.75;  /* Breathing space for cognitive flow */
+  }
+}</code></pre>
+          </div>
+
+          <!-- Section 4: The Path Forward -->
+          <h2 id="heading-conclusion" class="text-2xl sm:text-3xl font-bold font-display text-white pt-6 pb-1 border-b border-edit-border/60 scroll-mt-24">
+            III. Toward Dignified Human Tools
+          </h2>
+
+          <p>
+            When we look back at the early decades of the consumer web, our descendents will view notification-saturated feeds with the same bewilderment we feel toward early industrial factories that dumped raw soot into residential air.
+          </p>
+
+          <p>
+            Quiet computing is not an aesthetic retreat from technological ambition; it is the ultimate expression of engineering maturity. The most powerful tools ever crafted by our species—the violin, the compass, the fountain pen, the telescope—never once vibrated to tell their users that somebody else had an opinion. They simply waited in quiet reverence for the hands of the artisan.
+          </p>
+
+        </div>
+
+        <!-- Citation Explanatory Card (Interactive Footnote Popover) -->
+        <div id="citation-box" class="hidden p-4 rounded-xl border border-indigo-500/40 bg-indigo-950/20 text-xs font-sans space-y-1 transition-all">
+          <div class="flex items-center justify-between font-bold text-indigo-300">
+            <span id="citation-title">Citation [1]</span>
+            <button id="close-citation-btn" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+          </div>
+          <p id="citation-text" class="text-slate-300 font-mono text-[11px]">Mark, G., et al. (2024). "The Cost of Interrupted Work: More Speed and Stress." University of California Human-Computer Interaction Lab.</p>
+        </div>
+
+        <!-- Inline Newsletter Box -->
+        <div class="my-10 p-6 sm:p-8 rounded-2xl border border-indigo-500/30 bg-gradient-to-tr from-indigo-950/30 via-edit-surface/60 to-purple-950/30 shadow-2xl font-sans">
+          <div class="max-w-md space-y-2 mb-4">
+            <span class="text-xs font-mono font-bold text-indigo-400 uppercase tracking-wider">The Monocle Dispatch Weekly</span>
+            <h3 class="text-xl font-bold text-white font-display">Deep Architectural Insights Every Sunday</h3>
+            <p class="text-xs text-slate-400">Join 45,000+ senior designers, engineers, and founders exploring spatial computing, human factors, and dignified digital tools.</p>
+          </div>
+
+          <form id="newsletter-form" class="flex flex-col sm:flex-row gap-2">
+            <input type="email" id="newsletter-email" required placeholder="Enter your work email address..." class="flex-1 px-4 py-2.5 rounded-xl bg-edit-obsidian border border-edit-border text-white text-xs font-mono focus:outline-none focus:border-indigo-500">
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs transition-all shadow-md shadow-indigo-600/30 flex-shrink-0">
+              Subscribe Free
+            </button>
+          </form>
+        </div>
+
+        <!-- Article Bottom Footer & Clapper Interactive Widget -->
+        <footer class="pt-6 border-t border-edit-border/80 flex items-center justify-between font-sans">
+          
+          <!-- Clapper Button with Particle Effect & Sound -->
+          <div class="flex items-center gap-3">
+            <button id="clap-btn" class="group flex items-center gap-2 px-4 py-2 rounded-xl bg-edit-surface hover:bg-indigo-600/20 border border-edit-border hover:border-indigo-500/50 text-slate-300 hover:text-indigo-300 transition-all transform active:scale-90" title="Clap to appreciate this essay">
+              <span class="text-lg group-hover:scale-125 transition-transform inline-block">👏</span>
+              <span id="clap-count" class="font-bold font-mono text-sm">342</span>
+            </button>
+            <span class="text-xs text-slate-500 hidden sm:inline">Tap up to 50 times to support</span>
+          </div>
+
+          <!-- Social Share Buttons -->
+          <div class="flex items-center gap-2">
+            <button class="share-trigger p-2 rounded-xl bg-edit-surface hover:bg-slate-800 text-slate-400 hover:text-white border border-edit-border transition-colors" data-platform="x" title="Share on X / Twitter">
+              <i data-lucide="twitter" class="w-4 h-4"></i>
+            </button>
+            <button class="share-trigger p-2 rounded-xl bg-edit-surface hover:bg-slate-800 text-slate-400 hover:text-white border border-edit-border transition-colors" data-platform="linkedin" title="Share on LinkedIn">
+              <i data-lucide="linkedin" class="w-4 h-4"></i>
+            </button>
+            <button class="share-trigger p-2 rounded-xl bg-edit-surface hover:bg-slate-800 text-slate-400 hover:text-white border border-edit-border transition-colors" data-platform="copy" title="Copy Article URL">
+              <i data-lucide="link" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+        </footer>
+
+      </article>
+
+      <!-- RIGHT SIDEBAR: Table of Contents, Reading Telemetry & Author Profile (4 Cols) -->
+      <aside id="reading-sidebar" class="hidden lg:block lg:col-span-4 sticky top-24 space-y-6 font-sans">
+        
+        <!-- Table of Contents Card -->
+        <div class="glass-card rounded-2xl p-5 border border-edit-border shadow-xl">
+          <div class="flex items-center gap-2 pb-3 border-b border-edit-border/80 mb-3 text-xs font-mono">
+            <i data-lucide="list-ordered" class="w-4 h-4 text-indigo-400"></i>
+            <span class="font-bold text-white uppercase tracking-wider">Table of Contents</span>
+          </div>
+
+          <nav class="space-y-1 text-xs">
+            <a href="#heading-hemodynamics" class="toc-link block px-2.5 py-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/60 transition-colors">
+              I. Cognitive Hemodynamics
+            </a>
+            <a href="#heading-principles" class="toc-link block px-2.5 py-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/60 transition-colors">
+              II. Four Pillars of Quiet Architecture
+            </a>
+            <a href="#heading-conclusion" class="toc-link block px-2.5 py-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/60 transition-colors">
+              III. Toward Dignified Human Tools
+            </a>
+          </nav>
+        </div>
+
+        <!-- Audio Narration Widget -->
+        <div id="floating-audio-bar" class="glass-card rounded-2xl p-5 border border-edit-border shadow-xl space-y-3">
+          <div class="flex items-center justify-between text-xs font-mono">
+            <span class="font-bold text-white flex items-center gap-1.5">
+              <i data-lucide="headphones" class="w-3.5 h-3.5 text-cyan-400"></i>
+              Listen to Narration
+            </span>
+            <span id="audio-time-label" class="text-slate-400">00:00 / 07:42</span>
+          </div>
+
+          <div class="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
+            <div id="audio-progress-bar" class="h-full bg-gradient-to-r from-indigo-500 to-cyan-400 rounded-full" style="width: 0%;"></div>
+          </div>
+
+          <div class="flex items-center justify-between pt-1">
+            <button id="narration-play-btn" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs flex items-center gap-1.5 transition-all shadow-md shadow-indigo-600/30">
+              <i id="narration-icon" data-lucide="play" class="w-3.5 h-3.5 fill-current"></i>
+              <span id="narration-label">Play (AI Voice)</span>
+            </button>
+
+            <!-- Playback Speed Switcher -->
+            <button id="playback-speed-btn" class="px-2.5 py-1 rounded-lg bg-edit-surface border border-edit-border text-[11px] font-mono text-slate-300 hover:text-white font-bold">
+              1.0x Speed
+            </button>
+          </div>
+        </div>
+
+        <!-- Related Stories in Series -->
+        <div class="glass-panel rounded-2xl p-5 border border-edit-border text-xs space-y-3">
+          <span class="font-mono text-[10px] text-slate-400 uppercase tracking-wider block">More from Elena Vance:</span>
+          
+          <a href="#" class="block group">
+            <h5 class="text-xs font-bold text-slate-200 group-hover:text-indigo-400 transition-colors">The Physicality of Software: Why Tactile UI Triumphs</h5>
+            <span class="text-[10px] font-mono text-slate-500">6 min read • Oct 2026</span>
+          </a>
+
+          <a href="#" class="block group pt-2 border-t border-slate-800">
+            <h5 class="text-xs font-bold text-slate-200 group-hover:text-indigo-400 transition-colors">E-Ink Ergonomics in High-Stress Environments</h5>
+            <span class="text-[10px] font-mono text-slate-500">11 min read • Sep 2026</span>
+          </a>
+        </div>
+
+      </aside>
+
+    </div>
+
+  </main>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-6 right-6 z-50 flex flex-col gap-2 pointer-events-none font-sans"></div>
+
+  <!-- Footer -->
+  <footer class="mt-20 border-t border-edit-border/70 bg-edit-obsidian py-8 text-center text-xs text-slate-500 font-sans">
+    <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="flex items-center gap-2">
+        <span class="font-display font-bold text-slate-300">Daily UI/UX Series</span>
+        <span class="text-slate-600">•</span>
+        <span>Day 035: Blog Post &amp; Editorial Reading Studio</span>
+      </div>
+      <div class="font-mono text-[11px] text-slate-400">
+        Engineered with Newsreader Serif, Web Audio API Sound Synthesis &amp; Theme Matrix
+      </div>
+    </div>
+  </footer>
+
+  <!-- Editorial Engine Script -->
+  <script>
+    // --- 1. Sound Synthesis Engine (Web Audio API) ---
+    class EditorialSoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          if (AudioContext) {
+            this.ctx = new AudioContext();
+          }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      playPageTick(pitch = 550) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(pitch, this.ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(pitch * 0.8, this.ctx.currentTime + 0.03);
+
+        gain.gain.setValueAtTime(0.03, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + 0.03);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc.start();
+        osc.stop(this.ctx.currentTime + 0.035);
+      }
+
+      playClapSound() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+
+        // Dual burst to simulate physical hand clap
+        const now = this.ctx.currentTime;
+        [0, 0.025].forEach((offset) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(320, now + offset);
+          osc.frequency.exponentialRampToValueAtTime(90, now + offset + 0.06);
+
+          gain.gain.setValueAtTime(0.06, now + offset);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.06);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+
+          osc.start(now + offset);
+          osc.stop(now + offset + 0.065);
+        });
+      }
+
+      playNarrationVoiceTick(step) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+
+        // Subtle rhythmic syllabic clicks simulating AI speech stream
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        const freqs = [320, 360, 400, 280];
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freqs[step % freqs.length], this.ctx.currentTime);
+
+        gain.gain.setValueAtTime(0.015, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + 0.04);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc.start();
+        osc.stop(this.ctx.currentTime + 0.045);
+      }
+    }
+
+    const sound = new EditorialSoundEngine();
+
+    // --- 2. State & Preferences ---
+    const prefs = {
+      theme: 'obsidian',
+      fontSizeScale: 100, // 85% to 130%
+      fontFamily: 'serif',
+      focusMode: false,
+      claps: 342,
+      isFollowing: false,
+      isNarrating: false,
+      narrationSpeed: 1.0,
+      narrationProgress: 0
+    };
+
+    // --- 3. DOM & Interactivity Setup ---
+    document.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) {
+        lucide.createIcons();
+      }
+
+      const bodyEl = document.getElementById('page-body');
+      const articleBody = document.getElementById('article-body');
+
+      // 1. Reading Progress Bar Ticker
+      window.addEventListener('scroll', () => {
+        const scrollTop = window.scrollY;
+        const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+        const progress = Math.min(100, Math.max(0, (scrollTop / docHeight) * 100));
+        document.getElementById('reading-progress-fill').style.width = `${progress}%`;
+      });
+
+      // 2. Reading Theme Switcher (Obsidian, Sepia, OLED, White)
+      const themeBtns = document.querySelectorAll('.theme-btn');
+      themeBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          themeBtns.forEach(b => b.className = 'theme-btn p-1.5 rounded-lg text-slate-400 hover:text-white');
+          btn.className = 'theme-btn active-theme p-1.5 rounded-lg text-indigo-400 bg-indigo-500/20';
+
+          const t = btn.dataset.theme;
+          prefs.theme = t;
+          bodyEl.className = `min-h-screen selection:bg-indigo-500 selection:text-white flex flex-col relative overflow-x-hidden ${prefs.fontFamily === 'serif' ? 'font-serif' : (prefs.fontFamily === 'sans' ? 'font-sans' : 'font-mono')} theme-${t}`;
+          
+          sound.playPageTick(600);
+          showToast(`Applied ${t.toUpperCase()} reading palette`);
+        });
+      });
+
+      // 3. Font Size Scaling (A- / A+)
+      const fontSizeLabel = document.getElementById('font-size-label');
+      document.getElementById('font-increase-btn').addEventListener('click', () => {
+        if (prefs.fontSizeScale < 130) {
+          prefs.fontSizeScale += 10;
+          applyTypography();
+          sound.playPageTick(700);
+        }
+      });
+      document.getElementById('font-decrease-btn').addEventListener('click', () => {
+        if (prefs.fontSizeScale > 85) {
+          prefs.fontSizeScale -= 10;
+          applyTypography();
+          sound.playPageTick(500);
+        }
+      });
+
+      function applyTypography() {
+        fontSizeLabel.textContent = `${prefs.fontSizeScale}%`;
+        const baseSizeRem = 1.1875 * (prefs.fontSizeScale / 100);
+        articleBody.style.fontSize = `${baseSizeRem}rem`;
+        articleBody.style.lineHeight = '1.8';
+      }
+
+      // 4. Font Family Switcher (Serif, Sans, Mono)
+      const fontFamBtns = document.querySelectorAll('.font-fam-btn');
+      fontFamBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          fontFamBtns.forEach(b => b.className = 'font-fam-btn px-2.5 py-1 rounded-lg text-slate-400 hover:text-white');
+          btn.className = 'font-fam-btn active-fam px-2.5 py-1 rounded-lg font-bold text-indigo-300 bg-indigo-950/40';
+
+          prefs.fontFamily = btn.dataset.font;
+          bodyEl.classList.remove('font-serif', 'font-sans', 'font-mono');
+          bodyEl.classList.add(`font-${prefs.fontFamily}`);
+          sound.playPageTick(650);
+          showToast(`Typography set to ${prefs.fontFamily.toUpperCase()}`);
+        });
+      });
+
+      // 5. Focus Mode Toggle (Distraction-Free)
+      const focusBtn = document.getElementById('focus-mode-btn');
+      focusBtn.addEventListener('click', () => {
+        prefs.focusMode = !prefs.focusMode;
+        bodyEl.classList.toggle('focus-mode', prefs.focusMode);
+        sound.playPageTick(800);
+        if (prefs.focusMode) {
+          showToast('🧘 Focus Mode active: Press Esc or double-click to exit');
+        } else {
+          showToast('Focus Mode exited');
+        }
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && prefs.focusMode) {
+          prefs.focusMode = false;
+          bodyEl.classList.remove('focus-mode');
+          showToast('Focus Mode exited');
+        }
+      });
+
+      // 6. Interactive Claps Widget
+      const clapBtn = document.getElementById('clap-btn');
+      const clapCountEl = document.getElementById('clap-count');
+      let userClapsThisSession = 0;
+
+      clapBtn.addEventListener('click', () => {
+        if (userClapsThisSession < 50) {
+          prefs.claps++;
+          userClapsThisSession++;
+          clapCountEl.textContent = prefs.claps;
+          sound.playClapSound();
+          
+          // Animate button scale bounce
+          clapBtn.classList.add('scale-110', 'border-indigo-500');
+          setTimeout(() => clapBtn.classList.remove('scale-110'), 150);
+
+          if (userClapsThisSession === 1) {
+            showToast('👏 Appreciated! Thank you for reading.');
+          }
+        } else {
+          showToast('Max 50 claps reached per reader! Thank you! ❤️');
+        }
+      });
+
+      // 7. Contextual Text Selection Tooltip
+      const tooltip = document.getElementById('selection-tooltip');
+      document.addEventListener('selectionchange', () => {
+        const selection = window.getSelection();
+        if (selection && selection.toString().trim().length > 10) {
+          const range = selection.getRangeAt(0);
+          const rect = range.getBoundingClientRect();
+          tooltip.style.left = `${rect.left + rect.width / 2}px`;
+          tooltip.style.top = `${rect.top - 8}px`;
+          tooltip.classList.remove('hidden');
+        } else {
+          tooltip.classList.add('hidden');
+        }
+      });
+
+      document.getElementById('copy-quote-btn').addEventListener('click', () => {
+        const text = window.getSelection().toString();
+        navigator.clipboard.writeText(`"${text}" — Elena Vance, The Architecture of Quiet Computing`).then(() => {
+          sound.playPageTick(800);
+          showToast('📋 Quote copied with attribution!');
+          tooltip.classList.add('hidden');
+        });
+      });
+
+      document.getElementById('share-quote-btn').addEventListener('click', () => {
+        sound.playPageTick(800);
+        showToast('🔗 Quote link prepared for sharing');
+        tooltip.classList.add('hidden');
+      });
+
+      // 8. Citation Popover
+      const citationBox = document.getElementById('citation-box');
+      const citationTitle = document.getElementById('citation-title');
+      const citationText = document.getElementById('citation-text');
+      const closeCitationBtn = document.getElementById('close-citation-btn');
+
+      const CITATIONS = {
+        '1': {
+          title: 'Citation [1]: Local-First Software Manifesto',
+          text: 'Kleppmann, M., et al. (2025). "Local-first software: You own your data, in spite of the cloud." Ink & Switch Research.'
+        },
+        '2': {
+          title: 'Citation [2]: Hemodynamics of Workplace Disruption',
+          text: 'Mark, G., et al. (2024). "The Cost of Interrupted Work: More Speed and Stress." UC Irvine Human-Computer Interaction.'
+        }
+      };
+
+      document.querySelectorAll('.citation-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const num = btn.dataset.citation;
+          if (CITATIONS[num]) {
+            citationTitle.textContent = CITATIONS[num].title;
+            citationText.textContent = CITATIONS[num].text;
+            citationBox.classList.remove('hidden');
+            citationBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            sound.playPageTick(600);
+          }
+        });
+      });
+
+      closeCitationBtn.addEventListener('click', () => {
+        citationBox.classList.add('hidden');
+      });
+
+      // 9. Simulated Audio Narration Player
+      const playNarrationBtn = document.getElementById('narration-play-btn');
+      const narrationIcon = document.getElementById('narration-icon');
+      const narrationLabel = document.getElementById('narration-label');
+      const audioProgress = document.getElementById('audio-progress-bar');
+      const audioTimeLabel = document.getElementById('audio-time-label');
+      let narrationInterval = null;
+      let narrationSeconds = 0;
+      const totalSeconds = 462; // ~7:42
+
+      playNarrationBtn.addEventListener('click', () => {
+        prefs.isNarrating = !prefs.isNarrating;
+        if (prefs.isNarrating) {
+          narrationIcon.setAttribute('data-lucide', 'pause');
+          narrationLabel.textContent = 'Pause Narration';
+          showToast('🎧 AI Narration playing in natural human cadence');
+
+          narrationInterval = setInterval(() => {
+            narrationSeconds += prefs.narrationSpeed;
+            const pct = Math.min(100, (narrationSeconds / totalSeconds) * 100);
+            audioProgress.style.width = `${pct}%`;
+
+            const m = Math.floor(narrationSeconds / 60).toString().padStart(2, '0');
+            const s = Math.floor(narrationSeconds % 60).toString().padStart(2, '0');
+            audioTimeLabel.textContent = `${m}:${s} / 07:42`;
+
+            sound.playNarrationVoiceTick(Math.floor(narrationSeconds));
+
+            if (narrationSeconds >= totalSeconds) {
+              clearInterval(narrationInterval);
+              prefs.isNarrating = false;
+              narrationIcon.setAttribute('data-lucide', 'play');
+              narrationLabel.textContent = 'Replay Narration';
+            }
+          }, 1000);
+        } else {
+          clearInterval(narrationInterval);
+          narrationIcon.setAttribute('data-lucide', 'play');
+          narrationLabel.textContent = 'Resume Narration';
+          showToast('Narration paused');
+        }
+        lucide.createIcons();
+      });
+
+      // Playback speed toggle
+      const speedBtn = document.getElementById('playback-speed-btn');
+      const speeds = [1.0, 1.25, 1.5, 2.0];
+      let speedIdx = 0;
+      speedBtn.addEventListener('click', () => {
+        speedIdx = (speedIdx + 1) % speeds.length;
+        prefs.narrationSpeed = speeds[speedIdx];
+        speedBtn.textContent = `${prefs.narrationSpeed.toFixed(1)}x Speed`;
+        sound.playPageTick(600);
+      });
+
+      // 10. Copy Code Snippet Button
+      document.getElementById('copy-code-btn').addEventListener('click', () => {
+        const code = document.querySelector('pre code').textContent;
+        navigator.clipboard.writeText(code).then(() => {
+          sound.playPageTick(800);
+          showToast('📋 CSS variables copied to clipboard!');
+        });
+      });
+
+      // 11. Author Follow Button
+      const followBtn = document.getElementById('author-follow-btn');
+      followBtn.addEventListener('click', () => {
+        prefs.isFollowing = !prefs.isFollowing;
+        if (prefs.isFollowing) {
+          followBtn.textContent = 'Following';
+          followBtn.classList.add('bg-indigo-600', 'text-white');
+          showToast('✨ Following Elena Vance! You will be notified of new essays.');
+        } else {
+          followBtn.textContent = 'Follow';
+          followBtn.classList.remove('bg-indigo-600', 'text-white');
+        }
+        sound.playPageTick(600);
+      });
+
+      // 12. Newsletter Form
+      document.getElementById('newsletter-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const email = document.getElementById('newsletter-email').value;
+        sound.playPageTick(800);
+        showToast(`🎉 Confirmed! Dispatch invite sent to ${email}.`);
+        document.getElementById('newsletter-email').value = '';
+      });
+
+      // 13. Social Share Triggers
+      document.querySelectorAll('.share-trigger').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const platform = btn.dataset.platform;
+          sound.playPageTick(700);
+          if (platform === 'copy') {
+            navigator.clipboard.writeText(window.location.href);
+            showToast('📋 Article link copied to clipboard!');
+          } else {
+            showToast(`Opening ${platform.toUpperCase()} share dialog...`);
+          }
+        });
+      });
+
+      // 14. Sound Toggle in Header
+      const soundBtn = document.getElementById('sound-toggle-btn');
+      const soundIcon = document.getElementById('sound-icon');
+      soundBtn.addEventListener('click', () => {
+        sound.muted = !sound.muted;
+        if (sound.muted) {
+          soundIcon.setAttribute('data-lucide', 'volume-x');
+          soundIcon.classList.remove('text-emerald-400');
+          soundIcon.classList.add('text-slate-500');
+          showToast('Auditory feedback muted');
+        } else {
+          soundIcon.setAttribute('data-lucide', 'volume-2');
+          soundIcon.classList.remove('text-slate-500');
+          soundIcon.classList.add('text-emerald-400');
+          sound.playPageTick(600);
+          showToast('Auditory feedback active');
+        }
+        lucide.createIcons();
+      });
+    });
+
+    // Toast helper
+    function showToast(message) {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = 'px-4 py-2.5 rounded-xl bg-edit-card border border-indigo-500/50 text-white text-xs font-semibold shadow-2xl flex items-center gap-2 transform translate-y-3 opacity-0 transition-all duration-300 backdrop-blur-md pointer-events-auto font-sans';
+      toast.innerHTML = `<i data-lucide="sparkles" class="w-4 h-4 text-indigo-400 flex-shrink-0"></i> <span>${message}</span>`;
+      container.appendChild(toast);
+
+      if (window.lucide) {
+        lucide.createIcons({ root: toast });
+      }
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-3', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-3');
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+  </script>
+</body>
+</html>
