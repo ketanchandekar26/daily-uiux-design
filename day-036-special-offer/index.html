@@ -1,0 +1,1445 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CyberForge Cyber-Drop 2026 | Special Offer &amp; Flash Sale Studio</title>
+  <meta name="description" content="Day 036 of Daily UI/UX Challenge: CyberForge Limited Production Hardware Flash Sale Studio. Featuring real-time countdown, stock depletion gauges, tiered bundle architecture, dynamic coupon engine, and celebration checkout flow.">
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Canvas Confetti CDN for checkout celebration -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            cyber: {
+              50: '#ecfeff',
+              100: '#cffafe',
+              200: '#a5f3fc',
+              300: '#67e8f9',
+              400: '#22d3ee',
+              500: '#06b6d4',
+              600: '#0891b2',
+              900: '#164e63',
+            },
+            neon: {
+              amber: '#f59e0b',
+              flame: '#f97316',
+              rose: '#f43f5e',
+              emerald: '#10b981',
+              violet: '#8b5cf6',
+            },
+            obsidian: {
+              950: '#030712',
+              900: '#0a0f1d',
+              850: '#0f172a',
+              800: '#1e293b',
+              700: '#334155',
+            }
+          },
+          animation: {
+            'pulse-fast': 'pulse 1.2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+            'glow-pulse': 'glowPulse 2.5s ease-in-out infinite',
+            'shimmer': 'shimmer 2.2s linear infinite',
+            'float': 'float 4s ease-in-out infinite',
+          },
+          keyframes: {
+            glowPulse: {
+              '0%, 100%': { opacity: '0.6', filter: 'drop-shadow(0 0 15px rgba(6, 182, 212, 0.4))' },
+              '50%': { opacity: '1', filter: 'drop-shadow(0 0 30px rgba(6, 182, 212, 0.8))' }
+            },
+            shimmer: {
+              '0%': { backgroundPosition: '-200% 0' },
+              '100%': { backgroundPosition: '200% 0' }
+            },
+            float: {
+              '0%, 100%': { transform: 'translateY(0)' },
+              '50%': { transform: 'translateY(-6px)' }
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    .font-mono-code {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .font-display {
+      font-family: 'Space Grotesk', sans-serif;
+    }
+
+    /* Radiant Animated Border for featured tier */
+    .conic-border {
+      position: relative;
+      border-radius: 1.25rem;
+      background: #0f172a;
+    }
+    .conic-border::before {
+      content: '';
+      position: absolute;
+      inset: -2px;
+      border-radius: 1.35rem;
+      padding: 2px;
+      background: conic-gradient(from 180deg at 50% 50%, #06b6d4 0deg, #3b82f6 90deg, #ec4899 180deg, #f59e0b 270deg, #06b6d4 360deg);
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      animation: rotateBorder 6s linear infinite;
+      z-index: 0;
+      pointer-events: none;
+    }
+    @keyframes rotateBorder {
+      0% { filter: hue-rotate(0deg); }
+      100% { filter: hue-rotate(360deg); }
+    }
+
+    /* Grid backdrop */
+    .cyber-grid {
+      background-size: 40px 40px;
+      background-image: 
+        linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+    }
+
+    /* Custom scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #030712;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #06b6d4;
+    }
+  </style>
+</head>
+<body class="bg-obsidian-950 text-slate-100 min-h-screen cyber-grid selection:bg-cyan-500 selection:text-black relative overflow-x-hidden">
+
+  <!-- Top Urgency Global Ticker Bar -->
+  <aside class="bg-gradient-to-r from-cyan-950 via-slate-900 to-rose-950/80 border-b border-cyan-500/20 py-2 px-4 text-xs font-mono-code relative z-50">
+    <div class="max-w-7xl mx-auto flex items-center justify-between flex-wrap gap-2">
+      <div class="flex items-center gap-2">
+        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/20 text-rose-400 border border-rose-500/30 animate-pulse">
+          <span class="w-1.5 h-1.5 rounded-full bg-rose-500 mr-1.5"></span> LIVE FLASH SALE
+        </span>
+        <span class="text-slate-300 hidden sm:inline">CYBER-DROP #036: Hardware Forge Edition</span>
+        <span class="text-slate-500 hidden md:inline">|</span>
+        <span class="text-cyan-400 font-semibold hidden md:inline">Save Up to 68% Today</span>
+      </div>
+      
+      <div class="flex items-center gap-4 text-slate-300">
+        <div class="flex items-center gap-1.5 text-amber-400 font-semibold" id="stockHeaderTracker">
+          <i data-lucide="flame" class="w-3.5 h-3.5 animate-bounce"></i>
+          <span>14 / 250 Units Left</span>
+        </div>
+        <div class="flex items-center gap-1.5 text-slate-400">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+          <span id="liveViewerCount">1,482</span> viewing
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Navigation Header -->
+  <header class="sticky top-0 z-40 bg-obsidian-900/80 backdrop-blur-xl border-b border-slate-800/80 transition-all duration-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <!-- Logo / Project branding -->
+      <div class="flex items-center gap-3">
+        <a href="../" class="flex items-center gap-2.5 group focus:outline-none focus:ring-2 focus:ring-cyan-400 rounded-lg p-1">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/20 group-hover:scale-105 transition-transform duration-200">
+            <i data-lucide="zap" class="w-5 h-5 text-black stroke-[2.5]"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="font-display font-extrabold text-lg text-white tracking-tight">CYBERFORGE</span>
+              <span class="text-[10px] uppercase font-mono-code px-1.5 py-0.5 rounded bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 font-bold">DROP 36</span>
+            </div>
+            <p class="text-[11px] text-slate-400 font-medium">Daily UI/UX Studio · Day 036</p>
+          </div>
+        </a>
+      </div>
+
+      <!-- Center Quick Category Links -->
+      <nav class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-300">
+        <a href="#bundles" class="hover:text-cyan-400 transition-colors flex items-center gap-1.5">
+          <i data-lucide="package" class="w-4 h-4 text-cyan-400"></i> Featured Bundles
+        </a>
+        <a href="#lightning-deals" class="hover:text-cyan-400 transition-colors flex items-center gap-1.5">
+          <i data-lucide="sparkles" class="w-4 h-4 text-amber-400"></i> Lightning Steals
+        </a>
+        <a href="#perks" class="hover:text-cyan-400 transition-colors flex items-center gap-1.5">
+          <i data-lucide="shield-check" class="w-4 h-4 text-emerald-400"></i> Drop Perks
+        </a>
+      </nav>
+
+      <!-- Action Utilities -->
+      <div class="flex items-center gap-3">
+        <!-- Sound FX Toggle -->
+        <button id="soundToggleBtn" class="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 text-slate-300 hover:text-white border border-slate-700 transition flex items-center gap-1.5 text-xs font-mono-code" title="Toggle Synthesized Audio FX">
+          <i data-lucide="volume-2" class="w-4 h-4 text-cyan-400" id="soundIcon"></i>
+          <span class="hidden sm:inline" id="soundText">SFX: ON</span>
+        </button>
+
+        <!-- Cart / Drawer Trigger Button -->
+        <button id="openCartDrawerBtn" class="relative px-3.5 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-black font-bold text-xs uppercase tracking-wider flex items-center gap-2 hover:opacity-95 active:scale-95 transition shadow-lg shadow-cyan-500/25">
+          <i data-lucide="shopping-bag" class="w-4 h-4 stroke-[2.5]"></i>
+          <span>Claim Drawer</span>
+          <span id="cartCountBadge" class="bg-black text-cyan-300 text-[10px] font-mono-code font-bold px-1.5 py-0.5 rounded-full border border-cyan-400/40">1</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Hero Section with Real-Time Millisecond Countdown & Stock Depletion Meter -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-20">
+    
+    <!-- Hero Urgency Container -->
+    <section class="relative rounded-3xl p-6 sm:p-10 bg-gradient-to-b from-slate-900/90 via-obsidian-900/90 to-obsidian-950 border border-cyan-500/30 overflow-hidden shadow-2xl mb-14">
+      <!-- Ambient Glow Spotlights -->
+      <div class="absolute -top-32 -left-32 w-96 h-96 bg-cyan-500/15 rounded-full blur-3xl pointer-events-none"></div>
+      <div class="absolute -bottom-32 -right-32 w-96 h-96 bg-rose-500/10 rounded-full blur-3xl pointer-events-none"></div>
+      
+      <div class="relative z-10 flex flex-col lg:flex-row items-center justify-between gap-8">
+        
+        <!-- Left: Copy & Value Proposition -->
+        <div class="max-w-2xl text-center lg:text-left">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-950/80 border border-cyan-500/40 text-cyan-300 text-xs font-mono-code mb-4">
+            <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+            LIMITED PRODUCTION BATCH #36 · 250 UNITS WORLDWIDE
+          </div>
+          
+          <h1 class="text-3xl sm:text-5xl lg:text-6xl font-display font-extrabold text-white tracking-tight leading-tight sm:leading-none mb-4">
+            HYPER-SPEC FLASH DROP <br class="hidden sm:inline"/>
+            <span class="bg-gradient-to-r from-cyan-400 via-sky-300 to-indigo-400 bg-clip-text text-transparent">UP TO 68% DISCOUNT</span>
+          </h1>
+
+          <p class="text-slate-300 text-sm sm:text-base leading-relaxed mb-6 font-normal">
+            Precision mechanical input devices, neural audio monitors, and titanium battlestation gear crafted for high-output engineers &amp; digital creators. Strictly locked flash pricing expires once the timer hits zero or current warehouse units deplete.
+          </p>
+
+          <!-- Dynamic Stock Gauge -->
+          <div class="bg-slate-950/70 p-4 rounded-2xl border border-slate-800 max-w-lg mx-auto lg:mx-0">
+            <div class="flex items-center justify-between text-xs font-mono-code mb-2">
+              <span class="text-slate-400 flex items-center gap-1.5">
+                <i data-lucide="pie-chart" class="w-3.5 h-3.5 text-cyan-400"></i>
+                Batch Allocation: <strong class="text-white" id="claimedPercent">94.4% Claimed</strong>
+              </span>
+              <span class="text-amber-400 font-bold flex items-center gap-1">
+                <i data-lucide="alert-triangle" class="w-3.5 h-3.5 animate-pulse text-rose-400"></i>
+                <span id="remainingCountText">14 / 250 Units Left</span>
+              </span>
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="w-full h-3 rounded-full bg-slate-900 border border-slate-800 overflow-hidden relative">
+              <div id="stockFillBar" class="h-full bg-gradient-to-r from-cyan-500 via-amber-400 to-rose-500 rounded-full transition-all duration-700 relative" style="width: 94.4%;">
+                <div class="absolute inset-0 bg-white/20 animate-shimmer" style="background-size: 200% 100%;"></div>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between text-[11px] text-slate-500 mt-2">
+              <span>Origin: Munich &amp; Tokyo Labs</span>
+              <span class="text-emerald-400 font-medium">✓ 2-Year Full Global Warranty</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Synchronized Millisecond Urgency Countdown Box -->
+        <div class="w-full lg:w-auto flex flex-col items-center">
+          <div class="bg-obsidian-900/95 border border-cyan-500/40 rounded-3xl p-6 sm:p-7 shadow-2xl shadow-cyan-950/50 backdrop-blur-md text-center max-w-md w-full">
+            <div class="flex items-center justify-center gap-2 text-xs font-mono-code uppercase tracking-widest text-cyan-400 mb-3">
+              <i data-lucide="clock" class="w-4 h-4 animate-spin" style="animation-duration: 6s;"></i>
+              <span>Flash Price Locks In</span>
+            </div>
+
+            <!-- Time digits grid -->
+            <div class="grid grid-cols-4 gap-2.5 sm:gap-3 text-center" id="countdownContainer" aria-live="polite">
+              <!-- Hours -->
+              <div class="bg-obsidian-950/90 border border-slate-800 rounded-2xl p-2.5 sm:p-3 relative overflow-hidden group">
+                <span id="countHours" class="block font-mono-code text-2xl sm:text-3xl font-bold text-white group-hover:text-cyan-400 transition-colors">04</span>
+                <span class="text-[10px] font-mono-code uppercase tracking-wider text-slate-400">Hours</span>
+              </div>
+              <!-- Minutes -->
+              <div class="bg-obsidian-950/90 border border-slate-800 rounded-2xl p-2.5 sm:p-3 relative overflow-hidden group">
+                <span id="countMinutes" class="block font-mono-code text-2xl sm:text-3xl font-bold text-white group-hover:text-cyan-400 transition-colors">23</span>
+                <span class="text-[10px] font-mono-code uppercase tracking-wider text-slate-400">Mins</span>
+              </div>
+              <!-- Seconds -->
+              <div class="bg-obsidian-950/90 border border-slate-800 rounded-2xl p-2.5 sm:p-3 relative overflow-hidden group">
+                <span id="countSeconds" class="block font-mono-code text-2xl sm:text-3xl font-bold text-cyan-400">18</span>
+                <span class="text-[10px] font-mono-code uppercase tracking-wider text-slate-400">Secs</span>
+              </div>
+              <!-- Milliseconds -->
+              <div class="bg-obsidian-950/90 border border-cyan-500/30 rounded-2xl p-2.5 sm:p-3 relative overflow-hidden bg-cyan-950/20">
+                <span id="countMillis" class="block font-mono-code text-2xl sm:text-3xl font-bold text-amber-400">42</span>
+                <span class="text-[10px] font-mono-code uppercase tracking-wider text-amber-300">MS</span>
+              </div>
+            </div>
+
+            <!-- Instant coupon helper trigger -->
+            <div class="mt-4 pt-4 border-t border-slate-800/80 flex items-center justify-between text-xs">
+              <span class="text-slate-400">Secret Cyber Code:</span>
+              <button onclick="applyPredefinedCoupon('CYBER50')" class="font-mono-code text-cyan-300 hover:text-white bg-cyan-900/40 hover:bg-cyan-800/60 px-2.5 py-1 rounded-lg border border-cyan-500/30 transition flex items-center gap-1">
+                <span>CYBER50</span>
+                <i data-lucide="copy" class="w-3 h-3"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- SECTION 2: TIERED SPECIAL OFFER BUNDLES -->
+    <section id="bundles" class="mb-20">
+      <div class="text-center max-w-2xl mx-auto mb-10">
+        <h2 class="text-xs font-mono-code font-bold uppercase tracking-widest text-cyan-400 mb-2">TIERED FLASH ARCHITECTURE</h2>
+        <h3 class="text-2xl sm:text-4xl font-display font-extrabold text-white">Choose Your CyberForge Hardware Tier</h3>
+        <p class="text-slate-400 text-sm mt-2">Every bundle ships with our custom braided aviator cable and custom firmware suite. Click any tier to select and preview in your checkout drawer.</p>
+      </div>
+
+      <!-- 3 Tier Cards Grid -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8 items-stretch">
+        
+        <!-- TIER 1: Solo Operator Starter Pack -->
+        <article class="bg-slate-900/60 backdrop-blur-md rounded-3xl border border-slate-800 p-6 sm:p-7 flex flex-col justify-between hover:border-slate-700 transition-all duration-300 relative group">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <span class="text-xs font-mono-code font-bold px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">TIER 01 · STARTER</span>
+              <span class="text-xs font-mono-code font-bold text-cyan-400 bg-cyan-950/60 px-2 py-0.5 rounded border border-cyan-800/50">SAVE 32%</span>
+            </div>
+
+            <h4 class="text-xl font-display font-bold text-white mb-2">Solo Operator Kit</h4>
+            <p class="text-xs text-slate-400 mb-5 leading-relaxed">
+              Essential high-precision mechanical setup for rapid code execution and competitive input fidelity.
+            </p>
+
+            <!-- Price Breakdown -->
+            <div class="mb-6 p-4 rounded-2xl bg-obsidian-950/60 border border-slate-800">
+              <div class="flex items-baseline gap-2 mb-1">
+                <span class="text-3xl font-display font-black text-white">$149</span>
+                <span class="text-sm line-through text-slate-500 font-mono-code">$219</span>
+                <span class="text-xs text-emerald-400 font-mono-code ml-auto">Save $70</span>
+              </div>
+              <p class="text-[11px] text-slate-400">One-time payment · Instant dispatch</p>
+            </div>
+
+            <!-- Features List -->
+            <ul class="space-y-3 text-xs text-slate-300 mb-6">
+              <li class="flex items-start gap-2.5">
+                <i data-lucide="check" class="w-4 h-4 text-cyan-400 shrink-0 mt-0.5"></i>
+                <span>Apex 65% Hall-Effect Magnetic Keyboard</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <i data-lucide="check" class="w-4 h-4 text-cyan-400 shrink-0 mt-0.5"></i>
+                <span>Braided Coiled Aviator Cable (Gunmetal)</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <i data-lucide="check" class="w-4 h-4 text-cyan-400 shrink-0 mt-0.5"></i>
+                <span>Double-shot PBT Stealth Keycap Set</span>
+              </li>
+              <li class="flex items-start gap-2.5 text-slate-500">
+                <i data-lucide="x" class="w-4 h-4 text-slate-600 shrink-0 mt-0.5"></i>
+                <span>Hi-Res 32-bit Studio DAC Amp (Pro Only)</span>
+              </li>
+              <li class="flex items-start gap-2.5 text-slate-500">
+                <i data-lucide="x" class="w-4 h-4 text-slate-600 shrink-0 mt-0.5"></i>
+                <span>Titanium Artisan Keycap (Pro Only)</span>
+              </li>
+            </ul>
+          </div>
+
+          <button onclick="selectTier('starter')" id="tierBtn-starter" class="w-full py-3 px-4 rounded-xl font-bold text-xs uppercase tracking-wider bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 hover:border-cyan-500/50 transition duration-200 flex items-center justify-center gap-2">
+            <span>Select Starter ($149)</span>
+            <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+          </button>
+        </article>
+
+        <!-- TIER 2: Studio Pro Creator Suite (FEATURED / MOST POPULAR) -->
+        <article class="conic-border p-6 sm:p-8 flex flex-col justify-between shadow-2xl shadow-cyan-950/60 relative transform md:-translate-y-2 group">
+          <!-- Floating Featured Badge -->
+          <div class="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-gradient-to-r from-cyan-400 via-sky-400 to-indigo-500 text-black text-[11px] font-mono-code font-extrabold uppercase px-3.5 py-1 rounded-full shadow-lg flex items-center gap-1.5 z-20">
+            <i data-lucide="zap" class="w-3.5 h-3.5 fill-black stroke-black"></i>
+            <span>MOST POPULAR · 55% OFF</span>
+          </div>
+
+          <div class="relative z-10 pt-2">
+            <div class="flex items-center justify-between mb-4">
+              <span class="text-xs font-mono-code font-bold px-2.5 py-1 rounded-full bg-cyan-950/80 text-cyan-300 border border-cyan-500/40">TIER 02 · CREATOR SUITE</span>
+              <span class="text-xs font-mono-code font-bold text-amber-400 bg-amber-950/50 px-2 py-0.5 rounded border border-amber-500/30">BEST VALUE</span>
+            </div>
+
+            <h4 class="text-2xl font-display font-extrabold text-white mb-2">Studio Pro Creator Suite</h4>
+            <p class="text-xs text-slate-300 mb-5 leading-relaxed">
+              Complete battlestation overhaul: Hall-effect magnetic switches, neural 32-bit DAC amp, and custom acoustic dampening.
+            </p>
+
+            <!-- Price Breakdown -->
+            <div class="mb-6 p-4 rounded-2xl bg-obsidian-950/90 border border-cyan-500/30 shadow-inner">
+              <div class="flex items-baseline gap-2 mb-1">
+                <span class="text-4xl font-display font-black text-cyan-400">$299</span>
+                <span class="text-base line-through text-slate-500 font-mono-code">$659</span>
+                <span class="text-xs text-emerald-400 font-mono-code ml-auto font-bold bg-emerald-950/50 px-2 py-0.5 rounded border border-emerald-500/30">Save $360</span>
+              </div>
+              <p class="text-[11px] text-cyan-200/70">Includes free Priority Express Courier dispatch</p>
+            </div>
+
+            <!-- Features List -->
+            <ul class="space-y-3 text-xs text-slate-200 mb-6 font-medium">
+              <li class="flex items-start gap-2.5">
+                <i data-lucide="check-circle" class="w-4 h-4 text-cyan-400 shrink-0 mt-0.5"></i>
+                <span>Apex 65% Hall-Effect Magnetic Keyboard</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <i data-lucide="check-circle" class="w-4 h-4 text-cyan-400 shrink-0 mt-0.5"></i>
+                <span>Hi-Res 32-bit / 384kHz Studio Neural DAC Amp</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <i data-lucide="check-circle" class="w-4 h-4 text-cyan-400 shrink-0 mt-0.5"></i>
+                <span>Aerospace CNC Titanium ESC Artisan Keycap</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <i data-lucide="check-circle" class="w-4 h-4 text-cyan-400 shrink-0 mt-0.5"></i>
+                <span>Dual-Motor Micro-Weave Sound Dampening Desk Mat</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <i data-lucide="check-circle" class="w-4 h-4 text-cyan-400 shrink-0 mt-0.5"></i>
+                <span>Custom QMK/VIA Cloud Configurator Profiles</span>
+              </li>
+            </ul>
+          </div>
+
+          <div class="relative z-10">
+            <button onclick="selectTier('pro')" id="tierBtn-pro" class="w-full py-3.5 px-4 rounded-xl font-bold text-xs uppercase tracking-wider bg-gradient-to-r from-cyan-400 via-sky-400 to-blue-500 hover:from-cyan-300 hover:to-blue-400 text-black shadow-lg shadow-cyan-500/30 transition duration-200 flex items-center justify-center gap-2">
+              <i data-lucide="shopping-bag" class="w-4 h-4 stroke-[2.5]"></i>
+              <span id="proBtnText">Claim Studio Pro ($299)</span>
+            </button>
+            <p class="text-[10px] text-center text-slate-400 mt-2 font-mono-code">⚡ 8 units remaining in this allocation</p>
+          </div>
+        </article>
+
+        <!-- TIER 3: The Collector's Vault Edition -->
+        <article class="bg-slate-900/60 backdrop-blur-md rounded-3xl border border-slate-800 p-6 sm:p-7 flex flex-col justify-between hover:border-slate-700 transition-all duration-300 relative group">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <span class="text-xs font-mono-code font-bold px-2.5 py-1 rounded-full bg-indigo-950/80 text-indigo-300 border border-indigo-700/50">TIER 03 · THE VAULT</span>
+              <span class="text-xs font-mono-code font-bold text-rose-400 bg-rose-950/60 px-2 py-0.5 rounded border border-rose-800/50">SAVE 68%</span>
+            </div>
+
+            <h4 class="text-xl font-display font-bold text-white mb-2">The Collector's Vault</h4>
+            <p class="text-xs text-slate-400 mb-5 leading-relaxed">
+              Ultra-exclusive numbered titanium edition with custom billet aluminum chassis and Planar studio monitors.
+            </p>
+
+            <!-- Price Breakdown -->
+            <div class="mb-6 p-4 rounded-2xl bg-obsidian-950/60 border border-slate-800">
+              <div class="flex items-baseline gap-2 mb-1">
+                <span class="text-3xl font-display font-black text-white">$599</span>
+                <span class="text-sm line-through text-slate-500 font-mono-code">$1,899</span>
+                <span class="text-xs text-rose-400 font-mono-code ml-auto">Save $1,300</span>
+              </div>
+              <p class="text-[11px] text-slate-400">Strictly limited to 50 numbered copies worldwide</p>
+            </div>
+
+            <!-- Features List -->
+            <ul class="space-y-3 text-xs text-slate-300 mb-6">
+              <li class="flex items-start gap-2.5">
+                <i data-lucide="check" class="w-4 h-4 text-indigo-400 shrink-0 mt-0.5"></i>
+                <span>Everything in Studio Pro Creator Suite</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <i data-lucide="check" class="w-4 h-4 text-indigo-400 shrink-0 mt-0.5"></i>
+                <span>Dual 50mm Planar Magnetic Studio Monitors</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <i data-lucide="check" class="w-4 h-4 text-indigo-400 shrink-0 mt-0.5"></i>
+                <span>Numbered Laser-Etched Titanium Serial Plate</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <i data-lucide="check" class="w-4 h-4 text-indigo-400 shrink-0 mt-0.5"></i>
+                <span>3-Year "Zero-Questions" Accidental Replacement</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <i data-lucide="check" class="w-4 h-4 text-indigo-400 shrink-0 mt-0.5"></i>
+                <span>Handcrafted Hardwood &amp; Brass Display Case</span>
+              </li>
+            </ul>
+          </div>
+
+          <button onclick="selectTier('vault')" id="tierBtn-vault" class="w-full py-3 px-4 rounded-xl font-bold text-xs uppercase tracking-wider bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 hover:border-indigo-500/50 transition duration-200 flex items-center justify-center gap-2">
+            <span>Select Vault ($599)</span>
+            <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+          </button>
+        </article>
+
+      </div>
+    </section>
+
+    <!-- SECTION 3: LIGHTNING FLASH STEALS (ADD-ONS MATRIX) -->
+    <section id="lightning-deals" class="mb-20">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+        <div>
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-mono-code mb-2">
+            <i data-lucide="zap" class="w-3.5 h-3.5"></i> LIGHTNING ADD-ON DEALS
+          </div>
+          <h3 class="text-2xl sm:text-3xl font-display font-extrabold text-white">Add Flash Deals To Your Bundle</h3>
+          <p class="text-slate-400 text-xs sm:text-sm">Stack these discounted companion items onto your selected tier for max savings.</p>
+        </div>
+        <div class="text-xs font-mono-code text-slate-400">
+          Individual timers active · Max 1 per checkout
+        </div>
+      </div>
+
+      <!-- Lightning Deals Grid -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="lightningDealsGrid">
+        
+        <!-- Flash Item 1 -->
+        <div class="bg-obsidian-900/80 rounded-2xl border border-slate-800 p-4 flex flex-col justify-between hover:border-slate-700 transition relative overflow-hidden group">
+          <div class="absolute top-2 right-2 px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-400 border border-rose-500/30 text-[10px] font-mono-code font-bold">
+            -55%
+          </div>
+
+          <div class="mb-3">
+            <div class="w-12 h-12 rounded-xl bg-slate-800/80 flex items-center justify-center text-cyan-400 mb-3 group-hover:scale-110 transition-transform">
+              <i data-lucide="box" class="w-6 h-6"></i>
+            </div>
+            <h5 class="font-display font-bold text-sm text-white">Titanium ESC Artisan Keycap</h5>
+            <p class="text-[11px] text-slate-400 mt-1">Multi-axis CNC machined grade-5 titanium with laser rainbow anodization.</p>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between text-xs font-mono-code mb-2">
+              <span class="text-slate-400">Claimed: 18/20</span>
+              <span class="text-rose-400 font-bold">2 Left</span>
+            </div>
+            <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mb-3">
+              <div class="h-full bg-rose-500 rounded-full" style="width: 90%;"></div>
+            </div>
+            
+            <div class="flex items-center justify-between pt-2 border-t border-slate-800">
+              <div class="flex items-baseline gap-1.5">
+                <span class="font-bold text-white text-base">$29</span>
+                <span class="text-xs text-slate-500 line-through">$65</span>
+              </div>
+              <button onclick="toggleLightningItem(0)" id="lightningBtn-0" class="px-3 py-1.5 rounded-lg text-xs font-bold font-mono-code bg-slate-800 hover:bg-cyan-500 hover:text-black text-cyan-300 border border-slate-700 transition">
+                + Add
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Flash Item 2 -->
+        <div class="bg-obsidian-900/80 rounded-2xl border border-slate-800 p-4 flex flex-col justify-between hover:border-slate-700 transition relative overflow-hidden group">
+          <div class="absolute top-2 right-2 px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-400 border border-rose-500/30 text-[10px] font-mono-code font-bold">
+            -56%
+          </div>
+
+          <div class="mb-3">
+            <div class="w-12 h-12 rounded-xl bg-slate-800/80 flex items-center justify-center text-amber-400 mb-3 group-hover:scale-110 transition-transform">
+              <i data-lucide="layers" class="w-6 h-6"></i>
+            </div>
+            <h5 class="font-display font-bold text-sm text-white">Hydro-Glide Glass Desk Pad (XXL)</h5>
+            <p class="text-[11px] text-slate-400 mt-1">Chemically tempered micro-etched aluminosilicate glass surface.</p>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between text-xs font-mono-code mb-2">
+              <span class="text-slate-400">Claimed: 44/50</span>
+              <span class="text-amber-400 font-bold">6 Left</span>
+            </div>
+            <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mb-3">
+              <div class="h-full bg-amber-500 rounded-full" style="width: 88%;"></div>
+            </div>
+            
+            <div class="flex items-center justify-between pt-2 border-t border-slate-800">
+              <div class="flex items-baseline gap-1.5">
+                <span class="font-bold text-white text-base">$39</span>
+                <span class="text-xs text-slate-500 line-through">$89</span>
+              </div>
+              <button onclick="toggleLightningItem(1)" id="lightningBtn-1" class="px-3 py-1.5 rounded-lg text-xs font-bold font-mono-code bg-slate-800 hover:bg-cyan-500 hover:text-black text-cyan-300 border border-slate-700 transition">
+                + Add
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Flash Item 3 -->
+        <div class="bg-obsidian-900/80 rounded-2xl border border-slate-800 p-4 flex flex-col justify-between hover:border-slate-700 transition relative overflow-hidden group">
+          <div class="absolute top-2 right-2 px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-400 border border-rose-500/30 text-[10px] font-mono-code font-bold">
+            -60%
+          </div>
+
+          <div class="mb-3">
+            <div class="w-12 h-12 rounded-xl bg-slate-800/80 flex items-center justify-center text-emerald-400 mb-3 group-hover:scale-110 transition-transform">
+              <i data-lucide="anchor" class="w-6 h-6"></i>
+            </div>
+            <h5 class="font-display font-bold text-sm text-white">Magnetic Cable Anchors (4-Pk)</h5>
+            <p class="text-[11px] text-slate-400 mt-1">Weighted brass cable management pivots with silicone anti-slip base.</p>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between text-xs font-mono-code mb-2">
+              <span class="text-slate-400">Claimed: 92/100</span>
+              <span class="text-amber-400 font-bold">8 Left</span>
+            </div>
+            <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mb-3">
+              <div class="h-full bg-emerald-500 rounded-full" style="width: 92%;"></div>
+            </div>
+            
+            <div class="flex items-center justify-between pt-2 border-t border-slate-800">
+              <div class="flex items-baseline gap-1.5">
+                <span class="font-bold text-white text-base">$14</span>
+                <span class="text-xs text-slate-500 line-through">$35</span>
+              </div>
+              <button onclick="toggleLightningItem(2)" id="lightningBtn-2" class="px-3 py-1.5 rounded-lg text-xs font-bold font-mono-code bg-slate-800 hover:bg-cyan-500 hover:text-black text-cyan-300 border border-slate-700 transition">
+                + Add
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Flash Item 4 -->
+        <div class="bg-obsidian-900/80 rounded-2xl border border-slate-800 p-4 flex flex-col justify-between hover:border-slate-700 transition relative overflow-hidden group">
+          <div class="absolute top-2 right-2 px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-400 border border-rose-500/30 text-[10px] font-mono-code font-bold">
+            -56%
+          </div>
+
+          <div class="mb-3">
+            <div class="w-12 h-12 rounded-xl bg-slate-800/80 flex items-center justify-center text-indigo-400 mb-3 group-hover:scale-110 transition-transform">
+              <i data-lucide="headphones" class="w-6 h-6"></i>
+            </div>
+            <h5 class="font-display font-bold text-sm text-white">Neural ANC Monitor In-Ears</h5>
+            <p class="text-[11px] text-slate-400 mt-1">Zero-latency gaming &amp; audio mixing in-ears with planar magnetic drivers.</p>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between text-xs font-mono-code mb-2">
+              <span class="text-slate-400">Claimed: 27/30</span>
+              <span class="text-rose-400 font-bold">3 Left</span>
+            </div>
+            <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mb-3">
+              <div class="h-full bg-rose-500 rounded-full" style="width: 90%;"></div>
+            </div>
+            
+            <div class="flex items-center justify-between pt-2 border-t border-slate-800">
+              <div class="flex items-baseline gap-1.5">
+                <span class="font-bold text-white text-base">$79</span>
+                <span class="text-xs text-slate-500 line-through">$179</span>
+              </div>
+              <button onclick="toggleLightningItem(3)" id="lightningBtn-3" class="px-3 py-1.5 rounded-lg text-xs font-bold font-mono-code bg-slate-800 hover:bg-cyan-500 hover:text-black text-cyan-300 border border-slate-700 transition">
+                + Add
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- SECTION 4: TRUST, LOGISTICS & GUARANTEE PERKS -->
+    <section id="perks" class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-16">
+      <div class="bg-slate-900/40 p-6 rounded-2xl border border-slate-800 flex items-start gap-4">
+        <div class="w-10 h-10 rounded-xl bg-cyan-500/10 text-cyan-400 flex items-center justify-center shrink-0 border border-cyan-500/20">
+          <i data-lucide="plane-takeoff" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h4 class="font-display font-bold text-white text-sm mb-1">Global 48-Hour Air Dispatch</h4>
+          <p class="text-xs text-slate-400 leading-relaxed">All flash drop packages are boxed in anti-static pelican crates with tracking numbers sent within 2 hours of payment.</p>
+        </div>
+      </div>
+
+      <div class="bg-slate-900/40 p-6 rounded-2xl border border-slate-800 flex items-start gap-4">
+        <div class="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-500/20">
+          <i data-lucide="shield-alert" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h4 class="font-display font-bold text-white text-sm mb-1">30-Day Pure Performance Guarantee</h4>
+          <p class="text-xs text-slate-400 leading-relaxed">Test switches, test audio latency, push your keystrokes to the limit. Full refund if it does not exceed your expectations.</p>
+        </div>
+      </div>
+
+      <div class="bg-slate-900/40 p-6 rounded-2xl border border-slate-800 flex items-start gap-4">
+        <div class="w-10 h-10 rounded-xl bg-indigo-500/10 text-indigo-400 flex items-center justify-center shrink-0 border border-indigo-500/20">
+          <i data-lucide="cpu" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h4 class="font-display font-bold text-white text-sm mb-1">Lifetime Firmware &amp; Cloud Profile Sync</h4>
+          <p class="text-xs text-slate-400 leading-relaxed">Integrated with open QMK/VIA web configurator. No telemetry, no background bloatware, pure hardware control.</p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- LIVE PURCHASING FOMO TICKER (Bottom Left Floating Toast) -->
+  <div id="livePurchaseToast" class="fixed bottom-6 left-6 z-40 max-w-sm bg-obsidian-900/95 border border-cyan-500/40 p-3.5 rounded-2xl shadow-2xl backdrop-blur-md transition-all duration-300 transform translate-y-0 opacity-100 flex items-center gap-3">
+    <div class="w-9 h-9 rounded-xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400 shrink-0">
+      <i data-lucide="zap" class="w-4 h-4"></i>
+    </div>
+    <div class="text-xs flex-1">
+      <p class="text-white font-medium line-clamp-1" id="toastCustomerText">Alex R. in Tokyo claimed Studio Pro Bundle</p>
+      <p class="text-slate-400 text-[11px] flex items-center gap-1.5 mt-0.5">
+        <span class="text-emerald-400 font-bold" id="toastSavedText">Saved $360.00</span> · <span id="toastTimeText">14s ago</span>
+      </p>
+    </div>
+    <button onclick="dismissToast()" class="text-slate-500 hover:text-white p-1" title="Dismiss notification">
+      <i data-lucide="x" class="w-3.5 h-3.5"></i>
+    </button>
+  </div>
+
+  <!-- SLIDE-OUT ITEMIZATION CHECKOUT DRAWER / MODAL -->
+  <div id="cartDrawerBackdrop" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 transition-opacity duration-300 opacity-0 pointer-events-none" onclick="toggleCartDrawer(false)"></div>
+  
+  <aside id="cartDrawerPanel" class="fixed top-0 right-0 bottom-0 w-full max-w-md bg-obsidian-950 border-l border-slate-800 z-50 p-6 flex flex-col justify-between shadow-2xl transition-transform duration-300 transform translate-x-full overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+    
+    <div>
+      <!-- Drawer Header -->
+      <div class="flex items-center justify-between pb-4 border-b border-slate-800 mb-5">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-lg bg-cyan-500/20 text-cyan-400 flex items-center justify-center">
+            <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 id="drawerTitle" class="font-display font-bold text-white text-base">Your Flash Allocation</h3>
+            <p class="text-[11px] text-slate-400 font-mono-code">Items held for: <span id="holdTimerText" class="text-amber-400 font-bold">09:58</span></p>
+          </div>
+        </div>
+        <button onclick="toggleCartDrawer(false)" class="p-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white transition" title="Close drawer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Selected Items Container -->
+      <div class="space-y-3 mb-6">
+        <p class="text-[11px] font-mono-code uppercase tracking-wider text-slate-400">Selected Core Tier</p>
+        
+        <!-- Active Tier Card in Drawer -->
+        <div id="drawerTierCard" class="p-3.5 rounded-xl bg-slate-900/80 border border-cyan-500/30 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-lg bg-cyan-950 flex items-center justify-center text-cyan-400 shrink-0">
+              <i data-lucide="layers" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h5 class="text-xs font-bold text-white" id="drawerTierName">Studio Pro Creator Suite</h5>
+              <p class="text-[11px] text-slate-400" id="drawerTierRetail">Retail: $659.00</p>
+            </div>
+          </div>
+          <div class="text-right">
+            <div class="text-sm font-display font-bold text-cyan-400" id="drawerTierPrice">$299.00</div>
+            <div class="text-[10px] text-emerald-400 font-mono-code" id="drawerTierSaved">Saved $360</div>
+          </div>
+        </div>
+
+        <!-- Add-on Items in Drawer -->
+        <div id="drawerAddonsSection">
+          <p class="text-[11px] font-mono-code uppercase tracking-wider text-slate-400 mt-4 mb-2">Lightning Add-ons</p>
+          <div id="drawerAddonsList" class="space-y-2 text-xs">
+            <p class="text-slate-500 italic text-[11px]">No lightning add-ons selected yet.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Coupon Code Engine -->
+      <div class="mb-6 p-4 rounded-2xl bg-slate-900/60 border border-slate-800">
+        <label for="couponInput" class="block text-xs font-mono-code uppercase tracking-wider text-slate-300 mb-2">
+          Apply VIP Promo / Coupon Code
+        </label>
+        
+        <div class="flex items-center gap-2">
+          <div class="relative flex-1">
+            <input type="text" id="couponInput" placeholder="Enter CYBER50, DEVVIP..." class="w-full bg-obsidian-950 border border-slate-700 rounded-xl py-2 px-3 text-xs text-white placeholder-slate-500 font-mono-code uppercase focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 transition">
+          </div>
+          <button onclick="applyCouponManual()" class="px-3.5 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500 text-cyan-300 hover:text-black font-bold text-xs font-mono-code border border-cyan-500/40 transition">
+            Apply
+          </button>
+        </div>
+
+        <!-- Quick Coupon Chips -->
+        <div class="flex flex-wrap gap-1.5 mt-2.5">
+          <button onclick="applyPredefinedCoupon('CYBER50')" class="text-[10px] font-mono-code px-2 py-0.5 rounded bg-slate-800 hover:bg-cyan-950 text-cyan-400 border border-slate-700 hover:border-cyan-500/40 transition">
+            ⚡ CYBER50 ($50 Off)
+          </button>
+          <button onclick="applyPredefinedCoupon('DEVVIP')" class="text-[10px] font-mono-code px-2 py-0.5 rounded bg-slate-800 hover:bg-cyan-950 text-cyan-400 border border-slate-700 hover:border-cyan-500/40 transition">
+            ✈️ DEVVIP (Free Express)
+          </button>
+          <button onclick="applyPredefinedCoupon('EXTRA10')" class="text-[10px] font-mono-code px-2 py-0.5 rounded bg-slate-800 hover:bg-cyan-950 text-cyan-400 border border-slate-700 hover:border-cyan-500/40 transition">
+            🎁 EXTRA10 (10% Off)
+          </button>
+        </div>
+
+        <!-- Coupon Validation Banner -->
+        <div id="couponStatusMessage" class="hidden mt-2.5 text-xs font-mono-code flex items-center gap-1.5"></div>
+      </div>
+    </div>
+
+    <!-- Drawer Footer / Summary & Slide to Confirm -->
+    <div class="pt-4 border-t border-slate-800">
+      
+      <!-- Savings Highlight Callout -->
+      <div class="mb-4 p-3 rounded-xl bg-gradient-to-r from-emerald-950/60 to-cyan-950/60 border border-emerald-500/30 flex items-center justify-between">
+        <span class="text-xs font-medium text-emerald-300 flex items-center gap-1.5">
+          <i data-lucide="sparkles" class="w-4 h-4 text-emerald-400"></i> Total Flash Savings:
+        </span>
+        <span class="text-sm font-bold font-mono-code text-emerald-400" id="totalSavingsBadge">$360.00 (55%)</span>
+      </div>
+
+      <!-- Cost Table -->
+      <div class="space-y-1.5 text-xs mb-4">
+        <div class="flex justify-between text-slate-400">
+          <span>Total Retail Value:</span>
+          <span class="line-through font-mono-code" id="summaryRetailTotal">$659.00</span>
+        </div>
+        <div class="flex justify-between text-slate-400">
+          <span>Flash Drop Discount:</span>
+          <span class="text-rose-400 font-mono-code" id="summaryFlashDiscount">-$360.00</span>
+        </div>
+        <div class="flex justify-between text-slate-400" id="couponRow" style="display: none;">
+          <span>Coupon Deduction:</span>
+          <span class="text-cyan-400 font-mono-code" id="summaryCouponDiscount">-$0.00</span>
+        </div>
+        <div class="flex justify-between text-slate-400">
+          <span>Priority Express Shipping:</span>
+          <span class="text-emerald-400 font-mono-code" id="summaryShipping">FREE ($25.00)</span>
+        </div>
+        <div class="flex justify-between text-white font-bold text-base pt-2 border-t border-slate-800">
+          <span>Total Due:</span>
+          <span class="text-cyan-400 font-display font-black text-xl" id="summaryFinalTotal">$299.00</span>
+        </div>
+      </div>
+
+      <!-- Express 1-Click Checkout Button -->
+      <button onclick="executeCheckout()" id="checkoutSubmitBtn" class="w-full py-4 rounded-xl bg-gradient-to-r from-cyan-400 via-sky-400 to-blue-500 hover:from-cyan-300 hover:to-blue-400 text-black font-extrabold text-sm uppercase tracking-wider shadow-xl shadow-cyan-500/25 transition-all transform active:scale-[0.98] flex items-center justify-center gap-2">
+        <i data-lucide="lock" class="w-4 h-4 stroke-[2.5]"></i>
+        <span>Complete Flash Order · <span id="btnPayAmount">$299.00</span></span>
+      </button>
+
+      <p class="text-[10px] text-center text-slate-500 mt-2">
+        🔒 256-Bit Encrypted Flash Checkout · 30-Day Money-Back Guarantee
+      </p>
+    </div>
+  </aside>
+
+  <!-- SUCCESS CONFIRMATION MODAL -->
+  <dialog id="successModal" class="bg-transparent backdrop:bg-black/85 backdrop:backdrop-blur-md p-4 max-w-lg w-full fixed inset-0 m-auto z-50 rounded-3xl border-0">
+    <div class="bg-obsidian-950 border border-cyan-500/40 p-6 sm:p-8 rounded-3xl text-center shadow-2xl relative overflow-hidden">
+      <!-- Glow ambient -->
+      <div class="absolute -top-24 left-1/2 -translate-x-1/2 w-64 h-64 bg-cyan-500/20 rounded-full blur-2xl pointer-events-none"></div>
+
+      <!-- Success Icon -->
+      <div class="w-16 h-16 rounded-2xl bg-cyan-500/20 border border-cyan-500/40 text-cyan-400 flex items-center justify-center mx-auto mb-4 animate-bounce">
+        <i data-lucide="check" class="w-8 h-8 stroke-[3]"></i>
+      </div>
+
+      <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-950 border border-cyan-500/40 text-cyan-300 text-xs font-mono-code mb-2">
+        FLASH ALLOCATION SECURED #CF-<span id="confirmedOrderId">98241</span>
+      </div>
+
+      <h3 class="text-2xl sm:text-3xl font-display font-extrabold text-white mb-2">Order Confirmed!</h3>
+      <p class="text-xs sm:text-sm text-slate-300 mb-6 leading-relaxed">
+        Your limited production hardware package has been locked in and routed to our Munich fulfillment center. A tracking dispatch link has been dispatched to your email.
+      </p>
+
+      <!-- Order Receipt Mini-Card -->
+      <div class="bg-slate-900/80 rounded-2xl border border-slate-800 p-4 text-left text-xs mb-6 space-y-2 font-mono-code">
+        <div class="flex justify-between">
+          <span class="text-slate-400">Allocated Tier:</span>
+          <span class="text-white font-bold" id="receiptTierName">Studio Pro Creator Suite</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-400">Total Billed:</span>
+          <span class="text-cyan-400 font-bold" id="receiptTotalAmount">$299.00</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-400">Total Saved Today:</span>
+          <span class="text-emerald-400 font-bold" id="receiptSavedAmount">$360.00</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-400">Estimated Dispatch:</span>
+          <span class="text-white">Within 4 Hours</span>
+        </div>
+      </div>
+
+      <div class="flex gap-3">
+        <button onclick="closeSuccessModal()" class="w-full py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs uppercase tracking-wider font-mono-code transition">
+          Return To Studio
+        </button>
+        <button onclick="window.print()" class="w-full py-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-black font-extrabold text-xs uppercase tracking-wider font-mono-code transition flex items-center justify-center gap-1.5">
+          <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+          <span>Save Receipt</span>
+        </button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-800/80 bg-obsidian-950 py-12 px-4 sm:px-6 lg:px-8 text-center text-xs text-slate-500">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="flex items-center gap-2">
+        <div class="w-6 h-6 rounded-lg bg-cyan-500/20 flex items-center justify-center text-cyan-400">
+          <i data-lucide="zap" class="w-3.5 h-3.5"></i>
+        </div>
+        <span class="font-display font-bold text-slate-300">CYBERFORGE SPECIAL OFFER STUDIO</span>
+        <span>· Day 036 Daily UI/UX</span>
+      </div>
+      <div>
+        Built with HTML5, Tailwind CSS, Lucide Icons &amp; Web Audio API Synthesis.
+      </div>
+      <div class="flex gap-4">
+        <a href="../day-035-blog-post/" class="hover:text-cyan-400 transition">&larr; Day 035</a>
+        <a href="../" class="hover:text-cyan-400 transition">Master Roadmap</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- INTERACTIVE APPLICATION SCRIPT -->
+  <script>
+    // --- STATE MANAGEMENT ---
+    const APP_STATE = {
+      soundEnabled: true,
+      selectedTier: 'pro', // 'starter', 'pro', 'vault'
+      tiers: {
+        starter: {
+          id: 'starter',
+          name: 'Solo Operator Kit',
+          price: 149,
+          retail: 219,
+          savings: 70,
+          remaining: 5
+        },
+        pro: {
+          id: 'pro',
+          name: 'Studio Pro Creator Suite',
+          price: 299,
+          retail: 659,
+          savings: 360,
+          remaining: 8
+        },
+        vault: {
+          id: 'vault',
+          name: 'The Collector\'s Vault',
+          price: 599,
+          retail: 1899,
+          savings: 1300,
+          remaining: 1
+        }
+      },
+      lightningDeals: [
+        { id: 0, name: 'Titanium ESC Artisan Keycap', price: 29, retail: 65, selected: false },
+        { id: 1, name: 'Hydro-Glide Glass Desk Pad (XXL)', price: 39, retail: 89, selected: false },
+        { id: 2, name: 'Magnetic Cable Anchors (4-Pk)', price: 14, retail: 35, selected: false },
+        { id: 3, name: 'Neural ANC Monitor In-Ears', price: 79, retail: 179, selected: false }
+      ],
+      coupon: {
+        applied: false,
+        code: '',
+        discount: 0,
+        type: 'fixed' // 'fixed' or 'percentage'
+      },
+      inventory: {
+        total: 250,
+        claimed: 236
+      },
+      countdown: {
+        hours: 4,
+        minutes: 23,
+        seconds: 18,
+        millis: 42
+      },
+      holdSeconds: 600 // 10 minutes reservation hold
+    };
+
+    // --- WEB AUDIO API SYNTHESIZER ---
+    let audioCtx = null;
+    function getAudioContext() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) {
+          audioCtx = new AudioContext();
+        }
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function playSound(type) {
+      if (!APP_STATE.soundEnabled) return;
+      try {
+        const ctx = getAudioContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        if (type === 'tick') {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(800, now);
+          osc.frequency.exponentialRampToValueAtTime(300, now + 0.04);
+          gain.gain.setValueAtTime(0.04, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.04);
+        } else if (type === 'select') {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(440, now);
+          osc.frequency.exponentialRampToValueAtTime(880, now + 0.12);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.12);
+        } else if (type === 'coupon') {
+          // Dual chime
+          [523.25, 659.25, 783.99].forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+            gain.gain.setValueAtTime(0.08, now + idx * 0.08);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.18);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + idx * 0.08);
+            osc.stop(now + idx * 0.08 + 0.18);
+          });
+        } else if (type === 'success') {
+          // Major triad fanfare
+          [523.25, 659.25, 783.99, 1046.50].forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.09);
+            gain.gain.setValueAtTime(0.12, now + idx * 0.09);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.35);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + idx * 0.09);
+            osc.stop(now + idx * 0.09 + 0.35);
+          });
+        } else if (type === 'error') {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(150, now);
+          osc.frequency.setValueAtTime(110, now + 0.1);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.22);
+        }
+      } catch (err) {
+        console.warn('Audio playback not permitted yet:', err);
+      }
+    }
+
+    // --- COUNTDOWN TIMERS ---
+    function initCountdown() {
+      const hoursEl = document.getElementById('countHours');
+      const minsEl = document.getElementById('countMinutes');
+      const secsEl = document.getElementById('countSeconds');
+      const msEl = document.getElementById('countMillis');
+
+      // Fast millisecond ticker
+      setInterval(() => {
+        APP_STATE.countdown.millis -= 3;
+        if (APP_STATE.countdown.millis <= 0) {
+          APP_STATE.countdown.millis = 99;
+          APP_STATE.countdown.seconds -= 1;
+
+          if (APP_STATE.countdown.seconds < 0) {
+            APP_STATE.countdown.seconds = 59;
+            APP_STATE.countdown.minutes -= 1;
+
+            if (APP_STATE.countdown.minutes < 0) {
+              APP_STATE.countdown.minutes = 59;
+              APP_STATE.countdown.hours -= 1;
+              if (APP_STATE.countdown.hours < 0) {
+                APP_STATE.countdown.hours = 0;
+              }
+            }
+          }
+        }
+
+        hoursEl.textContent = String(APP_STATE.countdown.hours).padStart(2, '0');
+        minsEl.textContent = String(APP_STATE.countdown.minutes).padStart(2, '0');
+        secsEl.textContent = String(APP_STATE.countdown.seconds).padStart(2, '0');
+        msEl.textContent = String(Math.floor(APP_STATE.countdown.millis)).padStart(2, '0');
+      }, 30);
+
+      // Cart reservation hold countdown (10 min timer)
+      setInterval(() => {
+        if (APP_STATE.holdSeconds > 0) {
+          APP_STATE.holdSeconds -= 1;
+          const mins = Math.floor(APP_STATE.holdSeconds / 60);
+          const secs = APP_STATE.holdSeconds % 60;
+          const holdEl = document.getElementById('holdTimerText');
+          if (holdEl) {
+            holdEl.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+          }
+        }
+      }, 1000);
+    }
+
+    // --- SELECTION & CART RECALCULATION ---
+    function selectTier(tierId) {
+      playSound('select');
+      APP_STATE.selectedTier = tierId;
+      updateUI();
+      // Open drawer on select if closed
+      toggleCartDrawer(true);
+    }
+
+    function toggleLightningItem(index) {
+      playSound('select');
+      APP_STATE.lightningDeals[index].selected = !APP_STATE.lightningDeals[index].selected;
+      updateUI();
+    }
+
+    function calculateTotals() {
+      const activeTier = APP_STATE.tiers[APP_STATE.selectedTier];
+      let retailTotal = activeTier.retail;
+      let flashPrice = activeTier.price;
+
+      // Add selected lightning deals
+      APP_STATE.lightningDeals.forEach(deal => {
+        if (deal.selected) {
+          retailTotal += deal.retail;
+          flashPrice += deal.price;
+        }
+      });
+
+      // Calculate coupon deduction
+      let couponDeduction = 0;
+      if (APP_STATE.coupon.applied) {
+        if (APP_STATE.coupon.type === 'fixed') {
+          couponDeduction = APP_STATE.coupon.discount;
+        } else if (APP_STATE.coupon.type === 'percentage') {
+          couponDeduction = Math.round((flashPrice * APP_STATE.coupon.discount) / 100);
+        }
+      }
+
+      // Final total cannot be below $10
+      const finalTotal = Math.max(10, flashPrice - couponDeduction);
+      const totalSaved = retailTotal - finalTotal;
+      const savingsPct = Math.round((totalSaved / retailTotal) * 100);
+
+      return {
+        retailTotal,
+        flashPrice,
+        couponDeduction,
+        finalTotal,
+        totalSaved,
+        savingsPct,
+        activeTier
+      };
+    }
+
+    function updateUI() {
+      const totals = calculateTotals();
+
+      // Update Tier Buttons styling
+      ['starter', 'pro', 'vault'].forEach(id => {
+        const btn = document.getElementById(`tierBtn-${id}`);
+        if (!btn) return;
+        if (id === APP_STATE.selectedTier) {
+          btn.classList.add('ring-2', 'ring-cyan-400');
+          if (id === 'pro') {
+            btn.innerHTML = `<i data-lucide="check-circle" class="w-4 h-4 text-black"></i> <span>Selected: Studio Pro ($299)</span>`;
+          } else {
+            btn.innerHTML = `<i data-lucide="check-circle" class="w-4 h-4 text-cyan-400"></i> <span>Tier Selected</span>`;
+          }
+        } else {
+          btn.classList.remove('ring-2', 'ring-cyan-400');
+          if (id === 'starter') btn.innerHTML = `<span>Select Starter ($149)</span> <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>`;
+          if (id === 'pro') btn.innerHTML = `<i data-lucide="shopping-bag" class="w-4 h-4"></i> <span>Claim Studio Pro ($299)</span>`;
+          if (id === 'vault') btn.innerHTML = `<span>Select Vault ($599)</span> <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>`;
+        }
+      });
+
+      // Update Lightning Deals Buttons
+      APP_STATE.lightningDeals.forEach((deal, idx) => {
+        const btn = document.getElementById(`lightningBtn-${idx}`);
+        if (btn) {
+          if (deal.selected) {
+            btn.className = "px-3 py-1.5 rounded-lg text-xs font-bold font-mono-code bg-cyan-400 text-black border border-cyan-400 shadow transition";
+            btn.innerHTML = "✓ Added";
+          } else {
+            btn.className = "px-3 py-1.5 rounded-lg text-xs font-bold font-mono-code bg-slate-800 hover:bg-cyan-500 hover:text-black text-cyan-300 border border-slate-700 transition";
+            btn.innerHTML = "+ Add";
+          }
+        }
+      });
+
+      // Update Cart Badge Count
+      let totalItemCount = 1; // 1 tier
+      APP_STATE.lightningDeals.forEach(d => { if (d.selected) totalItemCount++; });
+      document.getElementById('cartCountBadge').textContent = totalItemCount;
+
+      // Update Drawer Tier Card
+      document.getElementById('drawerTierName').textContent = totals.activeTier.name;
+      document.getElementById('drawerTierRetail').textContent = `Retail: $${totals.activeTier.retail}.00`;
+      document.getElementById('drawerTierPrice').textContent = `$${totals.activeTier.price}.00`;
+      document.getElementById('drawerTierSaved').textContent = `Saved $${totals.activeTier.savings}`;
+
+      // Update Drawer Lightning List
+      const addonsContainer = document.getElementById('drawerAddonsList');
+      const selectedDeals = APP_STATE.lightningDeals.filter(d => d.selected);
+      if (selectedDeals.length === 0) {
+        addonsContainer.innerHTML = `<p class="text-slate-500 italic text-[11px]">No lightning add-ons selected yet.</p>`;
+      } else {
+        addonsContainer.innerHTML = selectedDeals.map(d => `
+          <div class="p-2.5 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between">
+            <div>
+              <p class="font-bold text-slate-200 text-xs">${d.name}</p>
+              <p class="text-[10px] text-slate-500">Retail: $${d.retail}.00</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-cyan-400 font-mono-code font-bold">$${d.price}.00</span>
+              <button onclick="toggleLightningItem(${d.id})" class="text-slate-500 hover:text-rose-400 p-1" title="Remove item">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // Update Cost Summary
+      document.getElementById('totalSavingsBadge').textContent = `$${totals.totalSaved}.00 (${totals.savingsPct}%)`;
+      document.getElementById('summaryRetailTotal').textContent = `$${totals.retailTotal}.00`;
+      document.getElementById('summaryFlashDiscount').textContent = `-$${totals.retailTotal - totals.flashPrice}.00`;
+
+      const couponRow = document.getElementById('couponRow');
+      if (APP_STATE.coupon.applied) {
+        couponRow.style.display = 'flex';
+        document.getElementById('summaryCouponDiscount').textContent = `-$${totals.couponDeduction}.00 (${APP_STATE.coupon.code})`;
+      } else {
+        couponRow.style.display = 'none';
+      }
+
+      document.getElementById('summaryFinalTotal').textContent = `$${totals.finalTotal}.00`;
+      document.getElementById('btnPayAmount').textContent = `$${totals.finalTotal}.00`;
+
+      // Reinitialize Lucide icons dynamically injected
+      if (window.lucide) {
+        lucide.createIcons();
+      }
+    }
+
+    // --- DRAWER TOGGLE ---
+    function toggleCartDrawer(open) {
+      playSound('tick');
+      const backdrop = document.getElementById('cartDrawerBackdrop');
+      const panel = document.getElementById('cartDrawerPanel');
+      if (open) {
+        backdrop.classList.remove('opacity-0', 'pointer-events-none');
+        panel.classList.remove('translate-x-full');
+      } else {
+        backdrop.classList.add('opacity-0', 'pointer-events-none');
+        panel.classList.add('translate-x-full');
+      }
+    }
+
+    // --- PROMO & COUPON CODE ENGINE ---
+    function applyPredefinedCoupon(code) {
+      document.getElementById('couponInput').value = code;
+      applyCouponManual();
+    }
+
+    function applyCouponManual() {
+      const input = document.getElementById('couponInput');
+      const code = (input.value || '').trim().toUpperCase();
+      const statusMsg = document.getElementById('couponStatusMessage');
+
+      statusMsg.classList.remove('hidden', 'text-rose-400', 'text-emerald-400');
+
+      if (!code) {
+        playSound('error');
+        statusMsg.classList.add('text-rose-400');
+        statusMsg.innerHTML = `<i data-lucide="alert-circle" class="w-3.5 h-3.5"></i> Please enter a promo coupon code.`;
+        if (window.lucide) lucide.createIcons();
+        return;
+      }
+
+      if (code === 'CYBER50') {
+        APP_STATE.coupon = { applied: true, code: 'CYBER50', discount: 50, type: 'fixed' };
+        playSound('coupon');
+        statusMsg.classList.add('text-emerald-400');
+        statusMsg.innerHTML = `<i data-lucide="check" class="w-3.5 h-3.5"></i> Code CYBER50 applied: $50 Instant Credit deducted!`;
+      } else if (code === 'DEVVIP') {
+        APP_STATE.coupon = { applied: true, code: 'DEVVIP', discount: 25, type: 'fixed' };
+        playSound('coupon');
+        statusMsg.classList.add('text-emerald-400');
+        statusMsg.innerHTML = `<i data-lucide="check" class="w-3.5 h-3.5"></i> Code DEVVIP applied: Free VIP Express Courier secured!`;
+      } else if (code === 'EXTRA10') {
+        APP_STATE.coupon = { applied: true, code: 'EXTRA10', discount: 10, type: 'percentage' };
+        playSound('coupon');
+        statusMsg.classList.add('text-emerald-400');
+        statusMsg.innerHTML = `<i data-lucide="check" class="w-3.5 h-3.5"></i> Code EXTRA10 applied: Extra 10% discount subtracted!`;
+      } else {
+        playSound('error');
+        statusMsg.classList.add('text-rose-400');
+        statusMsg.innerHTML = `<i data-lucide="x" class="w-3.5 h-3.5"></i> Code "${code}" is invalid or expired for Drop #036.`;
+      }
+
+      updateUI();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // --- CHECKOUT & CELEBRATION FLOW ---
+    function executeCheckout() {
+      playSound('success');
+      toggleCartDrawer(false);
+
+      // Trigger Confetti explosion
+      if (typeof confetti === 'function') {
+        confetti({
+          particleCount: 120,
+          spread: 80,
+          origin: { y: 0.6 },
+          colors: ['#06b6d4', '#3b82f6', '#f59e0b', '#10b981', '#f43f5e']
+        });
+      }
+
+      // Populate success receipt dialog
+      const totals = calculateTotals();
+      const randomOrderId = Math.floor(10000 + Math.random() * 90000);
+      document.getElementById('confirmedOrderId').textContent = randomOrderId;
+      document.getElementById('receiptTierName').textContent = totals.activeTier.name;
+      document.getElementById('receiptTotalAmount').textContent = `$${totals.finalTotal}.00`;
+      document.getElementById('receiptSavedAmount').textContent = `$${totals.totalSaved}.00 (${totals.savingsPct}%)`;
+
+      // Show modal
+      const modal = document.getElementById('successModal');
+      modal.showModal();
+
+      // Decrement stock in real-time
+      APP_STATE.inventory.claimed += 1;
+      const remaining = APP_STATE.inventory.total - APP_STATE.inventory.claimed;
+      const pct = ((APP_STATE.inventory.claimed / APP_STATE.inventory.total) * 100).toFixed(1);
+      
+      document.getElementById('claimedPercent').textContent = `${pct}% Claimed`;
+      document.getElementById('remainingCountText').textContent = `${remaining} / 250 Units Left`;
+      document.getElementById('stockHeaderTracker').innerHTML = `<i data-lucide="flame" class="w-3.5 h-3.5 animate-bounce"></i> <span>${remaining} / 250 Units Left</span>`;
+      document.getElementById('stockFillBar').style.width = `${pct}%`;
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeSuccessModal() {
+      playSound('tick');
+      const modal = document.getElementById('successModal');
+      modal.close();
+    }
+
+    // --- FOMO LIVE ROTATING TOAST ---
+    const FOMO_ACTIVITIES = [
+      { name: 'Alex R. in Tokyo', tier: 'Studio Pro Bundle', saved: '$360.00', time: '12s ago' },
+      { name: 'Marcus K. in San Francisco', tier: 'The Collector\'s Vault #014', saved: '$1,300.00', time: '28s ago' },
+      { name: 'Elena S. in Stockholm', tier: 'Solo Operator Kit', saved: '$70.00', time: '45s ago' },
+      { name: 'Liam P. in London', tier: 'Studio Pro Bundle + Glass Pad', saved: '$399.00', time: '1m ago' },
+      { name: 'Chloe T. in Singapore', tier: 'Titanium ESC Artisan Keycap', saved: '$36.00', time: '2m ago' }
+    ];
+    let fomoIdx = 0;
+
+    function rotateToast() {
+      const toast = document.getElementById('livePurchaseToast');
+      if (!toast) return;
+      toast.classList.add('opacity-0', 'translate-y-4');
+
+      setTimeout(() => {
+        fomoIdx = (fomoIdx + 1) % FOMO_ACTIVITIES.length;
+        const item = FOMO_ACTIVITIES[fomoIdx];
+        document.getElementById('toastCustomerText').textContent = `${item.name} claimed ${item.tier}`;
+        document.getElementById('toastSavedText').textContent = `Saved ${item.saved}`;
+        document.getElementById('toastTimeText').textContent = item.time;
+
+        toast.classList.remove('opacity-0', 'translate-y-4');
+        playSound('tick');
+      }, 500);
+    }
+
+    function dismissToast() {
+      const toast = document.getElementById('livePurchaseToast');
+      if (toast) {
+        toast.style.display = 'none';
+      }
+    }
+
+    // --- EVENT LISTENERS & SETUP ---
+    document.addEventListener('DOMContentLoaded', () => {
+      // Initialize icons
+      if (window.lucide) {
+        lucide.createIcons();
+      }
+
+      // Initialize countdowns
+      initCountdown();
+
+      // Sound toggle
+      const soundBtn = document.getElementById('soundToggleBtn');
+      const soundIcon = document.getElementById('soundIcon');
+      const soundText = document.getElementById('soundText');
+
+      soundBtn.addEventListener('click', () => {
+        APP_STATE.soundEnabled = !APP_STATE.soundEnabled;
+        if (APP_STATE.soundEnabled) {
+          soundIcon.setAttribute('data-lucide', 'volume-2');
+          soundText.textContent = 'SFX: ON';
+          playSound('select');
+        } else {
+          soundIcon.setAttribute('data-lucide', 'volume-x');
+          soundText.textContent = 'SFX: OFF';
+        }
+        if (window.lucide) lucide.createIcons();
+      });
+
+      // Cart Drawer button
+      document.getElementById('openCartDrawerBtn').addEventListener('click', () => {
+        toggleCartDrawer(true);
+      });
+
+      // Rotating FOMO purchase notifications every 11 seconds
+      setInterval(rotateToast, 11000);
+
+      // Fluctuate viewer count slightly to simulate real traffic
+      setInterval(() => {
+        const viewerEl = document.getElementById('liveViewerCount');
+        if (viewerEl) {
+          const delta = Math.floor(Math.random() * 9) - 4;
+          let count = parseInt(viewerEl.textContent.replace(/,/g, ''), 10) + delta;
+          viewerEl.textContent = count.toLocaleString();
+        }
+      }, 6000);
+
+      // Initial UI sync
+      updateUI();
+    });
+  </script>
+</body>
+</html>

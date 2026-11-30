@@ -54,7 +54,8 @@ Every daily challenge is executed under four core engineering pillars:
 | **033** | **Customize Product & 3D Configurator** | E-Commerce / 3D | [Day 033 Prototype](./day-033-product-customizer/index.html) | ✅ Completed |
 | **034** | **Automotive Dashboard & EV Telemetry Hub** | IoT / Automotive | [Day 034 Prototype](./day-034-car-interface/index.html) | ✅ Completed |
 | **035** | **Blog Post & Editorial Reading Studio** | Content / Typography | [Day 035 Prototype](./day-035-blog-post/index.html) | ✅ Completed |
-| **036** | Special Offer & Flash Sale Studio | E-Commerce / Marketing | *Upcoming* | ⏳ Queued |
+| **036** | **Special Offer & Flash Sale Studio** | E-Commerce / Marketing | [Day 036 Prototype](./day-036-special-offer/index.html) | ✅ Completed |
+| **037** | Weather App & Atmospheric Forecast Hub | Weather / Utility | *Upcoming* | ⏳ Queued |
 
 ---
 
