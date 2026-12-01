@@ -1,0 +1,2031 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aetheris Meteo | Weather App &amp; Atmospheric Forecast Hub</title>
+  <meta name="description" content="Day 037 of Daily UI/UX Challenge: Aetheris Atmospheric Telemetry &amp; Hyper-Local Weather Hub. Features live particle physics canvas, scrubbable 24-hour Bezier spline charts, 7-day range forecasts, solar horizon trajectory, wind vector compass, AQI matrix, and live Open-Meteo global city search.">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            obsidian: {
+              950: '#040711',
+              900: '#090e1d',
+              850: '#0e1629',
+              800: '#162038',
+            },
+            atmos: {
+              sky: '#38bdf8',
+              cyan: '#22d3ee',
+              amber: '#fbbf24',
+              violet: '#a78bfa',
+              emerald: '#34d399',
+              rose: '#fb7185',
+            }
+          },
+          fontFamily: {
+            display: ['"Space Grotesk"', 'sans-serif'],
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap');
+
+    :root {
+      --theme-glow-1: rgba(56, 189, 248, 0.22);
+      --theme-glow-2: rgba(99, 102, 241, 0.16);
+      --theme-accent: #38bdf8;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #040711;
+      color: #f1f5f9;
+      transition: background 0.8s ease;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Atmospheric Dynamic Backdrop Gradients */
+    .sky-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      transition: opacity 0.8s ease, background 1s ease;
+    }
+
+    .glass-panel {
+      background: rgba(10, 15, 29, 0.72);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 20px 50px -15px rgba(0, 0, 0, 0.65);
+    }
+
+    .glass-panel-subtle {
+      background: rgba(15, 23, 42, 0.52);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .aurora-ribbon {
+      background: radial-gradient(ellipse 80% 40% at 50% 0%, rgba(52, 211, 153, 0.22), rgba(56, 189, 248, 0.15) 45%, transparent 75%);
+      filter: blur(35px);
+      animation: auroraDrift 14s ease-in-out infinite alternate;
+    }
+
+    @keyframes auroraDrift {
+      0% { transform: translateX(-6%) scaleY(1); opacity: 0.65; }
+      50% { transform: translateX(4%) scaleY(1.15); opacity: 0.9; }
+      100% { transform: translateX(-2%) scaleY(0.95); opacity: 0.7; }
+    }
+
+    /* Custom Scrollbar */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #040711;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e293b;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #38bdf8;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .aurora-ribbon, .animate-pulse, .animate-ping, .animate-bounce {
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen relative overflow-x-hidden selection:bg-sky-400 selection:text-slate-950">
+
+  <!-- Dynamic Sky Gradient Overlay & Weather Canvas -->
+  <div id="skyBackdrop" class="sky-backdrop" style="background: radial-gradient(circle at 20% 10%, rgba(56, 189, 248, 0.2), transparent 50%), radial-gradient(circle at 85% 20%, rgba(99, 102, 241, 0.18), transparent 45%), #040711;"></div>
+  <div id="auroraLayer" class="sky-backdrop aurora-ribbon hidden"></div>
+  <div id="lightningFlash" class="sky-backdrop bg-sky-100/0 transition-opacity duration-100"></div>
+  <canvas id="weatherCanvas" class="fixed inset-0 w-full h-full pointer-events-none z-0" aria-hidden="true"></canvas>
+
+  <!-- Main Shell -->
+  <div class="relative z-10 min-h-screen flex flex-col">
+
+    <!-- Top Command Navigation Header -->
+    <header class="sticky top-0 z-40 glass-panel border-b border-white/10">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+
+        <!-- Brand & Back Link -->
+        <div class="flex items-center gap-3">
+          <a href="../" class="flex items-center gap-2.5 group focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded-xl p-1" title="Back to Daily UI/UX Hub">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-400 via-cyan-400 to-indigo-500 flex items-center justify-center shadow-lg shadow-sky-500/25 group-hover:scale-105 transition-transform">
+              <i data-lucide="cloud-sun-rain" class="w-5 h-5 text-slate-950 stroke-[2.2]"></i>
+            </div>
+            <div>
+              <div class="flex items-center gap-1.5">
+                <span class="font-display font-bold text-lg tracking-tight text-white">AETHERIS</span>
+                <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-sky-400/15 text-sky-300 border border-sky-400/30">DAY 037</span>
+              </div>
+              <p class="text-[11px] text-slate-400 leading-none">Atmospheric Telemetry Studio</p>
+            </div>
+          </a>
+        </div>
+
+        <!-- Global City Search with Autocomplete -->
+        <div class="relative flex-1 max-w-md min-w-[230px] order-3 lg:order-2">
+          <div class="relative flex items-center">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none"></i>
+            <input
+              id="citySearchInput"
+              type="search"
+              autocomplete="off"
+              placeholder="Search any city globally (e.g. Mumbai, London, Seoul)..."
+              aria-label="Search city for live weather"
+              class="w-full bg-obsidian-950/80 border border-white/10 focus:border-sky-400 rounded-xl pl-10 pr-24 py-2 text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-400/30 transition"
+            >
+            <button
+              id="gpsLocateBtn"
+              type="button"
+              onclick="useCurrentLocation()"
+              title="Use my current GPS location"
+              class="absolute right-1.5 px-2.5 py-1 rounded-lg bg-white/5 hover:bg-sky-400/20 text-sky-300 text-[11px] font-mono font-medium border border-white/10 transition flex items-center gap-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+            >
+              <i data-lucide="crosshair" class="w-3 h-3"></i>
+              <span class="hidden sm:inline">Locate</span>
+            </button>
+          </div>
+
+          <!-- Search Results Dropdown -->
+          <div
+            id="searchResultsDropdown"
+            role="listbox"
+            aria-label="Matching cities"
+            class="hidden absolute left-0 right-0 mt-2 rounded-2xl glass-panel border border-white/15 shadow-2xl overflow-hidden z-50 max-h-72 overflow-y-auto"
+          ></div>
+        </div>
+
+        <!-- Utility Controls: Unit Toggle, Live Sync, Ambient Audio -->
+        <div class="flex items-center gap-2 order-2 lg:order-3">
+          <!-- Unit Toggle (°C / °F) -->
+          <div class="inline-flex rounded-xl bg-obsidian-950/90 p-1 border border-white/10" role="group" aria-label="Temperature Unit Toggle">
+            <button id="unitBtnC" type="button" onclick="setUnit('C')" class="px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-sky-400 text-slate-950 transition">°C</button>
+            <button id="unitBtnF" type="button" onclick="setUnit('F')" class="px-2.5 py-1 rounded-lg text-xs font-mono font-bold text-slate-400 hover:text-white transition">°F</button>
+          </div>
+
+          <!-- Live Open-Meteo Sync Toggle -->
+          <button
+            id="liveSyncBtn"
+            type="button"
+            onclick="syncCurrentCityLive()"
+            title="Fetch real-time live conditions from Open-Meteo for current coordinates"
+            class="px-3 py-2 rounded-xl bg-white/5 hover:bg-emerald-500/20 text-slate-200 hover:text-emerald-300 border border-white/10 text-xs font-mono font-medium transition flex items-center gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+          >
+            <span id="liveSyncDot" class="w-2 h-2 rounded-full bg-sky-400"></span>
+            <span id="liveSyncLabel" class="hidden sm:inline">Live Sync</span>
+          </button>
+
+          <!-- Ambient Weather Audio Toggle -->
+          <button
+            id="audioToggleBtn"
+            type="button"
+            onclick="toggleAmbientAudio()"
+            aria-pressed="false"
+            title="Toggle procedural atmospheric ambient soundscape"
+            class="px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 text-xs font-mono font-medium transition flex items-center gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+          >
+            <i data-lucide="volume-x" id="audioIcon" class="w-4 h-4 text-slate-400"></i>
+            <span id="audioLabel" class="hidden md:inline">Audio: OFF</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Horizontal Quick-Switch Location Rail -->
+      <div class="border-t border-white/5 bg-obsidian-950/40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex items-center justify-between gap-4 overflow-x-auto no-scrollbar">
+          <div id="savedCitiesRail" class="flex items-center gap-2" role="tablist" aria-label="Featured world stations"></div>
+          <div class="flex items-center gap-1.5 text-[11px] font-mono text-slate-400 shrink-0 pl-2 border-l border-white/10">
+            <span class="uppercase tracking-wider text-slate-500 hidden sm:inline">Sky FX:</span>
+            <button type="button" onclick="overrideWeatherAtmosphere('rain')" class="px-2 py-0.5 rounded bg-white/5 hover:bg-sky-400/20 hover:text-sky-300 transition">Rain</button>
+            <button type="button" onclick="overrideWeatherAtmosphere('storm')" class="px-2 py-0.5 rounded bg-white/5 hover:bg-indigo-400/20 hover:text-indigo-300 transition">Storm</button>
+            <button type="button" onclick="overrideWeatherAtmosphere('snow')" class="px-2 py-0.5 rounded bg-white/5 hover:bg-cyan-400/20 hover:text-cyan-200 transition">Snow</button>
+            <button type="button" onclick="overrideWeatherAtmosphere('clear-night')" class="px-2 py-0.5 rounded bg-white/5 hover:bg-emerald-400/20 hover:text-emerald-300 transition">Aurora</button>
+            <button type="button" onclick="overrideWeatherAtmosphere('sunny')" class="px-2 py-0.5 rounded bg-white/5 hover:bg-amber-400/20 hover:text-amber-300 transition">Solar</button>
+            <button type="button" onclick="overrideWeatherAtmosphere('fog')" class="px-2 py-0.5 rounded bg-white/5 hover:bg-slate-400/20 hover:text-slate-200 transition">Mist</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Dashboard Content -->
+    <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex-1 space-y-6">
+
+      <!-- Advisory Weather Alert Banner (Dynamic) -->
+      <div id="advisoryBanner" role="status" aria-live="polite" class="glass-panel-subtle rounded-2xl px-4 py-3 border-l-4 border-amber-400 flex items-center justify-between gap-4 transition-all">
+        <div class="flex items-center gap-3">
+          <div class="w-8 h-8 rounded-xl bg-amber-400/15 text-amber-300 flex items-center justify-center shrink-0">
+            <i data-lucide="alert-triangle" id="advisoryIcon" class="w-4 h-4"></i>
+          </div>
+          <div class="text-xs sm:text-sm">
+            <span class="font-bold text-amber-300 mr-1.5" id="advisoryTitle">Atmospheric Advisory:</span>
+            <span class="text-slate-200" id="advisoryMessage">Moderate evening precipitation expected across the metro bay until 23:30 JST.</span>
+          </div>
+        </div>
+        <button type="button" onclick="dismissAdvisory()" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-white/10 transition shrink-0" aria-label="Dismiss weather advisory">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- HERO TELEMETRY STAGE + STATUS SUMMARY -->
+      <section aria-live="polite" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+
+        <!-- Hero Primary Card (7 cols) -->
+        <div class="lg:col-span-7 glass-panel rounded-3xl p-6 sm:p-8 flex flex-col justify-between relative overflow-hidden">
+          <!-- Subtle Top Corner Coordinates & Sync Status -->
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-6">
+            <div>
+              <div class="flex items-center gap-2">
+                <i data-lucide="map-pin" class="w-4 h-4 text-sky-400"></i>
+                <h1 id="heroCityName" class="font-display font-bold text-2xl sm:text-3xl text-white tracking-tight">Tokyo, Japan</h1>
+              </div>
+              <p class="text-xs font-mono text-slate-400 mt-1 flex items-center gap-2 flex-wrap">
+                <span id="heroCoords">35.68° N, 139.65° E</span>
+                <span>·</span>
+                <span id="heroLocalTime" class="text-sky-300 tabular-nums font-semibold">Tue 07:42 AM JST</span>
+              </p>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <span id="dataSourcePill" class="px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold bg-sky-400/10 text-sky-300 border border-sky-400/25">
+                METEO PRESET
+              </span>
+            </div>
+          </div>
+
+          <!-- Centerpiece Temperature & Visual Condition -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-6 my-2">
+            <div class="flex items-center gap-5">
+              <div id="heroConditionIconWrap" class="w-20 h-20 sm:w-24 sm:h-24 rounded-3xl bg-gradient-to-br from-sky-400/20 to-indigo-500/20 border border-white/10 flex items-center justify-center shadow-inner shrink-0">
+                <i data-lucide="cloud-rain" id="heroConditionIcon" class="w-11 h-11 sm:w-12 sm:h-12 text-sky-300"></i>
+              </div>
+              <div>
+                <div class="flex items-start">
+                  <span id="heroTempValue" class="font-display font-bold text-6xl sm:text-7xl lg:text-8xl tracking-tighter text-white tabular-nums leading-none">14</span>
+                  <span id="heroTempUnit" class="font-display font-semibold text-2xl sm:text-3xl text-sky-400 mt-1 ml-1">°C</span>
+                </div>
+                <p id="heroConditionLabel" class="text-base sm:text-lg font-semibold text-slate-200 mt-1">Light Neon Rain</p>
+              </div>
+            </div>
+
+            <!-- Quick Telemetry Pills -->
+            <div class="grid grid-cols-2 sm:grid-cols-1 gap-2.5 sm:text-right">
+              <div class="glass-panel-subtle rounded-xl px-3.5 py-2">
+                <span class="text-[11px] font-mono uppercase tracking-wider text-slate-400 block">Feels Like</span>
+                <span id="heroFeelsLike" class="font-mono font-bold text-sm sm:text-base text-white tabular-nums">12°C</span>
+              </div>
+              <div class="glass-panel-subtle rounded-xl px-3.5 py-2">
+                <span class="text-[11px] font-mono uppercase tracking-wider text-slate-400 block">Today Range</span>
+                <span class="font-mono font-bold text-sm sm:text-base tabular-nums">
+                  <span class="text-sky-300" id="heroLow">10°</span>
+                  <span class="text-slate-500 mx-1">/</span>
+                  <span class="text-amber-300" id="heroHigh">17°</span>
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Atmospheric Summary + Quick Metrics Strip -->
+          <div class="mt-6 pt-5 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <p id="heroSummaryNarrative" class="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-xl">
+              Cool maritime air stream bringing steady drizzle through late evening. Visibility remains clear above 8 km with light easterly gusts.
+            </p>
+            <div class="flex items-center gap-3 text-xs font-mono text-slate-300 shrink-0">
+              <span class="flex items-center gap-1.5 bg-white/5 px-2.5 py-1.5 rounded-lg border border-white/5">
+                <i data-lucide="droplets" class="w-3.5 h-3.5 text-sky-400"></i>
+                <span id="heroPrecipQuick" class="tabular-nums">75%</span>
+              </span>
+              <span class="flex items-center gap-1.5 bg-white/5 px-2.5 py-1.5 rounded-lg border border-white/5">
+                <i data-lucide="wind" class="w-3.5 h-3.5 text-cyan-300"></i>
+                <span id="heroWindQuick" class="tabular-nums">18 km/h</span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 24-Hour Interactive Scrubbable Telemetry Chart (5 cols -> actually let's give it plenty of breathing room) -->
+        <div class="lg:col-span-5 glass-panel rounded-3xl p-6 flex flex-col justify-between">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 class="font-display font-bold text-base text-white flex items-center gap-2">
+                <i data-lucide="activity" class="w-4 h-4 text-sky-400"></i>
+                24-Hour Forecast Curve
+              </h2>
+              <p class="text-[11px] text-slate-400">Scrub or hover chart to inspect hourly telemetry</p>
+            </div>
+
+            <!-- Metric Switcher Tabs -->
+            <div class="inline-flex rounded-xl bg-obsidian-950/80 p-1 border border-white/10 text-[11px] font-mono">
+              <button type="button" onclick="setChartMode('temp')" id="chartTab-temp" class="px-2.5 py-1 rounded-lg bg-sky-400 text-slate-950 font-bold transition">Temp</button>
+              <button type="button" onclick="setChartMode('precip')" id="chartTab-precip" class="px-2.5 py-1 rounded-lg text-slate-400 hover:text-white transition">Rain %</button>
+              <button type="button" onclick="setChartMode('wind')" id="chartTab-wind" class="px-2.5 py-1 rounded-lg text-slate-400 hover:text-white transition">Wind</button>
+            </div>
+          </div>
+
+          <!-- Active Scrubber Inspection Readout -->
+          <div id="scrubberReadout" class="glass-panel-subtle rounded-2xl px-4 py-2.5 mb-3 flex items-center justify-between text-xs">
+            <div class="flex items-center gap-2.5">
+              <span id="scrubTime" class="font-mono font-bold text-sky-300 tabular-nums">Now</span>
+              <span class="text-slate-500">|</span>
+              <span id="scrubCondition" class="text-slate-200 font-medium">Light Rain</span>
+            </div>
+            <div class="flex items-center gap-3 font-mono tabular-nums">
+              <span id="scrubPrimaryVal" class="font-bold text-white text-sm">14°C</span>
+              <span id="scrubSecondaryVal" class="text-sky-300">💧 75%</span>
+            </div>
+          </div>
+
+          <!-- Interactive SVG Spline Container -->
+          <div class="relative w-full h-48 select-none" id="hourlyChartWrapper" tabindex="0" aria-label="Interactive 24 hour forecast chart. Use left and right arrow keys to inspect hours.">
+            <svg id="hourlyChartSvg" viewBox="0 0 500 180" class="w-full h-full overflow-visible cursor-crosshair"></svg>
+          </div>
+
+          <!-- Mini Hourly Strip (8 checkpoints) -->
+          <div id="hourlyStrip" class="grid grid-cols-6 gap-1.5 mt-3 pt-3 border-t border-white/10 text-center"></div>
+        </div>
+
+      </section>
+
+      <!-- SECOND ROW: 7-DAY RANGE FORECAST + BENTO ATMOSPHERIC TELEMETRY -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- 7-Day Comparative Thermal Range List (5 cols) -->
+        <div class="lg:col-span-5 glass-panel rounded-3xl p-6">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="font-display font-bold text-base text-white flex items-center gap-2">
+                <i data-lucide="calendar-days" class="w-4 h-4 text-sky-400"></i>
+                7-Day Thermal Range
+              </h2>
+              <p class="text-[11px] text-slate-400">Click any day to expand sunrise, UV peak &amp; gust details</p>
+            </div>
+            <span class="text-[11px] font-mono text-slate-400">Weekly Bounds</span>
+          </div>
+
+          <div id="weeklyForecastList" class="space-y-2"></div>
+        </div>
+
+        <!-- Atmospheric Telemetry Bento Grid (7 cols) -->
+        <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+
+          <!-- Bento 1: Air Quality Index (AQI) -->
+          <article class="glass-panel rounded-3xl p-5 flex flex-col justify-between">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-mono uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                <i data-lucide="wind" class="w-3.5 h-3.5 text-emerald-400"></i> Air Quality (US AQI)
+              </span>
+              <span id="aqiCategoryBadge" class="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-400/15 text-emerald-300 border border-emerald-400/30">Good</span>
+            </div>
+
+            <div class="flex items-baseline gap-2.5 mb-3">
+              <span id="aqiScore" class="font-display font-bold text-3xl text-white tabular-nums">28</span>
+              <span class="text-xs text-slate-400">Clean ambient air quality</span>
+            </div>
+
+            <!-- Segmented AQI Bar -->
+            <div class="relative w-full h-2.5 rounded-full bg-gradient-to-r from-emerald-400 via-amber-400 via-orange-500 to-rose-600 mb-3">
+              <div id="aqiMarker" class="absolute top-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full bg-white border-2 border-slate-950 shadow-md transition-all duration-500" style="left: 12%;"></div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 pt-2 border-t border-white/10 text-center font-mono">
+              <div class="bg-white/5 rounded-xl py-1.5 px-2">
+                <span class="text-[10px] text-slate-400 block">PM2.5</span>
+                <span id="aqiPm25" class="text-xs font-bold text-slate-200 tabular-nums">6.8 µg</span>
+              </div>
+              <div class="bg-white/5 rounded-xl py-1.5 px-2">
+                <span class="text-[10px] text-slate-400 block">PM10</span>
+                <span id="aqiPm10" class="text-xs font-bold text-slate-200 tabular-nums">12.4 µg</span>
+              </div>
+              <div class="bg-white/5 rounded-xl py-1.5 px-2">
+                <span class="text-[10px] text-slate-400 block">O₃</span>
+                <span id="aqiO3" class="text-xs font-bold text-slate-200 tabular-nums">41 µg</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Bento 2: Wind Vector Compass -->
+          <article class="glass-panel rounded-3xl p-5 flex flex-col justify-between">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-mono uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                <i data-lucide="compass" class="w-3.5 h-3.5 text-cyan-400"></i> Wind &amp; Gust Vector
+              </span>
+              <span id="windCardinal" class="text-[11px] font-mono font-bold text-cyan-300">ENE · 68°</span>
+            </div>
+
+            <div class="flex items-center justify-between gap-4 my-1">
+              <div class="space-y-2">
+                <div>
+                  <span class="text-[11px] text-slate-400 block">Sustained</span>
+                  <span id="windSpeedMain" class="font-display font-bold text-2xl text-white tabular-nums">18 km/h</span>
+                </div>
+                <div>
+                  <span class="text-[11px] text-slate-400 block">Peak Gusts</span>
+                  <span id="windGustVal" class="font-mono font-semibold text-sm text-cyan-300 tabular-nums">29 km/h</span>
+                </div>
+              </div>
+
+              <!-- SVG Compass Rose -->
+              <div class="relative w-24 h-24 shrink-0">
+                <svg viewBox="0 0 100 100" class="w-full h-full">
+                  <circle cx="50" cy="50" r="44" fill="rgba(15,23,42,0.7)" stroke="rgba(255,255,255,0.12)" stroke-width="1.5"></circle>
+                  <circle cx="50" cy="50" r="34" fill="none" stroke="rgba(56,189,248,0.15)" stroke-dasharray="2 4" stroke-width="1"></circle>
+                  <text x="50" y="14" text-anchor="middle" fill="#94a3b8" font-size="8" font-family="JetBrains Mono" font-weight="700">N</text>
+                  <text x="88" y="53" text-anchor="middle" fill="#64748b" font-size="7" font-family="JetBrains Mono">E</text>
+                  <text x="50" y="92" text-anchor="middle" fill="#64748b" font-size="7" font-family="JetBrains Mono">S</text>
+                  <text x="12" y="53" text-anchor="middle" fill="#64748b" font-size="7" font-family="JetBrains Mono">W</text>
+                  <!-- Rotating Arrow Group -->
+                  <g id="windCompassNeedle" transform="rotate(68 50 50)" style="transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);">
+                    <line x1="50" y1="74" x2="50" y2="24" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"></line>
+                    <polygon points="50,18 44,30 56,30" fill="#38bdf8"></polygon>
+                    <circle cx="50" cy="50" r="4" fill="#0f172a" stroke="#38bdf8" stroke-width="2"></circle>
+                  </g>
+                </svg>
+              </div>
+            </div>
+
+            <p id="windAdvisoryNote" class="text-[11px] text-slate-400 pt-2 border-t border-white/10">Steady harbor breeze; light crosswind conditions.</p>
+          </article>
+
+          <!-- Bento 3: Solar Trajectory Horizon Arc -->
+          <article class="glass-panel rounded-3xl p-5 flex flex-col justify-between">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-mono uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                <i data-lucide="sunrise" class="w-3.5 h-3.5 text-amber-400"></i> Solar Horizon &amp; UV
+              </span>
+              <span id="uvBadge" class="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/30">UV 2 · Low</span>
+            </div>
+
+            <!-- Solar Arc SVG -->
+            <div class="my-1">
+              <svg viewBox="0 0 240 85" class="w-full h-20 overflow-visible">
+                <defs>
+                  <linearGradient id="solarArcGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#f97316" />
+                    <stop offset="50%" stop-color="#fbbf24" />
+                    <stop offset="100%" stop-color="#a855f7" />
+                  </linearGradient>
+                </defs>
+                <!-- Horizon Line -->
+                <line x1="15" y1="68" x2="225" y2="68" stroke="rgba(255,255,255,0.15)" stroke-width="1" stroke-dasharray="3 3"></line>
+                <!-- Full Arc Track -->
+                <path d="M 25 68 Q 120 -10 215 68" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="2.5" stroke-linecap="round"></path>
+                <!-- Illuminated Day Progress Arc -->
+                <path id="solarProgressArc" d="M 25 68 Q 120 -10 215 68" fill="none" stroke="url(#solarArcGrad)" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="235" stroke-dashoffset="120"></path>
+                <!-- Sun Position Orb -->
+                <g id="solarSunOrb" transform="translate(80, 35)">
+                  <circle cx="0" cy="0" r="10" fill="rgba(251, 191, 36, 0.25)"></circle>
+                  <circle cx="0" cy="0" r="5" fill="#fbbf24" stroke="#fffbeb" stroke-width="1.5"></circle>
+                </g>
+              </svg>
+            </div>
+
+            <div class="flex items-center justify-between text-xs font-mono pt-2 border-t border-white/10">
+              <div>
+                <span class="text-[10px] text-slate-400 block">SUNRISE</span>
+                <span id="sunriseTime" class="text-slate-200 font-bold tabular-nums">06:31 AM</span>
+              </div>
+              <div class="text-center">
+                <span class="text-[10px] text-slate-400 block">DAYLIGHT</span>
+                <span id="daylightDuration" class="text-amber-300 font-bold tabular-nums">09h 57m</span>
+              </div>
+              <div class="text-right">
+                <span class="text-[10px] text-slate-400 block">SUNSET</span>
+                <span id="sunsetTime" class="text-slate-200 font-bold tabular-nums">04:28 PM</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Bento 4: Humidity, Dew Point & Barometer -->
+          <article class="glass-panel rounded-3xl p-5 flex flex-col justify-between">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-mono uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                <i data-lucide="gauge" class="w-3.5 h-3.5 text-violet-400"></i> Moisture &amp; Pressure
+              </span>
+              <span id="pressureTrendBadge" class="text-[11px] font-mono text-violet-300 flex items-center gap-1">
+                <i data-lucide="trending-down" class="w-3 h-3"></i> Falling
+              </span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 mb-3">
+              <div class="bg-white/5 rounded-2xl p-3 border border-white/5">
+                <span class="text-[10px] font-mono text-slate-400 block">HUMIDITY</span>
+                <span id="humidityValue" class="font-display font-bold text-2xl text-white tabular-nums">82%</span>
+                <span id="dewPointText" class="text-[11px] text-sky-300 block mt-0.5 tabular-nums">Dew pt: 11°C</span>
+              </div>
+              <div class="bg-white/5 rounded-2xl p-3 border border-white/5">
+                <span class="text-[10px] font-mono text-slate-400 block">PRESSURE</span>
+                <span id="pressureValue" class="font-display font-bold text-2xl text-white tabular-nums">1009</span>
+                <span class="text-[11px] text-slate-400 block mt-0.5">hPa · Sea Level</span>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between text-xs pt-2 border-t border-white/10">
+              <span class="text-slate-400 flex items-center gap-1.5">
+                <i data-lucide="eye" class="w-3.5 h-3.5 text-slate-300"></i> Visibility
+              </span>
+              <span id="visibilityValue" class="font-mono font-bold text-slate-200 tabular-nums">9.5 km (Clear)</span>
+            </div>
+          </article>
+
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-white/10 bg-obsidian-950/70 backdrop-blur-md py-6 px-4 sm:px-6 lg:px-8 mt-8">
+      <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+        <div class="flex items-center gap-2">
+          <i data-lucide="cloud-sun-rain" class="w-4 h-4 text-sky-400"></i>
+          <span class="font-display font-bold text-slate-200">AETHERIS METEO STUDIO</span>
+          <span>· Day 037 Daily UI/UX</span>
+        </div>
+        <div class="text-center">
+          Live weather powered by <a href="https://open-meteo.com/" target="_blank" rel="noopener" class="text-sky-400 hover:underline">Open-Meteo API</a> + procedural Canvas &amp; Web Audio synthesis.
+        </div>
+        <div class="flex items-center gap-4">
+          <a href="../day-036-special-offer/" class="hover:text-sky-400 transition">&larr; Day 036</a>
+          <a href="../" class="hover:text-sky-400 transition">Master Hub</a>
+        </div>
+      </div>
+    </footer>
+
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. CURATED GLOBAL FLAGSHIP DATASETS (Instant Showcase Across All Climates)
+    // =========================================================================
+    const PRESET_CITIES = [
+      {
+        id: 'tokyo',
+        name: 'Tokyo',
+        country: 'Japan',
+        lat: 35.6762,
+        lon: 139.6503,
+        timezone: 'Asia/Tokyo',
+        atmosphere: 'rain',
+        condition: 'Light Neon Rain',
+        tempC: 14,
+        feelsC: 12,
+        highC: 17,
+        lowC: 10,
+        precipPct: 75,
+        windKmh: 18,
+        windGustKmh: 29,
+        windDeg: 68,
+        humidity: 82,
+        dewPointC: 11,
+        pressure: 1009,
+        pressureTrend: 'falling',
+        visibilityKm: 9.5,
+        uv: 2,
+        sunrise: '06:31 AM',
+        sunset: '04:28 PM',
+        dayProgress: 0.42,
+        aqi: 28,
+        pm25: 6.8,
+        pm10: 12.4,
+        o3: 41,
+        advisoryTitle: 'Evening Shower Band:',
+        advisoryMessage: 'Steady maritime drizzle expected across Tokyo Bay through 23:30 JST. Wet roadways likely.',
+        summary: 'Cool maritime air stream bringing steady light rain through evening. Visibility holds above 9 km with moderate easterly bay gusts.',
+        hourlyTempC: [14, 14, 13, 13, 12, 12, 11, 11, 12, 13, 14, 15, 16, 17, 17, 16, 15, 14, 13, 13, 12, 12, 11, 11],
+        hourlyPrecip: [75, 80, 70, 65, 50, 40, 25, 15, 10, 10, 15, 20, 20, 15, 10, 15, 25, 30, 20, 15, 10, 10, 5, 5],
+        hourlyWind: [18, 20, 21, 19, 16, 14, 12, 11, 12, 14, 15, 16, 17, 16, 15, 14, 13, 12, 12, 11, 10, 10, 11, 12],
+        daily: [
+          { day: 'Today', icon: 'cloud-rain', cond: 'Light Rain', precip: 75, minC: 10, maxC: 17, uv: 2, wind: 18, summary: 'Evening rain bands tapering off after midnight.' },
+          { day: 'Wed', icon: 'cloud-sun', cond: 'Partly Cloudy', precip: 20, minC: 9, maxC: 18, uv: 4, wind: 14, summary: 'Crisp morning sun breaks giving way to calm dusk.' },
+          { day: 'Thu', icon: 'sun', cond: 'Clear Sky', precip: 5, minC: 10, maxC: 20, uv: 5, wind: 11, summary: 'High pressure settles in with clear Mt. Fuji horizon.' },
+          { day: 'Fri', icon: 'sun', cond: 'Sunny', precip: 0, minC: 11, maxC: 21, uv: 5, wind: 9, summary: 'Mild afternoon warmth and calm evening breeze.' },
+          { day: 'Sat', icon: 'cloud', cond: 'Overcast', precip: 30, minC: 12, maxC: 16, uv: 2, wind: 16, summary: 'High cloud deck rolls inland from Sagami Bay.' },
+          { day: 'Sun', icon: 'cloud-drizzle', cond: 'Drizzle', precip: 55, minC: 9, maxC: 14, uv: 2, wind: 21, summary: 'Cool onshore winds with passing mist.' },
+          { day: 'Mon', icon: 'cloud-sun', cond: 'Clearing', precip: 10, minC: 8, maxC: 17, uv: 4, wind: 13, summary: 'Fresh post-front crispness and sharp blue skies.' }
+        ]
+      },
+      {
+        id: 'reykjavik',
+        name: 'Reykjavik',
+        country: 'Iceland',
+        lat: 64.1466,
+        lon: -21.9426,
+        timezone: 'Atlantic/Reykjavik',
+        atmosphere: 'clear-night',
+        condition: 'Aurora Clear Night',
+        tempC: -3,
+        feelsC: -8,
+        highC: 0,
+        lowC: -6,
+        precipPct: 5,
+        windKmh: 22,
+        windGustKmh: 34,
+        windDeg: 25,
+        humidity: 64,
+        dewPointC: -9,
+        pressure: 1024,
+        pressureTrend: 'rising',
+        visibilityKm: 24.0,
+        uv: 0,
+        sunrise: '10:42 AM',
+        sunset: '03:48 PM',
+        dayProgress: 0.88,
+        aqi: 11,
+        pm25: 2.1,
+        pm10: 5.0,
+        o3: 32,
+        advisoryTitle: 'Aurora KP-6 Window:',
+        advisoryMessage: 'Geomagnetic Kp-6 solar storm active with 95% clear sky dome. Prime northern lights visibility after 21:00 UTC.',
+        summary: 'Sub-zero Arctic air mass delivers crystal-clear visibility and strong aurora borealis bands across the northern horizon.',
+        hourlyTempC: [-3, -4, -4, -5, -5, -6, -6, -5, -4, -3, -2, -1, 0, 0, -1, -2, -3, -3, -4, -4, -5, -5, -5, -4],
+        hourlyPrecip: [5, 5, 0, 0, 0, 5, 10, 10, 5, 0, 0, 0, 5, 5, 5, 10, 10, 5, 5, 0, 0, 0, 5, 5],
+        hourlyWind: [22, 20, 19, 18, 17, 18, 20, 22, 24, 23, 21, 19, 18, 17, 18, 20, 21, 22, 24, 23, 21, 19, 18, 18],
+        daily: [
+          { day: 'Today', icon: 'sparkles', cond: 'Aurora Clear', precip: 5, minC: -6, maxC: 0, uv: 0, wind: 22, summary: 'High clarity sky ideal for nocturnal aurora viewing.' },
+          { day: 'Wed', icon: 'snowflake', cond: 'Light Flurries', precip: 45, minC: -5, maxC: 1, uv: 1, wind: 26, summary: 'Passing Arctic snow showers from Faxafloi Bay.' },
+          { day: 'Thu', icon: 'cloud-sun', cond: 'Crisp & Cold', precip: 15, minC: -7, maxC: -1, uv: 1, wind: 19, summary: 'Low solar arc and bright coastal glare.' },
+          { day: 'Fri', icon: 'wind', cond: 'Breezy Clear', precip: 10, minC: -8, maxC: -2, uv: 1, wind: 31, summary: 'Brisk northeast gusts along the Atlantic seawall.' },
+          { day: 'Sat', icon: 'sparkles', cond: 'Starry Frost', precip: 5, minC: -9, maxC: -2, uv: 1, wind: 14, summary: 'Calm freeze with exceptional stargazing clarity.' },
+          { day: 'Sun', icon: 'cloud', cond: 'Overcast', precip: 35, minC: -4, maxC: 2, uv: 1, wind: 24, summary: 'Warm front approaching with rising cloud ceiling.' },
+          { day: 'Mon', icon: 'cloud-rain', cond: 'Coastal Sleet', precip: 65, minC: -1, maxC: 3, uv: 1, wind: 29, summary: 'Mix of cold rain and wet sleet through mid-day.' }
+        ]
+      },
+      {
+        id: 'zurich',
+        name: 'Zurich',
+        country: 'Switzerland',
+        lat: 47.3769,
+        lon: 8.5417,
+        timezone: 'Europe/Zurich',
+        atmosphere: 'snow',
+        condition: 'Alpine Snowfall',
+        tempC: -1,
+        feelsC: -5,
+        highC: 1,
+        lowC: -4,
+        precipPct: 85,
+        windKmh: 12,
+        windGustKmh: 21,
+        windDeg: 340,
+        humidity: 88,
+        dewPointC: -3,
+        pressure: 1012,
+        pressureTrend: 'steady',
+        visibilityKm: 3.2,
+        uv: 1,
+        sunrise: '07:52 AM',
+        sunset: '04:36 PM',
+        dayProgress: 0.31,
+        aqi: 19,
+        pm25: 4.5,
+        pm10: 9.1,
+        o3: 29,
+        advisoryTitle: 'Winter Snow Advisory:',
+        advisoryMessage: 'Steady powdery snowfall depositing 4–7 cm across Lake Zurich basin. Reduced visibility below 3.5 km.',
+        summary: 'Gentle continuous snowfall drifting across the Limmat valley with calm northerly breeze and fresh accumulation on rooftops.',
+        hourlyTempC: [-1, -1, -2, -2, -3, -3, -4, -4, -3, -2, -1, 0, 1, 1, 0, -1, -1, -2, -2, -3, -3, -3, -4, -4],
+        hourlyPrecip: [85, 85, 80, 75, 70, 60, 50, 40, 35, 25, 20, 15, 15, 20, 30, 45, 60, 65, 50, 40, 25, 20, 15, 10],
+        hourlyWind: [12, 13, 12, 10, 9, 8, 8, 9, 10, 11, 12, 13, 14, 12, 11, 10, 10, 9, 8, 8, 9, 10, 10, 11],
+        daily: [
+          { day: 'Today', icon: 'snowflake', cond: 'Heavy Flurries', precip: 85, minC: -4, maxC: 1, uv: 1, wind: 12, summary: 'Consistent powder snow accumulating through tonight.' },
+          { day: 'Wed', icon: 'snowflake', cond: 'Light Snow', precip: 55, minC: -5, maxC: 0, uv: 2, wind: 10, summary: 'Morning flurries clearing gently before sunset.' },
+          { day: 'Thu', icon: 'cloud-sun', cond: 'Alpine Crisp', precip: 15, minC: -6, maxC: 2, uv: 3, wind: 8, summary: 'Bright snow glare with calm crisp mountain air.' },
+          { day: 'Fri', icon: 'sun', cond: 'Clear Bluebird', precip: 0, minC: -5, maxC: 4, uv: 3, wind: 7, summary: 'Classic high-altitude sunshine over fresh snowpack.' },
+          { day: 'Sat', icon: 'cloud', cond: 'Valley Fog', precip: 20, minC: -3, maxC: 3, uv: 1, wind: 6, summary: 'Morning inversion fog lingering along Lake Zurich.' },
+          { day: 'Sun', icon: 'snowflake', cond: 'Afternoon Snow', precip: 70, minC: -2, maxC: 1, uv: 1, wind: 15, summary: 'Fresh cold front returning light snow by dusk.' },
+          { day: 'Mon', icon: 'cloud-sun', cond: 'Partly Cloudy', precip: 25, minC: -4, maxC: 2, uv: 2, wind: 11, summary: 'Crisp wintry start to the week with bright breaks.' }
+        ]
+      },
+      {
+        id: 'dubai',
+        name: 'Dubai',
+        country: 'UAE',
+        lat: 25.2048,
+        lon: 55.2708,
+        timezone: 'Asia/Dubai',
+        atmosphere: 'sunny',
+        condition: 'Radiant Solar Clear',
+        tempC: 34,
+        feelsC: 36,
+        highC: 37,
+        lowC: 25,
+        precipPct: 0,
+        windKmh: 16,
+        windGustKmh: 24,
+        windDeg: 310,
+        humidity: 38,
+        dewPointC: 17,
+        pressure: 1015,
+        pressureTrend: 'steady',
+        visibilityKm: 18.0,
+        uv: 10,
+        sunrise: '06:48 AM',
+        sunset: '05:31 PM',
+        dayProgress: 0.56,
+        aqi: 64,
+        pm25: 18.2,
+        pm10: 44.6,
+        o3: 58,
+        advisoryTitle: 'Extreme UV Caution:',
+        advisoryMessage: 'UV index peaks at 10 between 11:30 and 15:00 GST. SPF 50+ hydration and shade protection strongly advised.',
+        summary: 'Unbroken desert sunshine across Jumeirah coastline with gentle sea breeze moderating afternoon peak warmth.',
+        hourlyTempC: [34, 35, 36, 37, 36, 34, 32, 30, 29, 28, 27, 26, 25, 25, 26, 27, 29, 31, 33, 35, 36, 36, 35, 33],
+        hourlyPrecip: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        hourlyWind: [16, 18, 20, 21, 19, 17, 14, 12, 11, 10, 9, 9, 10, 11, 12, 13, 15, 17, 19, 20, 19, 18, 16, 15],
+        daily: [
+          { day: 'Today', icon: 'sun', cond: 'Radiant Clear', precip: 0, minC: 25, maxC: 37, uv: 10, wind: 16, summary: 'Intense midday solar heat with comfortable evening coast air.' },
+          { day: 'Wed', icon: 'sun', cond: 'Sunny & Warm', precip: 0, minC: 24, maxC: 36, uv: 10, wind: 15, summary: 'Clear blue desert skies and calm Persian Gulf surf.' },
+          { day: 'Thu', icon: 'sun', cond: 'Clear Sky', precip: 0, minC: 24, maxC: 35, uv: 9, wind: 14, summary: 'Slightly milder afternoon highs with crisp dusk.' },
+          { day: 'Fri', icon: 'wind', cond: 'Breezy Sun', precip: 0, minC: 23, maxC: 34, uv: 9, wind: 24, summary: 'Northwest Shamal gusts kicking up light desert haze.' },
+          { day: 'Sat', icon: 'sun', cond: 'Sunny', precip: 0, minC: 23, maxC: 33, uv: 9, wind: 18, summary: 'Bright clear golden hour and pleasant night breeze.' },
+          { day: 'Sun', icon: 'sun', cond: 'Clear Sky', precip: 0, minC: 24, maxC: 35, uv: 9, wind: 12, summary: 'Calm thermal stability with low morning humidity.' },
+          { day: 'Mon', icon: 'sun', cond: 'Sunny', precip: 0, minC: 25, maxC: 36, uv: 10, wind: 13, summary: 'Warming trend resumes under clear skies.' }
+        ]
+      },
+      {
+        id: 'sanfrancisco',
+        name: 'San Francisco',
+        country: 'USA',
+        lat: 37.7749,
+        lon: -122.4194,
+        timezone: 'America/Los_Angeles',
+        atmosphere: 'fog',
+        condition: 'Coastal Marine Fog',
+        tempC: 15,
+        feelsC: 14,
+        highC: 18,
+        lowC: 11,
+        precipPct: 15,
+        windKmh: 21,
+        windGustKmh: 31,
+        windDeg: 275,
+        humidity: 86,
+        dewPointC: 13,
+        pressure: 1016,
+        pressureTrend: 'steady',
+        visibilityKm: 2.8,
+        uv: 3,
+        sunrise: '07:06 AM',
+        sunset: '04:51 PM',
+        dayProgress: 0.62,
+        aqi: 24,
+        pm25: 5.4,
+        pm10: 11.2,
+        o3: 36,
+        advisoryTitle: 'Marine Layer Advisory:',
+        advisoryMessage: 'Dense Golden Gate fog bank sweeping eastward across Embarcadero & bay bridges; expect 2–3 km visibility.',
+        summary: 'Cool Pacific marine layer pouring through the Golden Gate Strait, creating cool misty avenues and crisp coastal breezes.',
+        hourlyTempC: [15, 14, 13, 13, 12, 12, 11, 11, 12, 13, 15, 16, 17, 18, 18, 17, 16, 15, 14, 13, 13, 12, 12, 11],
+        hourlyPrecip: [15, 15, 20, 20, 25, 25, 20, 15, 10, 10, 5, 5, 5, 5, 10, 10, 15, 20, 20, 15, 15, 10, 10, 10],
+        hourlyWind: [21, 22, 23, 21, 19, 17, 15, 14, 14, 16, 18, 22, 25, 26, 24, 22, 21, 19, 17, 16, 15, 14, 14, 15],
+        daily: [
+          { day: 'Today', icon: 'cloud-fog', cond: 'Marine Fog', precip: 15, minC: 11, maxC: 18, uv: 3, wind: 21, summary: 'Karl the Fog rolling through western districts.' },
+          { day: 'Wed', icon: 'cloud-sun', cond: 'PM Clearing', precip: 10, minC: 11, maxC: 19, uv: 5, wind: 19, summary: 'Morning mist burning off nicely by noon.' },
+          { day: 'Thu', icon: 'sun', cond: 'Bay Sunshine', precip: 0, minC: 12, maxC: 21, uv: 6, wind: 14, summary: 'Warm offshore breeze delivers rare clear bridge views.' },
+          { day: 'Fri', icon: 'sun', cond: 'Mild & Clear', precip: 5, minC: 12, maxC: 20, uv: 5, wind: 16, summary: 'Pleasant blue afternoon with cool waterfront air.' },
+          { day: 'Sat', icon: 'cloud-fog', cond: 'Coastal Mist', precip: 20, minC: 11, maxC: 17, uv: 3, wind: 22, summary: 'Deep marine layer returns overnight.' },
+          { day: 'Sun', icon: 'cloud-rain', cond: 'Light Drizzle', precip: 45, minC: 10, maxC: 16, uv: 2, wind: 24, summary: 'Cool damp coastal mist through mid-day.' },
+          { day: 'Mon', icon: 'cloud-sun', cond: 'Partly Cloudy', precip: 15, minC: 11, maxC: 18, uv: 4, wind: 17, summary: 'Fresh bay breezes with afternoon sun.' }
+        ]
+      },
+      {
+        id: 'seattle',
+        name: 'Seattle',
+        country: 'USA',
+        lat: 47.6062,
+        lon: -122.3321,
+        timezone: 'America/Los_Angeles',
+        atmosphere: 'storm',
+        condition: 'Pacific Thunderstorm',
+        tempC: 11,
+        feelsC: 8,
+        highC: 13,
+        lowC: 7,
+        precipPct: 92,
+        windKmh: 34,
+        windGustKmh: 52,
+        windDeg: 205,
+        humidity: 91,
+        dewPointC: 10,
+        pressure: 994,
+        pressureTrend: 'falling',
+        visibilityKm: 4.1,
+        uv: 1,
+        sunrise: '07:36 AM',
+        sunset: '04:20 PM',
+        dayProgress: 0.38,
+        aqi: 17,
+        pm25: 3.9,
+        pm10: 7.4,
+        o3: 33,
+        advisoryTitle: 'Thunderstorm & Gust Alert:',
+        advisoryMessage: 'Fast-moving Puget Sound squall line producing 50+ km/h gusts and localized cloud-to-ground lightning.',
+        summary: 'Deep low-pressure Pacific system driving heavy rain bands, rolling thunder across Elliott Bay, and brisk southerly wind gusts.',
+        hourlyTempC: [11, 11, 10, 10, 9, 9, 8, 8, 8, 9, 10, 11, 12, 13, 12, 11, 10, 10, 9, 9, 8, 8, 8, 7],
+        hourlyPrecip: [92, 95, 90, 85, 75, 65, 55, 45, 35, 30, 25, 20, 25, 35, 50, 60, 55, 45, 35, 25, 20, 15, 15, 20],
+        hourlyWind: [34, 38, 36, 32, 29, 26, 24, 21, 19, 18, 20, 22, 24, 25, 26, 24, 21, 19, 18, 17, 16, 15, 15, 16],
+        daily: [
+          { day: 'Today', icon: 'cloud-lightning', cond: 'Thunderstorms', precip: 92, minC: 7, maxC: 13, uv: 1, wind: 34, summary: 'Squall gusts and heavy downpours peaking tonight.' },
+          { day: 'Wed', icon: 'cloud-rain', cond: 'Steady Showers', precip: 75, minC: 6, maxC: 12, uv: 1, wind: 22, summary: 'Post-storm bands lingering across Cascade foothills.' },
+          { day: 'Thu', icon: 'cloud-sun', cond: 'Sun Breaks', precip: 30, minC: 5, maxC: 13, uv: 2, wind: 14, summary: 'Classic convergence zone breaks revealing Mt. Rainier.' },
+          { day: 'Fri', icon: 'cloud', cond: 'Overcast', precip: 35, minC: 6, maxC: 11, uv: 1, wind: 16, summary: 'Cool gray blanket ahead of next front.' },
+          { day: 'Sat', icon: 'cloud-rain', cond: 'Rain Likely', precip: 80, minC: 7, maxC: 12, uv: 1, wind: 24, summary: 'Wet weekend start with calm Sound swells.' },
+          { day: 'Sun', icon: 'cloud-drizzle', cond: 'Light Drizzle', precip: 50, minC: 6, maxC: 11, uv: 1, wind: 15, summary: 'Tapering evening mist across Lake Union.' },
+          { day: 'Mon', icon: 'cloud-sun', cond: 'Mild Clearing', precip: 15, minC: 5, maxC: 13, uv: 2, wind: 11, summary: 'Crisp dry stretch starting Monday morning.' }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 2. APPLICATION STATE
+    // =========================================================================
+    const STATE = {
+      unit: 'C', // 'C' or 'F'
+      chartMode: 'temp', // 'temp', 'precip', 'wind'
+      activeCity: JSON.parse(JSON.stringify(PRESET_CITIES[0])),
+      isLiveSynced: false,
+      scrubIndex: 0,
+      expandedDayIdx: null,
+      audioEnabled: false,
+      particles: [],
+      canvasAnimId: null,
+      reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    };
+
+    // =========================================================================
+    // 3. UNIT CONVERSION & FORMATTING HELPERS
+    // =========================================================================
+    function formatTemp(tempC, includeUnit = false) {
+      const val = STATE.unit === 'C' ? Math.round(tempC) : Math.round((tempC * 9) / 5 + 32);
+      return includeUnit ? `${val}°${STATE.unit}` : `${val}°`;
+    }
+
+    function formatSpeed(kmh) {
+      if (STATE.unit === 'C') {
+        return `${Math.round(kmh)} km/h`;
+      }
+      return `${Math.round(kmh * 0.621371)} mph`;
+    }
+
+    function formatDist(km) {
+      if (STATE.unit === 'C') {
+        return `${km.toFixed(1)} km`;
+      }
+      return `${(km * 0.621371).toFixed(1)} mi`;
+    }
+
+    function degToCompass(deg) {
+      const dirs = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+      return dirs[Math.round(deg / 22.5) % 16];
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function parseClockMinutes(clockStr) {
+      const m = String(clockStr).match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+      if (!m) return null;
+      let hh = parseInt(m[1], 10);
+      const mm = parseInt(m[2], 10);
+      const ap = m[3].toUpperCase();
+      if (ap === 'PM' && hh !== 12) hh += 12;
+      if (ap === 'AM' && hh === 12) hh = 0;
+      return hh * 60 + mm;
+    }
+
+    function computeDaylightString(sunriseStr, sunsetStr) {
+      const sMin = parseClockMinutes(sunriseStr);
+      const eMin = parseClockMinutes(sunsetStr);
+      if (sMin === null || eMin === null) return '--h --m';
+      let diff = eMin - sMin;
+      if (diff < 0) diff += 1440;
+      const hrs = Math.floor(diff / 60);
+      const mins = diff % 60;
+      return `${String(hrs).padStart(2, '0')}h ${String(mins).padStart(2, '0')}m`;
+    }
+
+    function getHourlyLabel(offsetHours) {
+      if (offsetHours === 0) return 'Now';
+      const now = new Date();
+      const target = new Date(now.getTime() + offsetHours * 3600000);
+      try {
+        return target.toLocaleTimeString('en-US', {
+          timeZone: STATE.activeCity.timezone || 'UTC',
+          hour: 'numeric',
+          hour12: true
+        }).replace(':00 ', '');
+      } catch {
+        const h = (now.getHours() + offsetHours) % 24;
+        const ampm = h >= 12 ? 'PM' : 'AM';
+        return `${h % 12 || 12} ${ampm}`;
+      }
+    }
+
+    // =========================================================================
+    // 4. WEB AUDIO API PROCEDURAL WEATHER SOUNDSCAPE
+    // =========================================================================
+    let audioCtx = null;
+    let ambientNoiseNode = null;
+    let ambientGainNode = null;
+    let ambientFilterNode = null;
+
+    function initAudioContext() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function playUiClick(freq = 640) {
+      if (!STATE.audioEnabled) return;
+      try {
+        const ctx = initAudioContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.exponentialRampToValueAtTime(freq * 0.5, now + 0.045);
+        gain.gain.setValueAtTime(0.05, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.045);
+      } catch {}
+    }
+
+    function updateAmbientSoundscape() {
+      if (!STATE.audioEnabled) {
+        if (ambientGainNode && audioCtx) {
+          ambientGainNode.gain.setTargetAtTime(0, audioCtx.currentTime, 0.15);
+        }
+        return;
+      }
+
+      const ctx = initAudioContext();
+      if (!ctx) return;
+
+      // Create pink-noise loop once
+      if (!ambientNoiseNode) {
+        const bufferSize = ctx.sampleRate * 2;
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const output = buffer.getChannelData(0);
+        let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+        for (let i = 0; i < bufferSize; i++) {
+          const white = Math.random() * 2 - 1;
+          b0 = 0.99886 * b0 + white * 0.0555179;
+          b1 = 0.99332 * b1 + white * 0.0750759;
+          b2 = 0.96900 * b2 + white * 0.1538520;
+          b3 = 0.86650 * b3 + white * 0.3104856;
+          b4 = 0.55000 * b4 + white * 0.5329522;
+          b5 = -0.7616 * b5 - white * 0.0168980;
+          output[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.04;
+          b6 = white * 0.115926;
+        }
+        ambientNoiseNode = ctx.createBufferSource();
+        ambientNoiseNode.buffer = buffer;
+        ambientNoiseNode.loop = true;
+
+        ambientFilterNode = ctx.createBiquadFilter();
+        ambientFilterNode.type = 'lowpass';
+        ambientGainNode = ctx.createGain();
+        ambientGainNode.gain.value = 0;
+
+        ambientNoiseNode.connect(ambientFilterNode);
+        ambientFilterNode.connect(ambientGainNode);
+        ambientGainNode.connect(ctx.destination);
+        ambientNoiseNode.start();
+      }
+
+      const atmo = STATE.activeCity.atmosphere;
+      let targetFreq = 650;
+      let targetGain = 0.18;
+
+      if (atmo === 'rain') {
+        targetFreq = 1800;
+        targetGain = 0.25;
+      } else if (atmo === 'storm') {
+        targetFreq = 1200;
+        targetGain = 0.35;
+      } else if (atmo === 'snow' || atmo === 'fog') {
+        targetFreq = 420;
+        targetGain = 0.16;
+      } else {
+        targetFreq = 320;
+        targetGain = 0.1;
+      }
+
+      ambientFilterNode.frequency.setTargetAtTime(targetFreq, ctx.currentTime, 0.5);
+      ambientGainNode.gain.setTargetAtTime(targetGain, ctx.currentTime, 0.3);
+    }
+
+    function toggleAmbientAudio() {
+      STATE.audioEnabled = !STATE.audioEnabled;
+      const btn = document.getElementById('audioToggleBtn');
+      const icon = document.getElementById('audioIcon');
+      const label = document.getElementById('audioLabel');
+
+      btn.setAttribute('aria-pressed', String(STATE.audioEnabled));
+      if (STATE.audioEnabled) {
+        icon.setAttribute('data-lucide', 'volume-2');
+        icon.classList.remove('text-slate-400');
+        icon.classList.add('text-sky-400');
+        label.textContent = 'Audio: ON';
+        playUiClick(760);
+      } else {
+        icon.setAttribute('data-lucide', 'volume-x');
+        icon.classList.add('text-slate-400');
+        icon.classList.remove('text-sky-400');
+        label.textContent = 'Audio: OFF';
+      }
+      updateAmbientSoundscape();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 5. HTML5 CANVAS ATMOSPHERIC PARTICLE ENGINE
+    // =========================================================================
+    const canvas = document.getElementById('weatherCanvas');
+    const ctx2d = canvas.getContext('2d');
+    let nextLightningTime = 0;
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      initWeatherParticles();
+    }
+
+    function initWeatherParticles() {
+      const atmo = STATE.activeCity.atmosphere;
+      STATE.particles = [];
+      const w = canvas.width;
+      const h = canvas.height;
+
+      if (atmo === 'rain' || atmo === 'storm') {
+        const count = atmo === 'storm' ? 180 : 110;
+        for (let i = 0; i < count; i++) {
+          STATE.particles.push({
+            x: Math.random() * w,
+            y: Math.random() * h,
+            len: 14 + Math.random() * 18,
+            speedY: (atmo === 'storm' ? 16 : 11) + Math.random() * 6,
+            speedX: (atmo === 'storm' ? -4.5 : -2.0) - Math.random() * 1.5,
+            opacity: 0.15 + Math.random() * 0.35
+          });
+        }
+      } else if (atmo === 'snow') {
+        for (let i = 0; i < 110; i++) {
+          STATE.particles.push({
+            x: Math.random() * w,
+            y: Math.random() * h,
+            r: 1.2 + Math.random() * 2.8,
+            speedY: 0.7 + Math.random() * 1.6,
+            phase: Math.random() * Math.PI * 2,
+            opacity: 0.35 + Math.random() * 0.55
+          });
+        }
+      } else if (atmo === 'clear-night') {
+        for (let i = 0; i < 120; i++) {
+          STATE.particles.push({
+            x: Math.random() * w,
+            y: Math.random() * (h * 0.75),
+            r: 0.6 + Math.random() * 1.6,
+            phase: Math.random() * Math.PI * 2,
+            speed: 0.01 + Math.random() * 0.025
+          });
+        }
+      } else if (atmo === 'sunny') {
+        for (let i = 0; i < 45; i++) {
+          STATE.particles.push({
+            x: Math.random() * w,
+            y: Math.random() * h,
+            r: 1.5 + Math.random() * 3.5,
+            speedX: (Math.random() - 0.5) * 0.3,
+            speedY: -0.2 - Math.random() * 0.35,
+            opacity: 0.12 + Math.random() * 0.25
+          });
+        }
+      } else if (atmo === 'fog') {
+        for (let i = 0; i < 18; i++) {
+          STATE.particles.push({
+            x: Math.random() * w,
+            y: Math.random() * h,
+            r: 120 + Math.random() * 180,
+            speedX: 0.2 + Math.random() * 0.4,
+            opacity: 0.025 + Math.random() * 0.04
+          });
+        }
+      }
+    }
+
+    function applyAtmosphereBackdrop() {
+      const atmo = STATE.activeCity.atmosphere;
+      const backdrop = document.getElementById('skyBackdrop');
+      const aurora = document.getElementById('auroraLayer');
+      aurora.classList.add('hidden');
+
+      if (atmo === 'rain') {
+        backdrop.style.background = 'radial-gradient(circle at 20% 15%, rgba(56, 189, 248, 0.22), transparent 52%), radial-gradient(circle at 80% 30%, rgba(79, 70, 229, 0.18), transparent 50%), #040814';
+      } else if (atmo === 'storm') {
+        backdrop.style.background = 'radial-gradient(circle at 25% 10%, rgba(99, 102, 241, 0.28), transparent 50%), radial-gradient(circle at 75% 35%, rgba(30, 41, 59, 0.45), transparent 55%), #03050d';
+      } else if (atmo === 'snow') {
+        backdrop.style.background = 'radial-gradient(circle at 30% 10%, rgba(165, 243, 252, 0.2), transparent 55%), radial-gradient(circle at 80% 25%, rgba(148, 163, 184, 0.16), transparent 50%), #070d1b';
+      } else if (atmo === 'clear-night') {
+        backdrop.style.background = 'radial-gradient(circle at 50% 0%, rgba(16, 185, 129, 0.16), transparent 55%), radial-gradient(circle at 85% 20%, rgba(56, 189, 248, 0.15), transparent 45%), #02050d';
+        aurora.classList.remove('hidden');
+      } else if (atmo === 'sunny') {
+        backdrop.style.background = 'radial-gradient(circle at 75% 8%, rgba(251, 191, 36, 0.24), transparent 48%), radial-gradient(circle at 20% 20%, rgba(249, 115, 22, 0.16), transparent 45%), #0a0812';
+      } else if (atmo === 'fog') {
+        backdrop.style.background = 'radial-gradient(circle at 40% 20%, rgba(148, 163, 184, 0.22), transparent 55%), radial-gradient(circle at 80% 70%, rgba(56, 189, 248, 0.12), transparent 50%), #070b14';
+      }
+    }
+
+    function renderWeatherCanvas(timestamp) {
+      ctx2d.clearRect(0, 0, canvas.width, canvas.height);
+      const atmo = STATE.activeCity.atmosphere;
+      const w = canvas.width;
+      const h = canvas.height;
+
+      if (STATE.reducedMotion) {
+        // Draw calm static stars/motes only
+        if (atmo === 'clear-night') {
+          STATE.particles.forEach(p => {
+            ctx2d.fillStyle = `rgba(226, 232, 240, 0.45)`;
+            ctx2d.beginPath();
+            ctx2d.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+            ctx2d.fill();
+          });
+        }
+        return;
+      }
+
+      if (atmo === 'rain' || atmo === 'storm') {
+        ctx2d.lineCap = 'round';
+        STATE.particles.forEach(p => {
+          ctx2d.strokeStyle = `rgba(125, 211, 252, ${p.opacity})`;
+          ctx2d.lineWidth = atmo === 'storm' ? 1.4 : 1.1;
+          ctx2d.beginPath();
+          ctx2d.moveTo(p.x, p.y);
+          ctx2d.lineTo(p.x + p.speedX * 1.4, p.y + p.len);
+          ctx2d.stroke();
+
+          p.x += p.speedX;
+          p.y += p.speedY;
+          if (p.y > h) {
+            p.y = -20;
+            p.x = Math.random() * (w + 150);
+          }
+          if (p.x < -30) p.x = w + 10;
+        });
+
+        // Subtle periodic storm lightning shimmer
+        if (atmo === 'storm' && timestamp > nextLightningTime) {
+          nextLightningTime = timestamp + 5500 + Math.random() * 8000;
+          const flash = document.getElementById('lightningFlash');
+          flash.style.backgroundColor = 'rgba(224, 242, 254, 0.14)';
+          setTimeout(() => { flash.style.backgroundColor = 'rgba(224, 242, 254, 0)'; }, 90);
+          setTimeout(() => { flash.style.backgroundColor = 'rgba(224, 242, 254, 0.08)'; }, 170);
+          setTimeout(() => { flash.style.backgroundColor = 'rgba(224, 242, 254, 0)'; }, 260);
+        }
+      } else if (atmo === 'snow') {
+        STATE.particles.forEach(p => {
+          p.phase += 0.02;
+          p.x += Math.sin(p.phase) * 0.7;
+          p.y += p.speedY;
+          ctx2d.fillStyle = `rgba(241, 245, 249, ${p.opacity})`;
+          ctx2d.beginPath();
+          ctx2d.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx2d.fill();
+
+          if (p.y > h) {
+            p.y = -10;
+            p.x = Math.random() * w;
+          }
+        });
+      } else if (atmo === 'clear-night') {
+        STATE.particles.forEach(p => {
+          p.phase += p.speed;
+          const alpha = 0.2 + ((Math.sin(p.phase) + 1) / 2) * 0.7;
+          ctx2d.fillStyle = `rgba(226, 232, 240, ${alpha})`;
+          ctx2d.beginPath();
+          ctx2d.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx2d.fill();
+        });
+      } else if (atmo === 'sunny') {
+        STATE.particles.forEach(p => {
+          p.x += p.speedX;
+          p.y += p.speedY;
+          ctx2d.fillStyle = `rgba(253, 224, 71, ${p.opacity})`;
+          ctx2d.beginPath();
+          ctx2d.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx2d.fill();
+          if (p.y < -10) {
+            p.y = h + 10;
+            p.x = Math.random() * w;
+          }
+        });
+      } else if (atmo === 'fog') {
+        STATE.particles.forEach(p => {
+          p.x += p.speedX;
+          const grad = ctx2d.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
+          grad.addColorStop(0, `rgba(203, 213, 225, ${p.opacity})`);
+          grad.addColorStop(1, 'rgba(203, 213, 225, 0)');
+          ctx2d.fillStyle = grad;
+          ctx2d.beginPath();
+          ctx2d.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx2d.fill();
+          if (p.x - p.r > w) p.x = -p.r;
+        });
+      }
+
+      STATE.canvasAnimId = requestAnimationFrame(renderWeatherCanvas);
+    }
+
+    function overrideWeatherAtmosphere(atmo) {
+      playUiClick(700);
+      STATE.activeCity.atmosphere = atmo;
+      const labels = {
+        rain: 'Light Neon Rain',
+        storm: 'Severe Squall Storm',
+        snow: 'Alpine Snowfall',
+        'clear-night': 'Aurora Clear Night',
+        sunny: 'Radiant Solar Clear',
+        fog: 'Coastal Marine Fog'
+      };
+      const icons = {
+        rain: 'cloud-rain',
+        storm: 'cloud-lightning',
+        snow: 'snowflake',
+        'clear-night': 'sparkles',
+        sunny: 'sun',
+        fog: 'cloud-fog'
+      };
+      STATE.activeCity.condition = labels[atmo] || STATE.activeCity.condition;
+      document.getElementById('heroConditionLabel').textContent = STATE.activeCity.condition;
+      document.getElementById('heroConditionIcon').setAttribute('data-lucide', icons[atmo] || 'cloud');
+
+      applyAtmosphereBackdrop();
+      initWeatherParticles();
+      updateAmbientSoundscape();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 6. INTERACTIVE 24-HOUR SVG SPLINE CHART
+    // =========================================================================
+    function renderHourlyChart() {
+      const svg = document.getElementById('hourlyChartSvg');
+      const city = STATE.activeCity;
+      let values = [];
+      let strokeColor = '#38bdf8';
+      let gradId = 'chartAreaGrad';
+
+      if (STATE.chartMode === 'temp') {
+        values = city.hourlyTempC.map(t => STATE.unit === 'C' ? t : Math.round((t * 9) / 5 + 32));
+        strokeColor = '#38bdf8';
+      } else if (STATE.chartMode === 'precip') {
+        values = city.hourlyPrecip;
+        strokeColor = '#22d3ee';
+      } else {
+        values = city.hourlyWind.map(w => STATE.unit === 'C' ? w : Math.round(w * 0.621371));
+        strokeColor = '#a78bfa';
+      }
+
+      const W = 500;
+      const H = 180;
+      const padX = 16;
+      const padTop = 26;
+      const padBottom = 26;
+      const innerW = W - padX * 2;
+      const innerH = H - padTop - padBottom;
+
+      let minVal = Math.min(...values);
+      let maxVal = Math.max(...values);
+      if (STATE.chartMode === 'precip') {
+        minVal = 0;
+        maxVal = Math.max(100, maxVal);
+      } else if (minVal === maxVal) {
+        minVal -= 2;
+        maxVal += 2;
+      } else {
+        const span = maxVal - minVal;
+        minVal -= span * 0.18;
+        maxVal += span * 0.18;
+      }
+
+      const coords = values.map((v, i) => {
+        const x = padX + (i / (values.length - 1)) * innerW;
+        const y = padTop + (1 - (v - minVal) / (maxVal - minVal)) * innerH;
+        return { x, y, v, i };
+      });
+
+      // Build smooth Catmull-Rom / quadratic Bezier path
+      let pathD = `M ${coords[0].x} ${coords[0].y}`;
+      for (let i = 0; i < coords.length - 1; i++) {
+        const curr = coords[i];
+        const next = coords[i + 1];
+        const cx = (curr.x + next.x) / 2;
+        pathD += ` C ${cx} ${curr.y}, ${cx} ${next.y}, ${next.x} ${next.y}`;
+      }
+
+      const areaD = `${pathD} L ${coords[coords.length - 1].x} ${H - padBottom} L ${coords[0].x} ${H - padBottom} Z`;
+
+      // Subtle background precipitation bars when viewing Temperature
+      let precipBarsSvg = '';
+      if (STATE.chartMode === 'temp') {
+        precipBarsSvg = city.hourlyPrecip.map((p, i) => {
+          const x = padX + (i / (values.length - 1)) * innerW;
+          const bh = (p / 100) * 38;
+          return `<rect x="${x - 3}" y="${H - padBottom - bh}" width="6" height="${bh}" rx="2" fill="rgba(56, 189, 248, 0.18)" />`;
+        }).join('');
+      }
+
+      // Grid horizontal lines
+      const gridLines = [0.25, 0.5, 0.75].map(r => {
+        const gy = padTop + r * innerH;
+        return `<line x1="${padX}" y1="${gy}" x2="${W - padX}" y2="${gy}" stroke="rgba(255,255,255,0.06)" stroke-dasharray="3 4" />`;
+      }).join('');
+
+      // Active scrubber point
+      const idx = Math.max(0, Math.min(coords.length - 1, STATE.scrubIndex));
+      const activePt = coords[idx];
+
+      // Hour Axis labels (every 4 hours)
+      const axisLabels = [0, 4, 8, 12, 16, 20, 23].map(hIdx => {
+        const pt = coords[hIdx];
+        return `<text x="${pt.x}" y="${H - 6}" text-anchor="middle" fill="#64748b" font-size="10" font-family="JetBrains Mono">${getHourlyLabel(hIdx)}</text>`;
+      }).join('');
+
+      svg.innerHTML = `
+        <defs>
+          <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="${strokeColor}" stop-opacity="0.34" />
+            <stop offset="100%" stop-color="${strokeColor}" stop-opacity="0.01" />
+          </linearGradient>
+        </defs>
+        ${gridLines}
+        ${precipBarsSvg}
+        <path d="${areaD}" fill="url(#${gradId})" />
+        <path d="${pathD}" fill="none" stroke="${strokeColor}" stroke-width="2.75" stroke-linecap="round" />
+        ${axisLabels}
+        <line x1="${activePt.x}" y1="${padTop - 8}" x2="${activePt.x}" y2="${H - padBottom}" stroke="rgba(255,255,255,0.28)" stroke-width="1.2" stroke-dasharray="3 3" />
+        <circle cx="${activePt.x}" cy="${activePt.y}" r="9" fill="${strokeColor}" fill-opacity="0.22" />
+        <circle cx="${activePt.x}" cy="${activePt.y}" r="4.5" fill="#ffffff" stroke="${strokeColor}" stroke-width="2.5" />
+      `;
+
+      // Update scrubber HUD readout
+      document.getElementById('scrubTime').textContent = getHourlyLabel(idx);
+      const tC = city.hourlyTempC[idx];
+      const pPct = city.hourlyPrecip[idx];
+      const wKmh = city.hourlyWind[idx];
+
+      document.getElementById('scrubCondition').textContent = pPct > 60 ? 'Wet / Rainy' : (pPct > 25 ? 'Cloud Cover' : city.condition);
+      if (STATE.chartMode === 'temp') {
+        document.getElementById('scrubPrimaryVal').textContent = formatTemp(tC, true);
+        document.getElementById('scrubSecondaryVal').textContent = `💧 ${pPct}%`;
+      } else if (STATE.chartMode === 'precip') {
+        document.getElementById('scrubPrimaryVal').textContent = `${pPct}% chance`;
+        document.getElementById('scrubSecondaryVal').textContent = formatTemp(tC, true);
+      } else {
+        document.getElementById('scrubPrimaryVal').textContent = formatSpeed(wKmh);
+        document.getElementById('scrubSecondaryVal').textContent = formatTemp(tC, true);
+      }
+
+      // Render 6-point Hourly Strip below chart
+      const stripEl = document.getElementById('hourlyStrip');
+      const checkpoints = [0, 4, 8, 12, 16, 20];
+      stripEl.innerHTML = checkpoints.map(cIdx => {
+        const isActive = Math.abs(cIdx - idx) <= 1 && cIdx === checkpoints.reduce((a, b) => Math.abs(b - idx) < Math.abs(a - idx) ? b : a);
+        const iconName = city.hourlyPrecip[cIdx] > 60 ? 'cloud-rain' : (city.hourlyPrecip[cIdx] > 25 ? 'cloud' : (city.atmosphere === 'snow' ? 'snowflake' : 'sun'));
+        return `
+          <button type="button" onclick="setScrubIndex(${cIdx})" class="rounded-xl py-2 px-1 transition ${isActive ? 'bg-sky-400/15 border border-sky-400/40' : 'hover:bg-white/5 border border-transparent'}">
+            <span class="block text-[10px] font-mono ${isActive ? 'text-sky-300 font-bold' : 'text-slate-400'}">${getHourlyLabel(cIdx)}</span>
+            <i data-lucide="${iconName}" class="w-4 h-4 mx-auto my-1 ${isActive ? 'text-sky-300' : 'text-slate-300'}"></i>
+            <span class="block text-xs font-mono font-bold text-white tabular-nums">${formatTemp(city.hourlyTempC[cIdx])}</span>
+          </button>
+        `;
+      }).join('');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function setScrubIndex(idx) {
+      STATE.scrubIndex = Math.max(0, Math.min(23, idx));
+      renderHourlyChart();
+    }
+
+    function setChartMode(mode) {
+      playUiClick(680);
+      STATE.chartMode = mode;
+      ['temp', 'precip', 'wind'].forEach(m => {
+        const btn = document.getElementById(`chartTab-${m}`);
+        if (m === mode) {
+          btn.className = 'px-2.5 py-1 rounded-lg bg-sky-400 text-slate-950 font-bold transition';
+        } else {
+          btn.className = 'px-2.5 py-1 rounded-lg text-slate-400 hover:text-white transition';
+        }
+      });
+      renderHourlyChart();
+    }
+
+    // Pointer scrubbing on SVG
+    const chartWrapper = document.getElementById('hourlyChartWrapper');
+    function handleChartPointer(e) {
+      const rect = chartWrapper.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+      const newIdx = Math.round(ratio * 23);
+      if (newIdx !== STATE.scrubIndex) {
+        STATE.scrubIndex = newIdx;
+        renderHourlyChart();
+      }
+    }
+    chartWrapper.addEventListener('pointermove', handleChartPointer);
+    chartWrapper.addEventListener('pointerdown', handleChartPointer);
+    chartWrapper.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        setScrubIndex(STATE.scrubIndex + 1);
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        setScrubIndex(STATE.scrubIndex - 1);
+      }
+    });
+
+    // =========================================================================
+    // 7. RENDER 7-DAY THERMAL RANGE & BENTO METRICS
+    // =========================================================================
+    function renderWeeklyForecast() {
+      const container = document.getElementById('weeklyForecastList');
+      const days = STATE.activeCity.daily;
+
+      const globalMin = Math.min(...days.map(d => d.minC));
+      const globalMax = Math.max(...days.map(d => d.maxC));
+      const totalSpan = Math.max(1, globalMax - globalMin);
+
+      container.innerHTML = days.map((d, idx) => {
+        const leftPct = ((d.minC - globalMin) / totalSpan) * 100;
+        const widthPct = Math.max(8, ((d.maxC - d.minC) / totalSpan) * 100);
+        const isExpanded = STATE.expandedDayIdx === idx;
+
+        // "Now" dot position inside Today's bar
+        let nowDot = '';
+        if (idx === 0) {
+          const curPct = Math.max(0, Math.min(100, ((STATE.activeCity.tempC - d.minC) / Math.max(1, d.maxC - d.minC)) * 100));
+          nowDot = `<span class="absolute top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-white border-2 border-slate-950 shadow" style="left: calc(${curPct}% - 5px);" title="Current temp"></span>`;
+        }
+
+        return `
+          <div class="rounded-2xl border transition ${isExpanded ? 'bg-white/10 border-sky-400/40' : 'bg-white/[0.03] hover:bg-white/[0.07] border-white/5'}">
+            <button
+              type="button"
+              onclick="toggleDayExpand(${idx})"
+              aria-expanded="${isExpanded}"
+              class="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded-2xl"
+            >
+              <span class="w-12 text-xs sm:text-sm font-semibold ${idx === 0 ? 'text-sky-300' : 'text-slate-200'}">${d.day}</span>
+
+              <div class="w-14 flex items-center gap-1.5">
+                <i data-lucide="${d.icon}" class="w-4 h-4 text-sky-300 shrink-0"></i>
+                <span class="text-[11px] font-mono text-cyan-300 tabular-nums">${d.precip > 10 ? d.precip + '%' : ''}</span>
+              </div>
+
+              <div class="flex-1 flex items-center gap-2.5 min-w-[110px]">
+                <span class="w-8 text-right text-xs font-mono text-slate-400 tabular-nums">${formatTemp(d.minC)}</span>
+                <div class="flex-1 h-2 rounded-full bg-slate-900/90 border border-white/5 relative overflow-hidden">
+                  <div class="absolute top-0 bottom-0 rounded-full bg-gradient-to-r from-sky-400 via-cyan-300 to-amber-400" style="left: ${leftPct}%; width: ${widthPct}%;">
+                    ${nowDot}
+                  </div>
+                </div>
+                <span class="w-8 text-xs font-mono font-bold text-white tabular-nums">${formatTemp(d.maxC)}</span>
+              </div>
+            </button>
+
+            ${isExpanded ? `
+              <div class="px-4 pb-3 pt-1 text-xs text-slate-300 border-t border-white/10 space-y-2">
+                <p class="text-slate-200">${d.summary}</p>
+                <div class="flex items-center justify-between text-[11px] font-mono text-slate-400 pt-1">
+                  <span>Cond: <strong class="text-white">${d.cond}</strong></span>
+                  <span>Peak UV: <strong class="text-amber-300">${d.uv}</strong></span>
+                  <span>Max Wind: <strong class="text-cyan-300">${formatSpeed(d.wind)}</strong></span>
+                </div>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleDayExpand(idx) {
+      playUiClick(620);
+      STATE.expandedDayIdx = STATE.expandedDayIdx === idx ? null : idx;
+      renderWeeklyForecast();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderSavedCitiesRail() {
+      const rail = document.getElementById('savedCitiesRail');
+      const iconMap = {
+        rain: 'cloud-rain',
+        storm: 'cloud-lightning',
+        snow: 'snowflake',
+        'clear-night': 'sparkles',
+        sunny: 'sun',
+        fog: 'cloud-fog'
+      };
+
+      rail.innerHTML = PRESET_CITIES.map(c => {
+        const isCurrent = STATE.activeCity.id === c.id;
+        return `
+          <button
+            type="button"
+            role="tab"
+            aria-selected="${isCurrent}"
+            onclick="selectPresetCity('${c.id}')"
+            class="px-3 py-1.5 rounded-xl text-xs font-medium flex items-center gap-2 shrink-0 transition border focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+              isCurrent
+                ? 'bg-sky-400/20 text-white border-sky-400/50 shadow-sm'
+                : 'bg-white/5 hover:bg-white/10 text-slate-300 border-white/5'
+            }"
+          >
+            <i data-lucide="${iconMap[c.atmosphere] || 'cloud'}" class="w-3.5 h-3.5 ${isCurrent ? 'text-sky-300' : 'text-slate-400'}"></i>
+            <span>${c.name}</span>
+            <span class="font-mono font-bold tabular-nums ${isCurrent ? 'text-sky-300' : 'text-slate-400'}">${formatTemp(c.tempC)}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderBentoTelemetry() {
+      const c = STATE.activeCity;
+
+      // AQI Bento
+      document.getElementById('aqiScore').textContent = c.aqi;
+      let aqiLabel = 'Good';
+      let aqiColor = 'bg-emerald-400/15 text-emerald-300 border-emerald-400/30';
+      if (c.aqi > 100) {
+        aqiLabel = 'Unhealthy';
+        aqiColor = 'bg-rose-400/15 text-rose-300 border-rose-400/30';
+      } else if (c.aqi > 50) {
+        aqiLabel = 'Moderate';
+        aqiColor = 'bg-amber-400/15 text-amber-300 border-amber-400/30';
+      }
+      const aqiBadge = document.getElementById('aqiCategoryBadge');
+      aqiBadge.textContent = aqiLabel;
+      aqiBadge.className = `text-[11px] font-mono font-bold px-2 py-0.5 rounded-full border ${aqiColor}`;
+      document.getElementById('aqiMarker').style.left = `${Math.min(94, Math.max(4, (c.aqi / 150) * 100))}%`;
+      document.getElementById('aqiPm25').textContent = `${c.pm25} µg`;
+      document.getElementById('aqiPm10').textContent = `${c.pm10} µg`;
+      document.getElementById('aqiO3').textContent = `${c.o3} µg`;
+
+      // Wind Compass
+      document.getElementById('windCardinal').textContent = `${degToCompass(c.windDeg)} · ${Math.round(c.windDeg)}°`;
+      document.getElementById('windSpeedMain').textContent = formatSpeed(c.windKmh);
+      document.getElementById('windGustVal').textContent = formatSpeed(c.windGustKmh);
+      document.getElementById('windCompassNeedle').setAttribute('transform', `rotate(${c.windDeg} 50 50)`);
+      document.getElementById('windAdvisoryNote').textContent =
+        c.windGustKmh > 40 ? 'Strong turbulent gusts — secure outdoor equipment.' :
+        c.windKmh > 20 ? 'Brisk steady breeze across exposed bays and avenues.' :
+        'Calm to gentle ambient air circulation.';
+
+      // Solar Horizon Arc & UV
+      const uvBadge = document.getElementById('uvBadge');
+      const uvDesc = c.uv >= 8 ? 'Very High' : c.uv >= 6 ? 'High' : c.uv >= 3 ? 'Moderate' : 'Low';
+      uvBadge.textContent = `UV ${c.uv} · ${uvDesc}`;
+      document.getElementById('sunriseTime').textContent = c.sunrise;
+      document.getElementById('sunsetTime').textContent = c.sunset;
+      document.getElementById('daylightDuration').textContent = computeDaylightString(c.sunrise, c.sunset);
+
+      // Quadratic Bezier point at t = c.dayProgress on M 25 68 Q 120 -10 215 68
+      const t = Math.max(0.02, Math.min(0.98, c.dayProgress ?? 0.5));
+      const x = (1 - t) * (1 - t) * 25 + 2 * (1 - t) * t * 120 + t * t * 215;
+      const y = (1 - t) * (1 - t) * 68 + 2 * (1 - t) * t * -10 + t * t * 68;
+      document.getElementById('solarSunOrb').setAttribute('transform', `translate(${x.toFixed(1)}, ${y.toFixed(1)})`);
+      document.getElementById('solarProgressArc').setAttribute('stroke-dashoffset', (235 * (1 - t)).toFixed(0));
+
+      // Moisture & Barometer
+      document.getElementById('humidityValue').textContent = `${Math.round(c.humidity)}%`;
+      document.getElementById('dewPointText').textContent = `Dew pt: ${formatTemp(c.dewPointC, true)}`;
+      document.getElementById('pressureValue').textContent = Math.round(c.pressure);
+      document.getElementById('visibilityValue').textContent = `${formatDist(c.visibilityKm)} (${c.visibilityKm > 8 ? 'Clear' : c.visibilityKm > 3 ? 'Hazy' : 'Mist'})`;
+
+      const trendEl = document.getElementById('pressureTrendBadge');
+      if (c.pressureTrend === 'rising') {
+        trendEl.innerHTML = `<i data-lucide="trending-up" class="w-3 h-3 text-emerald-400"></i> Rising`;
+      } else if (c.pressureTrend === 'falling') {
+        trendEl.innerHTML = `<i data-lucide="trending-down" class="w-3 h-3 text-amber-400"></i> Falling`;
+      } else {
+        trendEl.innerHTML = `<i data-lucide="minus" class="w-3 h-3 text-sky-400"></i> Steady`;
+      }
+    }
+
+    function updateCityLocalClock() {
+      const clockEl = document.getElementById('heroLocalTime');
+      if (!clockEl) return;
+      try {
+        const nowStr = new Date().toLocaleString('en-US', {
+          timeZone: STATE.activeCity.timezone || 'UTC',
+          weekday: 'short',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          timeZoneName: 'short'
+        });
+        clockEl.textContent = nowStr;
+      } catch {
+        clockEl.textContent = new Date().toLocaleTimeString();
+      }
+    }
+
+    function renderAll() {
+      const c = STATE.activeCity;
+      const iconMap = {
+        rain: 'cloud-rain',
+        storm: 'cloud-lightning',
+        snow: 'snowflake',
+        'clear-night': 'sparkles',
+        sunny: 'sun',
+        fog: 'cloud-fog'
+      };
+
+      // Hero Stage
+      document.getElementById('heroCityName').textContent = `${c.name}${c.country ? ', ' + c.country : ''}`;
+      const latDir = c.lat >= 0 ? 'N' : 'S';
+      const lonDir = c.lon >= 0 ? 'E' : 'W';
+      document.getElementById('heroCoords').textContent = `${Math.abs(c.lat).toFixed(2)}° ${latDir}, ${Math.abs(c.lon).toFixed(2)}° ${lonDir}`;
+      updateCityLocalClock();
+
+      document.getElementById('heroConditionIcon').setAttribute('data-lucide', iconMap[c.atmosphere] || 'cloud-sun');
+      document.getElementById('heroTempValue').textContent = STATE.unit === 'C' ? Math.round(c.tempC) : Math.round((c.tempC * 9) / 5 + 32);
+      document.getElementById('heroTempUnit').textContent = `°${STATE.unit}`;
+      document.getElementById('heroConditionLabel').textContent = c.condition;
+      document.getElementById('heroFeelsLike').textContent = formatTemp(c.feelsC, true);
+      document.getElementById('heroLow').textContent = formatTemp(c.lowC);
+      document.getElementById('heroHigh').textContent = formatTemp(c.highC);
+      document.getElementById('heroSummaryNarrative').textContent = c.summary;
+      document.getElementById('heroPrecipQuick').textContent = `${Math.round(c.precipPct)}%`;
+      document.getElementById('heroWindQuick').textContent = formatSpeed(c.windKmh);
+
+      // Data source pill
+      const pill = document.getElementById('dataSourcePill');
+      const syncDot = document.getElementById('liveSyncDot');
+      if (STATE.isLiveSynced) {
+        pill.textContent = 'LIVE OPEN-METEO';
+        pill.className = 'px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold bg-emerald-400/15 text-emerald-300 border border-emerald-400/30';
+        syncDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-ping';
+      } else {
+        pill.textContent = 'METEO PRESET';
+        pill.className = 'px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold bg-sky-400/10 text-sky-300 border border-sky-400/25';
+        syncDot.className = 'w-2 h-2 rounded-full bg-sky-400';
+      }
+
+      // Advisory Banner
+      document.getElementById('advisoryBanner').classList.remove('hidden');
+      document.getElementById('advisoryTitle').textContent = c.advisoryTitle;
+      document.getElementById('advisoryMessage').textContent = c.advisoryMessage;
+
+      renderSavedCitiesRail();
+      renderHourlyChart();
+      renderWeeklyForecast();
+      renderBentoTelemetry();
+      applyAtmosphereBackdrop();
+      initWeatherParticles();
+      updateAmbientSoundscape();
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function selectPresetCity(cityId) {
+      playUiClick(740);
+      const found = PRESET_CITIES.find(c => c.id === cityId);
+      if (!found) return;
+      STATE.activeCity = JSON.parse(JSON.stringify(found));
+      STATE.isLiveSynced = false;
+      STATE.scrubIndex = 0;
+      STATE.expandedDayIdx = null;
+      renderAll();
+    }
+
+    function setUnit(u) {
+      if (STATE.unit === u) return;
+      playUiClick(820);
+      STATE.unit = u;
+      document.getElementById('unitBtnC').className = u === 'C'
+        ? 'px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-sky-400 text-slate-950 transition'
+        : 'px-2.5 py-1 rounded-lg text-xs font-mono font-bold text-slate-400 hover:text-white transition';
+      document.getElementById('unitBtnF').className = u === 'F'
+        ? 'px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-sky-400 text-slate-950 transition'
+        : 'px-2.5 py-1 rounded-lg text-xs font-mono font-bold text-slate-400 hover:text-white transition';
+      renderAll();
+    }
+
+    function dismissAdvisory() {
+      playUiClick(500);
+      document.getElementById('advisoryBanner').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 8. LIVE OPEN-METEO API INTEGRATION (GEOCODING + FORECAST + AQI)
+    // =========================================================================
+    function mapWmoToAtmosphere(wmo, isDay) {
+      if ([95, 96, 99].includes(wmo)) return { atmo: 'storm', label: 'Thunderstorm', icon: 'cloud-lightning' };
+      if ([71, 73, 75, 77, 85, 86].includes(wmo)) return { atmo: 'snow', label: 'Snow Showers', icon: 'snowflake' };
+      if ([51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82].includes(wmo)) return { atmo: 'rain', label: wmo >= 63 ? 'Moderate Rain' : 'Light Rain', icon: 'cloud-rain' };
+      if ([45, 48].includes(wmo)) return { atmo: 'fog', label: 'Mist & Fog', icon: 'cloud-fog' };
+      if (!isDay) return { atmo: 'clear-night', label: wmo <= 1 ? 'Clear Starry Night' : 'Partly Cloudy Night', icon: 'sparkles' };
+      return { atmo: 'sunny', label: wmo === 0 ? 'Clear Sunny Sky' : 'Partly Cloudy', icon: wmo === 0 ? 'sun' : 'cloud-sun' };
+    }
+
+    function formatIsoClock(isoStr) {
+      if (!isoStr || !isoStr.includes('T')) return '--:--';
+      const timePart = isoStr.split('T')[1];
+      let [hh, mm] = timePart.split(':').map(Number);
+      const ampm = hh >= 12 ? 'PM' : 'AM';
+      hh = hh % 12 || 12;
+      return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')} ${ampm}`;
+    }
+
+    async function fetchLiveCityWeather(lat, lon, name, country) {
+      const syncLabel = document.getElementById('liveSyncLabel');
+      syncLabel.textContent = 'Syncing...';
+
+      try {
+        const forecastUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,surface_pressure,wind_speed_10m,wind_direction_10m,wind_gusts_10m&hourly=temperature_2m,precipitation_probability,wind_speed_10m,dew_point_2m,visibility,uv_index&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_probability_max,wind_speed_10m_max&timezone=auto&forecast_days=7`;
+        const aqiUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&current=us_aqi,pm10,pm2_5,ozone`;
+
+        const [fRes, aRes] = await Promise.all([
+          fetch(forecastUrl),
+          fetch(aqiUrl).catch(() => null)
+        ]);
+
+        if (!fRes.ok) throw new Error('Open-Meteo HTTP Error');
+        const data = await fRes.json();
+        const aqiData = aRes && aRes.ok ? await aRes.json() : null;
+
+        const cur = data.current;
+        const mapped = mapWmoToAtmosphere(cur.weather_code, cur.is_day === 1);
+
+        // Determine current hour index inside hourly arrays
+        const curTimePrefix = cur.time ? cur.time.slice(0, 13) : '';
+        let hOffset = data.hourly.time.findIndex(t => t.startsWith(curTimePrefix));
+        if (hOffset < 0) hOffset = 0;
+
+        const slice24 = (arr, fallback = 0) => Array.from({ length: 24 }, (_, i) => arr[hOffset + i] ?? fallback);
+        const weekdayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+        const dailyList = data.daily.time.map((dateStr, i) => {
+          const dObj = new Date(`${dateStr}T12:00:00`);
+          const wInfo = mapWmoToAtmosphere(data.daily.weather_code[i], true);
+          return {
+            day: i === 0 ? 'Today' : weekdayNames[dObj.getDay()],
+            icon: wInfo.icon,
+            cond: wInfo.label,
+            precip: data.daily.precipitation_probability_max[i] ?? 0,
+            minC: data.daily.temperature_2m_min[i],
+            maxC: data.daily.temperature_2m_max[i],
+            uv: Math.round(data.daily.uv_index_max[i] ?? 0),
+            wind: Math.round(data.daily.wind_speed_10m_max[i] ?? 10),
+            summary: `${wInfo.label} with peak UV ${Math.round(data.daily.uv_index_max[i] ?? 0)} and max winds near ${Math.round(data.daily.wind_speed_10m_max[i] ?? 10)} km/h.`
+          };
+        });
+
+        const visMeters = data.hourly.visibility ? (data.hourly.visibility[hOffset] ?? 15000) : 15000;
+        const curUv = data.hourly.uv_index ? Math.round(data.hourly.uv_index[hOffset] ?? 0) : 0;
+        const curDew = data.hourly.dew_point_2m ? Math.round(data.hourly.dew_point_2m[hOffset] ?? cur.temperature_2m - 4) : cur.temperature_2m - 4;
+
+        STATE.activeCity = {
+          id: `live-${lat}-${lon}`,
+          name,
+          country,
+          lat,
+          lon,
+          timezone: data.timezone || 'UTC',
+          atmosphere: mapped.atmo,
+          condition: mapped.label,
+          tempC: cur.temperature_2m,
+          feelsC: cur.apparent_temperature,
+          highC: data.daily.temperature_2m_max[0],
+          lowC: data.daily.temperature_2m_min[0],
+          precipPct: data.hourly.precipitation_probability[hOffset] ?? 0,
+          windKmh: cur.wind_speed_10m,
+          windGustKmh: cur.wind_gusts_10m ?? cur.wind_speed_10m * 1.4,
+          windDeg: cur.wind_direction_10m,
+          humidity: cur.relative_humidity_2m,
+          dewPointC: curDew,
+          pressure: cur.surface_pressure,
+          pressureTrend: cur.surface_pressure > 1015 ? 'rising' : cur.surface_pressure < 1005 ? 'falling' : 'steady',
+          visibilityKm: visMeters / 1000,
+          uv: curUv,
+          sunrise: formatIsoClock(data.daily.sunrise[0]),
+          sunset: formatIsoClock(data.daily.sunset[0]),
+          dayProgress: (() => {
+            if (!cur.is_day) return 0.94;
+            const sIso = data.daily.sunrise[0];
+            const eIso = data.daily.sunset[0];
+            if (cur.time && sIso && eIso) {
+              const nowT = new Date(cur.time).getTime();
+              const sT = new Date(sIso).getTime();
+              const eT = new Date(eIso).getTime();
+              if (eT > sT) return Math.max(0.04, Math.min(0.96, (nowT - sT) / (eT - sT)));
+            }
+            return 0.5;
+          })(),
+          aqi: aqiData?.current?.us_aqi ?? 32,
+          pm25: (aqiData?.current?.pm2_5 ?? 7.4).toFixed(1),
+          pm10: (aqiData?.current?.pm10 ?? 14.2).toFixed(1),
+          o3: Math.round(aqiData?.current?.ozone ?? 38),
+          advisoryTitle: 'Live Station Feed:',
+          advisoryMessage: `Real-time telemetry synced for ${name} (${data.timezone_abbreviation}). Current barometric pressure ${Math.round(cur.surface_pressure)} hPa.`,
+          summary: `Live conditions report ${mapped.label.toLowerCase()} at ${Math.round(cur.temperature_2m)}°C (feels like ${Math.round(cur.apparent_temperature)}°C) with winds from ${degToCompass(cur.wind_direction_10m)} at ${Math.round(cur.wind_speed_10m)} km/h.`,
+          hourlyTempC: slice24(data.hourly.temperature_2m, cur.temperature_2m),
+          hourlyPrecip: slice24(data.hourly.precipitation_probability, 0),
+          hourlyWind: slice24(data.hourly.wind_speed_10m, cur.wind_speed_10m),
+          daily: dailyList
+        };
+
+        STATE.isLiveSynced = true;
+        STATE.scrubIndex = 0;
+        STATE.expandedDayIdx = null;
+        renderAll();
+      } catch (err) {
+        console.warn('Live sync unavailable:', err);
+        document.getElementById('advisoryTitle').textContent = 'Offline Fallback:';
+        document.getElementById('advisoryMessage').textContent = 'Unable to reach live Open-Meteo endpoint right now. Showing local telemetry preset.';
+      } finally {
+        syncLabel.textContent = 'Live Sync';
+      }
+    }
+
+    function syncCurrentCityLive() {
+      playUiClick(780);
+      fetchLiveCityWeather(STATE.activeCity.lat, STATE.activeCity.lon, STATE.activeCity.name, STATE.activeCity.country);
+    }
+
+    function useCurrentLocation() {
+      playUiClick(780);
+      if (!navigator.geolocation) {
+        document.getElementById('advisoryTitle').textContent = 'Geolocation Unsupported:';
+        document.getElementById('advisoryMessage').textContent = 'Your browser does not expose GPS location. Use the city search bar instead.';
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          fetchLiveCityWeather(pos.coords.latitude, pos.coords.longitude, 'Your Location', 'GPS');
+        },
+        () => {
+          document.getElementById('advisoryTitle').textContent = 'Location Denied:';
+          document.getElementById('advisoryMessage').textContent = 'Location permission was declined. Type any city name in the search bar to load live telemetry.';
+        }
+      );
+    }
+
+    // Search Autocomplete Debounced
+    let searchTimer = null;
+    let searchResultsCache = [];
+    const searchInput = document.getElementById('citySearchInput');
+    const searchDropdown = document.getElementById('searchResultsDropdown');
+
+    searchInput.addEventListener('input', () => {
+      clearTimeout(searchTimer);
+      const q = searchInput.value.trim();
+      if (q.length < 2) {
+        searchDropdown.classList.add('hidden');
+        return;
+      }
+
+      searchTimer = setTimeout(async () => {
+        const localMatches = PRESET_CITIES.filter(c =>
+          c.name.toLowerCase().includes(q.toLowerCase()) ||
+          c.country.toLowerCase().includes(q.toLowerCase())
+        ).map(c => ({ name: c.name, country: c.country, lat: c.lat, lon: c.lon, presetId: c.id }));
+
+        let remoteMatches = [];
+        try {
+          const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=5&language=en&format=json`);
+          if (res.ok) {
+            const data = await res.json();
+            if (data.results) {
+              remoteMatches = data.results.map(r => ({
+                name: r.name,
+                country: [r.admin1, r.country].filter(Boolean).join(', '),
+                lat: r.latitude,
+                lon: r.longitude
+              }));
+            }
+          }
+        } catch {}
+
+        const combined = [...localMatches, ...remoteMatches].slice(0, 6);
+        searchResultsCache = combined;
+        if (combined.length === 0) {
+          searchDropdown.innerHTML = `<div class="p-3 text-xs text-slate-400">No matching stations found for "${escapeHtml(q)}".</div>`;
+        } else {
+          searchDropdown.innerHTML = combined.map((item, i) => `
+            <button
+              type="button"
+              onclick="selectSearchResultByIndex(${i})"
+              class="w-full px-4 py-2.5 text-left hover:bg-sky-400/15 flex items-center justify-between gap-2 border-b border-white/5 last:border-0 transition"
+            >
+              <div>
+                <span class="text-xs sm:text-sm font-semibold text-white block">${escapeHtml(item.name)}</span>
+                <span class="text-[11px] text-slate-400">${escapeHtml(item.country)}</span>
+              </div>
+              <span class="text-[10px] font-mono px-2 py-0.5 rounded ${item.presetId ? 'bg-sky-400/15 text-sky-300' : 'bg-emerald-400/15 text-emerald-300'}">
+                ${item.presetId ? 'PRESET' : 'LIVE API'}
+              </span>
+            </button>
+          `).join('');
+        }
+        searchDropdown.classList.remove('hidden');
+      }, 260);
+    });
+
+    function selectSearchResultByIndex(idx) {
+      const item = searchResultsCache[idx];
+      if (!item) return;
+      searchDropdown.classList.add('hidden');
+      searchInput.value = '';
+      if (item.presetId) {
+        selectPresetCity(item.presetId);
+      } else {
+        playUiClick(780);
+        fetchLiveCityWeather(item.lat, item.lon, item.name, item.country);
+      }
+    }
+
+    document.addEventListener('click', (e) => {
+      if (!searchInput.contains(e.target) && !searchDropdown.contains(e.target)) {
+        searchDropdown.classList.add('hidden');
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        searchDropdown.classList.add('hidden');
+      }
+    });
+
+    // =========================================================================
+    // 9. BOOTSTRAP APPLICATION
+    // =========================================================================
+    window.addEventListener('resize', resizeCanvas);
+    document.addEventListener('DOMContentLoaded', () => {
+      resizeCanvas();
+      renderAll();
+      if (!STATE.reducedMotion) {
+        STATE.canvasAnimId = requestAnimationFrame(renderWeatherCanvas);
+      } else {
+        renderWeatherCanvas(0);
+      }
+      setInterval(updateCityLocalClock, 1000);
+    });
+  </script>
+</body>
+</html>
