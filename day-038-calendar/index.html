@@ -1,0 +1,1953 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chronos Studio | Calendar &amp; Event Scheduling Suite</title>
+  <meta name="description" content="Day 038 of Daily UI/UX Challenge: Chronos Precision Calendar &amp; Event Scheduling Studio featuring Week Time-Grid, Month Matrix, Agenda Timeline, Drag-and-Drop Rescheduling, Smart Conflict Detection, Focus Time Analytics, and Multi-Timezone World Clocks.">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            obsidian: {
+              950: '#05070f',
+              900: '#0a0f1e',
+              850: '#0f1629',
+              800: '#172038',
+            }
+          },
+          fontFamily: {
+            display: ['"Space Grotesk"', 'sans-serif'],
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap');
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #05070f;
+      color: #f1f5f9;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .glass-surface {
+      background: rgba(10, 15, 30, 0.78);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .grid-bg {
+      background-image:
+        radial-gradient(circle at 15% 10%, rgba(99, 102, 241, 0.14), transparent 42%),
+        radial-gradient(circle at 85% 15%, rgba(34, 211, 238, 0.10), transparent 40%),
+        radial-gradient(circle at 50% 90%, rgba(16, 185, 129, 0.06), transparent 45%);
+    }
+
+    .drop-slot-hover {
+      background-color: rgba(99, 102, 241, 0.18) !important;
+      outline: 1.5px dashed rgba(129, 140, 248, 0.8);
+      outline-offset: -2px;
+    }
+
+    /* Subtle custom scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #05070f;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e293b;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #6366f1;
+    }
+  </style>
+</head>
+<body class="min-h-screen grid-bg flex flex-col selection:bg-indigo-500 selection:text-white overflow-x-hidden">
+
+  <!-- TOP COMMAND BAR -->
+  <header class="sticky top-0 z-40 glass-surface border-b border-white/10">
+    <div class="max-w-[1600px] mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
+
+      <!-- Left: Brand, Sidebar Toggle & Date Navigation -->
+      <div class="flex items-center gap-2 sm:gap-4">
+        <!-- Mobile Sidebar Trigger -->
+        <button
+          type="button"
+          id="mobileSidebarBtn"
+          onclick="toggleMobileSidebar(true)"
+          aria-label="Open calendar sidebar"
+          class="lg:hidden p-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 transition"
+        >
+          <i data-lucide="panel-left" class="w-4 h-4"></i>
+        </button>
+
+        <!-- Brand Mark -->
+        <a href="../" class="flex items-center gap-2.5 group focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 rounded-xl p-1" title="Back to Daily UI/UX Hub">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-indigo-500/25 group-hover:scale-105 transition-transform">
+            <i data-lucide="calendar-clock" class="w-5 h-5 text-white stroke-[2.2]"></i>
+          </div>
+          <div class="hidden sm:block">
+            <div class="flex items-center gap-1.5">
+              <span class="font-display font-bold text-base tracking-tight text-white">CHRONOS</span>
+              <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">DAY 038</span>
+            </div>
+            <p class="text-[11px] text-slate-400 leading-none">Scheduling &amp; Focus Studio</p>
+          </div>
+        </a>
+
+        <!-- Divider -->
+        <span class="hidden md:block h-6 w-px bg-white/10"></span>
+
+        <!-- Period Navigation -->
+        <div class="flex items-center gap-1.5">
+          <button
+            type="button"
+            onclick="jumpToToday()"
+            class="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-white transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+          >
+            Today
+          </button>
+          <div class="inline-flex items-center rounded-xl bg-obsidian-950/70 border border-white/10 p-0.5">
+            <button type="button" onclick="navigatePeriod(-1)" aria-label="Previous period" class="p-1.5 rounded-lg hover:bg-white/10 text-slate-300 hover:text-white transition">
+              <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            </button>
+            <button type="button" onclick="navigatePeriod(1)" aria-label="Next period" class="p-1.5 rounded-lg hover:bg-white/10 text-slate-300 hover:text-white transition">
+              <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <h1 id="activePeriodLabel" class="font-display font-bold text-sm sm:text-lg text-white ml-1.5 tracking-tight">December 2026</h1>
+        </div>
+      </div>
+
+      <!-- Center: Event Search Filter -->
+      <div class="relative flex-1 max-w-xs hidden md:block">
+        <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+        <input
+          id="eventSearchInput"
+          type="search"
+          placeholder="Filter events, attendees, locations... ( / )"
+          aria-label="Filter calendar events"
+          class="w-full bg-obsidian-950/80 border border-white/10 focus:border-indigo-400 rounded-xl pl-9 pr-3 py-1.5 text-xs text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-400/30 transition"
+        >
+      </div>
+
+      <!-- Right: View Switcher, Timezone Pill, SFX & New Event CTA -->
+      <div class="flex items-center gap-2">
+        <!-- View Switcher -->
+        <div class="inline-flex rounded-xl bg-obsidian-950/80 p-1 border border-white/10 text-xs font-medium" role="tablist" aria-label="Calendar view mode">
+          <button type="button" role="tab" onclick="setViewMode('week')" id="viewBtn-week" class="px-2.5 sm:px-3 py-1 rounded-lg bg-indigo-500 text-white font-semibold shadow transition">Week</button>
+          <button type="button" role="tab" onclick="setViewMode('month')" id="viewBtn-month" class="px-2.5 sm:px-3 py-1 rounded-lg text-slate-400 hover:text-white transition">Month</button>
+          <button type="button" role="tab" onclick="setViewMode('agenda')" id="viewBtn-agenda" class="px-2.5 sm:px-3 py-1 rounded-lg text-slate-400 hover:text-white transition">Agenda</button>
+        </div>
+
+        <!-- Sound Toggle -->
+        <button
+          type="button"
+          id="sfxBtn"
+          onclick="toggleAudio()"
+          aria-pressed="false"
+          title="Toggle tactile scheduling sound effects"
+          class="hidden sm:flex p-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-400 hover:text-white transition"
+        >
+          <i data-lucide="volume-x" id="sfxIcon" class="w-4 h-4"></i>
+        </button>
+
+        <!-- Primary Create Event CTA -->
+        <button
+          type="button"
+          onclick="openEventModal()"
+          class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-indigo-500 to-cyan-500 hover:from-indigo-400 hover:to-cyan-400 text-white font-bold text-xs shadow-lg shadow-indigo-500/25 flex items-center gap-1.5 transition active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
+        >
+          <i data-lucide="plus" class="w-4 h-4 stroke-[2.5]"></i>
+          <span class="hidden sm:inline">Schedule Event</span>
+          <span class="sm:hidden">New</span>
+        </button>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <div class="max-w-[1600px] w-full mx-auto px-3 sm:px-6 py-4 flex-1 flex gap-5 relative">
+
+    <!-- Mobile Backdrop for Sidebar -->
+    <div id="sidebarBackdrop" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-40 hidden lg:hidden" onclick="toggleMobileSidebar(false)"></div>
+
+    <!-- LEFT PRODUCTIVITY SIDEBAR -->
+    <aside
+      id="leftSidebar"
+      class="fixed lg:static inset-y-0 left-0 w-72 shrink-0 z-50 lg:z-auto transform -translate-x-full lg:translate-x-0 transition-transform duration-300 glass-surface lg:rounded-3xl p-4 flex flex-col gap-5 overflow-y-auto max-h-screen lg:max-h-[calc(100vh-110px)]"
+      aria-label="Calendar controls and insights"
+    >
+      <!-- Mobile Close Header -->
+      <div class="flex items-center justify-between lg:hidden pb-2 border-b border-white/10">
+        <span class="font-display font-bold text-sm text-white">Calendar Controls</span>
+        <button type="button" onclick="toggleMobileSidebar(false)" class="p-1.5 rounded-lg bg-white/5 text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Mobile Search Filter -->
+      <div class="relative md:hidden">
+        <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+        <input
+          id="mobileEventSearchInput"
+          type="search"
+          placeholder="Filter events..."
+          aria-label="Filter calendar events mobile"
+          class="w-full bg-obsidian-950/80 border border-white/10 focus:border-indigo-400 rounded-xl pl-9 pr-3 py-1.5 text-xs text-white placeholder-slate-400 focus:outline-none"
+        >
+      </div>
+
+      <!-- 1. Mini Month Picker -->
+      <section aria-label="Mini month calendar">
+        <div class="flex items-center justify-between mb-3 px-1">
+          <span id="miniMonthTitle" class="font-display font-bold text-xs text-white uppercase tracking-wider">Dec 2026</span>
+          <div class="flex items-center gap-1">
+            <button type="button" onclick="shiftMiniMonth(-1)" aria-label="Previous mini month" class="p-1 rounded-lg hover:bg-white/10 text-slate-400 hover:text-white transition">
+              <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+            </button>
+            <button type="button" onclick="shiftMiniMonth(1)" aria-label="Next mini month" class="p-1 rounded-lg hover:bg-white/10 text-slate-400 hover:text-white transition">
+              <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-mono text-slate-500 mb-1.5">
+          <span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span>
+        </div>
+        <div id="miniCalendarGrid" class="grid grid-cols-7 gap-1 text-center text-xs"></div>
+      </section>
+
+      <!-- 2. Calendar Category Layers -->
+      <section class="pt-4 border-t border-white/10" aria-label="Calendar layers filter">
+        <div class="flex items-center justify-between mb-2.5 px-1">
+          <h2 class="font-mono text-[11px] font-bold uppercase tracking-wider text-slate-400">My Calendars</h2>
+          <button type="button" onclick="resetFilters()" class="text-[10px] font-mono text-indigo-400 hover:text-indigo-300">All On</button>
+        </div>
+        <div id="calendarLayersList" class="space-y-1.5"></div>
+      </section>
+
+      <!-- 3. Weekly Focus & Time-Budget Analytics -->
+      <section class="pt-4 border-t border-white/10" aria-label="Weekly focus analytics">
+        <div class="flex items-center justify-between mb-2 px-1">
+          <h2 class="font-mono text-[11px] font-bold uppercase tracking-wider text-slate-400">Weekly Balance</h2>
+          <span id="totalHoursBadge" class="font-mono text-[11px] font-bold text-cyan-300 tabular-nums">0h total</span>
+        </div>
+
+        <div class="bg-obsidian-950/70 rounded-2xl p-3 border border-white/5 space-y-2.5">
+          <div class="w-full h-2.5 rounded-full bg-slate-900 overflow-hidden flex" id="budgetBarContainer"></div>
+
+          <div class="grid grid-cols-2 gap-2 text-[11px]">
+            <div class="bg-white/[0.03] rounded-xl p-2 border border-white/5">
+              <span class="text-slate-400 block text-[10px]">Deep Focus</span>
+              <span id="statFocusHours" class="font-mono font-bold text-emerald-400 tabular-nums">0.0h</span>
+            </div>
+            <div class="bg-white/[0.03] rounded-xl p-2 border border-white/5">
+              <span class="text-slate-400 block text-[10px]">Meetings</span>
+              <span id="statMeetingHours" class="font-mono font-bold text-indigo-300 tabular-nums">0.0h</span>
+            </div>
+          </div>
+          <p id="focusScoreHint" class="text-[10px] text-slate-400 leading-relaxed"></p>
+        </div>
+      </section>
+
+      <!-- 4. World Timezone Companion -->
+      <section class="pt-4 border-t border-white/10 mt-auto" aria-label="Team world clocks">
+        <h2 class="font-mono text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2 px-1">Team Timezones</h2>
+        <div id="worldClockList" class="space-y-1.5 text-xs font-mono"></div>
+
+        <button
+          type="button"
+          onclick="resetDemoData()"
+          class="mt-4 w-full py-2 px-3 rounded-xl bg-white/[0.03] hover:bg-white/[0.08] border border-white/10 text-[11px] font-mono text-slate-400 hover:text-slate-200 transition flex items-center justify-center gap-1.5"
+        >
+          <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
+          <span>Restore Sample Week</span>
+        </button>
+      </section>
+    </aside>
+
+    <!-- MAIN CALENDAR CANVAS -->
+    <main class="flex-1 glass-surface rounded-3xl overflow-hidden flex flex-col min-h-[680px]">
+
+      <!-- Quick Filter & Drag Tip Strip -->
+      <div class="px-4 py-2 bg-obsidian-950/60 border-b border-white/10 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center gap-1 text-indigo-300 font-medium">
+            <i data-lucide="mouse-pointer-click" class="w-3.5 h-3.5"></i> Click any slot to schedule
+          </span>
+          <span class="hidden sm:inline text-slate-600">·</span>
+          <span class="hidden sm:inline-flex items-center gap-1 text-cyan-300 font-medium">
+            <i data-lucide="grip-vertical" class="w-3.5 h-3.5"></i> Drag events across days/hours to reschedule
+          </span>
+        </div>
+
+        <div class="flex items-center gap-2 font-mono">
+          <span id="visibleCountPill" class="px-2 py-0.5 rounded bg-white/5 text-slate-300">0 events</span>
+        </div>
+      </div>
+
+      <!-- Dynamic View Container -->
+      <div id="calendarViewport" class="flex-1 flex flex-col overflow-hidden"></div>
+
+    </main>
+  </div>
+
+  <!-- TOAST NOTIFICATION (UNDO / COPY LINK / CONFLICT) -->
+  <div
+    id="toastContainer"
+    role="status"
+    aria-live="polite"
+    class="hidden fixed bottom-5 right-5 z-50 glass-surface border border-indigo-400/40 rounded-2xl px-4 py-3 shadow-2xl flex items-center gap-3 max-w-sm"
+  >
+    <div id="toastIconWrap" class="w-8 h-8 rounded-xl bg-indigo-500/20 text-indigo-300 flex items-center justify-center shrink-0">
+      <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+    </div>
+    <p id="toastMessage" class="text-xs font-medium text-slate-100 flex-1"></p>
+    <button
+      type="button"
+      id="toastUndoBtn"
+      onclick="undoLastAction()"
+      class="hidden px-2.5 py-1 rounded-lg bg-indigo-500/25 hover:bg-indigo-500 text-indigo-200 hover:text-white text-[11px] font-mono font-bold transition"
+    >
+      Undo
+    </button>
+    <button type="button" onclick="hideToast()" class="text-slate-400 hover:text-white p-1" aria-label="Close notification">
+      <i data-lucide="x" class="w-3.5 h-3.5"></i>
+    </button>
+  </div>
+
+  <!-- CREATE / EDIT EVENT MODAL -->
+  <dialog
+    id="eventModal"
+    aria-labelledby="eventModalTitle"
+    class="bg-transparent backdrop:bg-black/80 backdrop:backdrop-blur-sm p-3 sm:p-4 max-w-lg w-full m-auto rounded-3xl border-0"
+  >
+    <form id="eventForm" onsubmit="saveEventFromModal(event)" class="glass-surface border border-white/15 rounded-3xl p-5 sm:p-6 text-slate-100 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-white/10">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-xl bg-indigo-500/20 text-indigo-300 flex items-center justify-center">
+            <i data-lucide="calendar-plus" class="w-4 h-4"></i>
+          </div>
+          <h2 id="eventModalTitle" class="font-display font-bold text-lg text-white">Schedule Event</h2>
+        </div>
+        <button type="button" onclick="closeEventModal()" class="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white transition" aria-label="Close modal">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <input type="hidden" id="editEventId" value="">
+
+      <!-- Title -->
+      <div>
+        <label for="evTitle" class="block text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1">Event Title *</label>
+        <input
+          id="evTitle"
+          type="text"
+          required
+          maxlength="80"
+          placeholder="e.g. Design System Critique or Deep Work Sprint"
+          class="w-full bg-obsidian-950/90 border border-white/10 focus:border-indigo-400 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-400/30"
+        >
+      </div>
+
+      <!-- Date & Start/End Times -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div>
+          <label for="evDate" class="block text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1">Date</label>
+          <input
+            id="evDate"
+            type="date"
+            required
+            onchange="checkModalConflicts()"
+            class="w-full bg-obsidian-950/90 border border-white/10 focus:border-indigo-400 rounded-xl px-3 py-2 text-xs font-mono text-white focus:outline-none"
+          >
+        </div>
+        <div>
+          <label for="evStart" class="block text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1">Start</label>
+          <input
+            id="evStart"
+            type="time"
+            required
+            onchange="checkModalConflicts()"
+            class="w-full bg-obsidian-950/90 border border-white/10 focus:border-indigo-400 rounded-xl px-3 py-2 text-xs font-mono text-white focus:outline-none"
+          >
+        </div>
+        <div>
+          <label for="evEnd" class="block text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1">End</label>
+          <input
+            id="evEnd"
+            type="time"
+            required
+            onchange="checkModalConflicts()"
+            class="w-full bg-obsidian-950/90 border border-white/10 focus:border-indigo-400 rounded-xl px-3 py-2 text-xs font-mono text-white focus:outline-none"
+          >
+        </div>
+      </div>
+
+      <!-- Quick Duration Preset Chips -->
+      <div class="flex flex-wrap items-center gap-1.5">
+        <span class="text-[10px] font-mono text-slate-400 mr-1">Quick Duration:</span>
+        <button type="button" onclick="applyQuickDuration(15)" class="px-2 py-0.5 rounded-lg bg-white/5 hover:bg-indigo-500/20 text-[11px] font-mono text-slate-300 border border-white/10">15m</button>
+        <button type="button" onclick="applyQuickDuration(30)" class="px-2 py-0.5 rounded-lg bg-white/5 hover:bg-indigo-500/20 text-[11px] font-mono text-slate-300 border border-white/10">30m</button>
+        <button type="button" onclick="applyQuickDuration(60)" class="px-2 py-0.5 rounded-lg bg-white/5 hover:bg-indigo-500/20 text-[11px] font-mono text-slate-300 border border-white/10">1h</button>
+        <button type="button" onclick="applyQuickDuration(90)" class="px-2 py-0.5 rounded-lg bg-white/5 hover:bg-indigo-500/20 text-[11px] font-mono text-slate-300 border border-white/10">1.5h</button>
+        <button type="button" onclick="applyQuickDuration(120)" class="px-2 py-0.5 rounded-lg bg-white/5 hover:bg-indigo-500/20 text-[11px] font-mono text-slate-300 border border-white/10">2h Focus</button>
+      </div>
+
+      <!-- SMART CONFLICT DETECTOR ALERT -->
+      <div id="conflictAlertBox" class="hidden rounded-2xl bg-amber-500/10 border border-amber-400/35 p-3 text-xs space-y-2">
+        <div class="flex items-start gap-2 text-amber-300">
+          <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0 mt-0.5"></i>
+          <div class="flex-1">
+            <strong class="block">Schedule Conflict Detected</strong>
+            <span id="conflictAlertText" class="text-amber-200/90 text-[11px]"></span>
+          </div>
+        </div>
+        <div id="suggestedSlotsWrap" class="flex flex-wrap gap-1.5 pt-1"></div>
+      </div>
+
+      <!-- Calendar Category & Location -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label for="evCategory" class="block text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1">Calendar Layer</label>
+          <select id="evCategory" class="w-full bg-obsidian-950/90 border border-white/10 focus:border-indigo-400 rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
+            <option value="work">Work &amp; Sprints (Indigo)</option>
+            <option value="design">Design Critique (Cyan)</option>
+            <option value="focus">Deep Focus Guard (Emerald)</option>
+            <option value="client">Client &amp; External (Amber)</option>
+            <option value="deadline">Milestone / Launch (Rose)</option>
+          </select>
+        </div>
+        <div>
+          <label for="evLocation" class="block text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1">Location / Video Link</label>
+          <input
+            id="evLocation"
+            type="text"
+            placeholder="e.g. Google Meet, Figma Huddle, Room 4B"
+            class="w-full bg-obsidian-950/90 border border-white/10 focus:border-indigo-400 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none"
+          >
+        </div>
+      </div>
+
+      <!-- Attendees & Notes -->
+      <div>
+        <label for="evAttendees" class="block text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1">Attendees (Comma Separated)</label>
+        <input
+          id="evAttendees"
+          type="text"
+          placeholder="e.g. Maya Chen, Alex Rivera, Elena Park"
+          class="w-full bg-obsidian-950/90 border border-white/10 focus:border-indigo-400 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none"
+        >
+      </div>
+
+      <div>
+        <label for="evNotes" class="block text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1">Agenda / Notes</label>
+        <textarea
+          id="evNotes"
+          rows="2"
+          placeholder="Goals, links, or prep notes..."
+          class="w-full bg-obsidian-950/90 border border-white/10 focus:border-indigo-400 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none resize-none"
+        ></textarea>
+      </div>
+
+      <!-- Modal Footer Actions -->
+      <div class="flex items-center justify-between gap-3 pt-3 border-t border-white/10">
+        <button
+          type="button"
+          id="deleteEventModalBtn"
+          onclick="deleteEventFromModal()"
+          class="hidden px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 text-xs font-bold transition"
+        >
+          Delete
+        </button>
+        <div class="flex items-center gap-2 ml-auto">
+          <button type="button" onclick="closeEventModal()" class="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 text-xs font-semibold transition">
+            Cancel
+          </button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-gradient-to-r from-indigo-500 to-cyan-500 hover:from-indigo-400 hover:to-cyan-400 text-white text-xs font-bold shadow-lg shadow-indigo-500/25 transition">
+            Save Event
+          </button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- EVENT DETAILS INSPECTOR POPOVER DIALOG -->
+  <dialog
+    id="inspectorModal"
+    aria-labelledby="inspTitle"
+    class="bg-transparent backdrop:bg-black/75 backdrop:backdrop-blur-sm p-3 sm:p-4 max-w-md w-full m-auto rounded-3xl border-0"
+  >
+    <div class="glass-surface border border-white/15 rounded-3xl p-5 sm:p-6 text-slate-100 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-start gap-3">
+          <span id="inspDot" class="w-3.5 h-3.5 rounded-full mt-1.5 shrink-0 bg-indigo-400"></span>
+          <div>
+            <span id="inspCategoryLabel" class="text-[10px] font-mono uppercase tracking-wider text-indigo-300 font-bold">Work &amp; Sprints</span>
+            <h3 id="inspTitle" class="font-display font-bold text-lg text-white leading-snug mt-0.5">Event Title</h3>
+          </div>
+        </div>
+        <button type="button" onclick="closeInspector()" class="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white transition" aria-label="Close inspector">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="bg-obsidian-950/75 rounded-2xl p-3.5 border border-white/5 space-y-2.5 text-xs">
+        <div class="flex items-center gap-2.5 text-slate-200">
+          <i data-lucide="clock" class="w-4 h-4 text-cyan-400 shrink-0"></i>
+          <span id="inspDateTime" class="font-mono tabular-nums">Wed, Dec 2 · 10:00 – 11:00</span>
+        </div>
+        <div class="flex items-center justify-between gap-2 text-slate-200">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <i data-lucide="video" class="w-4 h-4 text-indigo-400 shrink-0"></i>
+            <span id="inspLocation" class="truncate">Google Meet</span>
+          </div>
+          <button type="button" onclick="copyInviteLink()" class="px-2.5 py-1 rounded-lg bg-indigo-500/20 hover:bg-indigo-500 text-indigo-200 hover:text-white font-mono text-[11px] font-semibold transition shrink-0">
+            Copy Link
+          </button>
+        </div>
+        <div id="inspAttendeesWrap" class="flex items-start gap-2.5 text-slate-300">
+          <i data-lucide="users" class="w-4 h-4 text-emerald-400 shrink-0 mt-0.5"></i>
+          <span id="inspAttendees" class="leading-relaxed">Maya Chen, Alex Rivera</span>
+        </div>
+      </div>
+
+      <p id="inspNotes" class="text-xs text-slate-300 leading-relaxed bg-white/[0.02] rounded-xl p-3 border border-white/5"></p>
+
+      <!-- Quick RSVP Status -->
+      <div class="flex items-center justify-between pt-2 border-t border-white/10">
+        <span class="text-[11px] font-mono text-slate-400">Your RSVP:</span>
+        <div class="inline-flex rounded-xl bg-obsidian-950/90 p-0.5 border border-white/10 text-[11px] font-mono">
+          <button type="button" onclick="setRsvp('accepted')" id="rsvpBtn-accepted" class="px-2.5 py-1 rounded-lg transition">Going</button>
+          <button type="button" onclick="setRsvp('tentative')" id="rsvpBtn-tentative" class="px-2.5 py-1 rounded-lg transition">Maybe</button>
+          <button type="button" onclick="setRsvp('declined')" id="rsvpBtn-declined" class="px-2.5 py-1 rounded-lg transition">No</button>
+        </div>
+      </div>
+
+      <!-- Inspector Footer Buttons -->
+      <div class="flex items-center justify-between gap-2 pt-2">
+        <div class="flex items-center gap-1.5">
+          <button type="button" onclick="nudgeInspectedEvent(-30)" title="Shift 30 mins earlier" class="px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-mono text-slate-300 border border-white/10">-30m</button>
+          <button type="button" onclick="nudgeInspectedEvent(30)" title="Shift 30 mins later" class="px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-mono text-slate-300 border border-white/10">+30m</button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="deleteInspectedEvent()" class="p-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 transition" title="Delete event">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+          </button>
+          <button type="button" onclick="editInspectedEvent()" class="px-4 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-bold transition flex items-center gap-1.5">
+            <i data-lucide="pencil" class="w-3.5 h-3.5"></i> Edit
+          </button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <script>
+    // =========================================================================
+    // 1. CATEGORIES & ANCHOR DATE CONFIG
+    // =========================================================================
+    const TODAY_STR = '2026-12-02'; // Anchored to Dec 2, 2026
+    const START_HOUR = 6;  // 06:00
+    const END_HOUR = 22;   // 22:00
+    const HOUR_PX = 60;    // 1 hour = 60px -> 1 minute = 1px!
+
+    const CATEGORIES = {
+      work:     { name: 'Work & Sprints',     hex: '#6366f1', bg: 'bg-indigo-500/20',  border: 'border-indigo-400/50', text: 'text-indigo-200',  dot: 'bg-indigo-400' },
+      design:   { name: 'Design Critique',    hex: '#22d3ee', bg: 'bg-cyan-500/20',    border: 'border-cyan-400/50',   text: 'text-cyan-100',    dot: 'bg-cyan-400' },
+      focus:    { name: 'Deep Focus Guard',   hex: '#10b981', bg: 'bg-emerald-500/20', border: 'border-emerald-400/50',text: 'text-emerald-100', dot: 'bg-emerald-400' },
+      client:   { name: 'Client & External',  hex: '#f59e0b', bg: 'bg-amber-500/20',   border: 'border-amber-400/50',  text: 'text-amber-100',   dot: 'bg-amber-400' },
+      deadline: { name: 'Milestone / Launch', hex: '#f43f5e', bg: 'bg-rose-500/20',    border: 'border-rose-400/50',   text: 'text-rose-100',    dot: 'bg-rose-400' }
+    };
+
+    const SAMPLE_EVENTS = [
+      {
+        id: 'ev-101',
+        title: 'Weekly Product & Architecture Standup',
+        date: '2026-11-30',
+        start: '09:30',
+        end: '10:30',
+        category: 'work',
+        location: 'Google Meet · meet.chronos.dev/arch',
+        attendees: ['Maya Chen', 'Alex Rivera', 'Jonas Lind'],
+        notes: 'Review Sprint 42 burn-down metrics and assign API latency optimization owners.',
+        rsvp: 'accepted'
+      },
+      {
+        id: 'ev-102',
+        title: 'Deep Focus: Core Token Engine Refactor',
+        date: '2026-11-30',
+        start: '13:00',
+        end: '15:30',
+        category: 'focus',
+        location: 'No-Meeting Block (Slack DND)',
+        attendees: [],
+        notes: 'Zero interruptions. Complete CSS variable compiler pipeline and benchmark output.',
+        rsvp: 'accepted'
+      },
+      {
+        id: 'ev-103',
+        title: 'Design System Motion Critique',
+        date: '2026-12-01',
+        start: '11:00',
+        end: '12:00',
+        category: 'design',
+        location: 'Figma Huddle #design-ops',
+        attendees: ['Elena Park', 'Noah Kim'],
+        notes: 'Evaluate spring physics transitions across drawer and calendar tooltip popovers.',
+        rsvp: 'accepted'
+      },
+      {
+        id: 'ev-104',
+        title: 'Enterprise Client QBR: Nexus Cloud',
+        date: '2026-12-01',
+        start: '15:00',
+        end: '16:15',
+        category: 'client',
+        location: 'Zoom Room #402',
+        attendees: ['Sarah Jenkins (Nexus)', 'David Vance'],
+        notes: 'Present Q4 reliability telemetry (99.98% uptime) and roadmap preview.',
+        rsvp: 'accepted'
+      },
+      {
+        id: 'ev-105',
+        title: 'Deep Work: Day 038 Calendar UX Polish',
+        date: '2026-12-02',
+        start: '08:00',
+        end: '10:00',
+        category: 'focus',
+        location: 'Local Studio Desk',
+        attendees: [],
+        notes: 'Finish smart conflict engine, drag-and-drop grid snapping, and WCAG contrast verification.',
+        rsvp: 'accepted'
+      },
+      {
+        id: 'ev-106',
+        title: 'Frontend Guild: Zero-Build Architecture',
+        date: '2026-12-02',
+        start: '11:00',
+        end: '12:00',
+        category: 'work',
+        location: 'Google Meet',
+        attendees: ['Priya Patel', 'Alex Rivera'],
+        notes: 'Live walkthrough of custom Web Audio synthesis & SVG data-viz patterns.',
+        rsvp: 'accepted'
+      },
+      {
+        id: 'ev-107',
+        title: 'Vendor Security Review (Overlaps Guild)',
+        date: '2026-12-02',
+        start: '11:30',
+        end: '12:30',
+        category: 'client',
+        location: 'Microsoft Teams',
+        attendees: ['SecOps Audit Team'],
+        notes: 'Demonstrates automatic side-by-side column overlap layout inside Chronos.',
+        rsvp: 'tentative'
+      },
+      {
+        id: 'ev-108',
+        title: 'Aetheris Meteo Retrospective',
+        date: '2026-12-02',
+        start: '14:30',
+        end: '15:30',
+        category: 'design',
+        location: 'Figma Board #037',
+        attendees: ['Elena Park', 'Maya Chen'],
+        notes: 'Analyze Canvas particle CPU profile and Open-Meteo geocoding UX.',
+        rsvp: 'accepted'
+      },
+      {
+        id: 'ev-109',
+        title: 'Evening Trail Run & Mobility',
+        date: '2026-12-02',
+        start: '17:30',
+        end: '18:30',
+        category: 'focus',
+        location: 'Coastal Ridge Park',
+        attendees: [],
+        notes: '5km tempo pace + 15m shoulder mobility.',
+        rsvp: 'accepted'
+      },
+      {
+        id: 'ev-110',
+        title: 'v4.2 Release Freeze Deadline',
+        date: '2026-12-03',
+        start: '10:00',
+        end: '11:00',
+        category: 'deadline',
+        location: 'GitHub Release Pipeline',
+        attendees: ['Release Engineering'],
+        notes: 'Final branch cut; all cherry-picks must pass E2E accessibility checks.',
+        rsvp: 'accepted'
+      },
+      {
+        id: 'ev-111',
+        title: 'Executive Roadmap Alignment',
+        date: '2026-12-03',
+        start: '14:00',
+        end: '15:00',
+        category: 'client',
+        location: 'Boardroom A / Zoom',
+        attendees: ['VP Product', 'Design Lead'],
+        notes: 'Lock Q1 2027 AI interface initiatives.',
+        rsvp: 'accepted'
+      },
+      {
+        id: 'ev-112',
+        title: 'Typography & Grid Systems Deep Dive',
+        date: '2026-12-04',
+        start: '09:30',
+        end: '11:30',
+        category: 'design',
+        location: 'Studio Workshop',
+        attendees: ['Noah Kim', 'Elena Park'],
+        notes: 'Explore fluid clamp() optical sizing scales across desktop & mobile.',
+        rsvp: 'accepted'
+      },
+      {
+        id: 'ev-113',
+        title: 'Weekly Inbox Zero & Ship Log',
+        date: '2026-12-04',
+        start: '16:00',
+        end: '17:00',
+        category: 'work',
+        location: 'Async Notion Doc',
+        attendees: ['All Hands'],
+        notes: 'Publish Friday changelog and celebrate weekly team wins.',
+        rsvp: 'accepted'
+      },
+      {
+        id: 'ev-114',
+        title: 'Design Library Open-Source Maintainer Sync',
+        date: '2026-12-05',
+        start: '11:00',
+        end: '12:00',
+        category: 'work',
+        location: 'Discord Stage',
+        attendees: ['Community Contributors'],
+        notes: 'Triage PRs for keyboard focus trapping helpers.',
+        rsvp: 'tentative'
+      },
+      {
+        id: 'ev-115',
+        title: 'Board Deck Final Submission',
+        date: '2026-12-09',
+        start: '10:00',
+        end: '11:30',
+        category: 'deadline',
+        location: 'Executive Portal',
+        attendees: ['Leadership Team'],
+        notes: 'Final KPI export and product showcase deck.',
+        rsvp: 'accepted'
+      },
+      {
+        id: 'ev-116',
+        title: 'Design Summit Keynote Prep',
+        date: '2026-12-14',
+        start: '13:00',
+        end: '15:00',
+        category: 'design',
+        location: 'Auditorium Stream',
+        attendees: ['Elena Park', 'Maya Chen'],
+        notes: 'Dry run slide transitions and live interactive demos.',
+        rsvp: 'accepted'
+      }
+    ];
+
+    const STORAGE_KEY = 'chronos_day038_events_v1';
+
+    // =========================================================================
+    // 2. APPLICATION STATE
+    // =========================================================================
+    const STATE = {
+      viewMode: 'week', // 'week', 'month', 'agenda'
+      focusDate: new Date(2026, 11, 2),     // Dec 2, 2026
+      miniMonthDate: new Date(2026, 11, 1), // Dec 2026
+      events: [],
+      enabledCategories: { work: true, design: true, focus: true, client: true, deadline: true },
+      searchQuery: '',
+      inspectedEventId: null,
+      draggedEventId: null,
+      undoSnapshot: null,
+      audioEnabled: false
+    };
+
+    function loadEvents() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            STATE.events = parsed;
+            return;
+          }
+        }
+      } catch {}
+      STATE.events = JSON.parse(JSON.stringify(SAMPLE_EVENTS));
+    }
+
+    function persistEvents() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(STATE.events));
+      } catch {}
+    }
+
+    function resetDemoData() {
+      playSfx('chime');
+      STATE.undoSnapshot = JSON.parse(JSON.stringify(STATE.events));
+      STATE.events = JSON.parse(JSON.stringify(SAMPLE_EVENTS));
+      persistEvents();
+      renderApp();
+      showToast('Restored curated December 2026 sample schedule.', true);
+    }
+
+    // =========================================================================
+    // 3. DATE & TIME HELPERS
+    // =========================================================================
+    function pad2(n) {
+      return String(n).padStart(2, '0');
+    }
+
+    function toIsoDate(d) {
+      return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+    }
+
+    function parseIsoDate(str) {
+      const [y, m, d] = str.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function timeToMinutes(tStr) {
+      const [h, m] = tStr.split(':').map(Number);
+      return h * 60 + m;
+    }
+
+    function minutesToTime(mins) {
+      const clamped = Math.max(0, Math.min(23 * 60 + 59, mins));
+      return `${pad2(Math.floor(clamped / 60))}:${pad2(clamped % 60)}`;
+    }
+
+    function formatDisplayTime(tStr) {
+      const [h, m] = tStr.split(':').map(Number);
+      const ap = h >= 12 ? 'PM' : 'AM';
+      return `${h % 12 || 12}:${pad2(m)} ${ap}`;
+    }
+
+    function getMondayOfWeek(d) {
+      const copy = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+      const day = copy.getDay(); // 0=Sun..6=Sat
+      const diff = day === 0 ? -6 : 1 - day; // Monday start
+      copy.setDate(copy.getDate() + diff);
+      return copy;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // =========================================================================
+    // 4. WEB AUDIO TACTILE FEEDBACK
+    // =========================================================================
+    let audioCtx = null;
+    function playSfx(type = 'tick') {
+      if (!STATE.audioEnabled) return;
+      try {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (!audioCtx) return;
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+
+        if (type === 'tick') {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(660, now);
+          osc.frequency.exponentialRampToValueAtTime(340, now + 0.04);
+          gain.gain.setValueAtTime(0.05, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.04);
+        } else if (type === 'chime') {
+          [523.25, 659.25].forEach((freq, i) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now + i * 0.07);
+            gain.gain.setValueAtTime(0.06, now + i * 0.07);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.07 + 0.16);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + i * 0.07);
+            osc.stop(now + i * 0.07 + 0.16);
+          });
+        }
+      } catch {}
+    }
+
+    function toggleAudio() {
+      STATE.audioEnabled = !STATE.audioEnabled;
+      const btn = document.getElementById('sfxBtn');
+      const icon = document.getElementById('sfxIcon');
+      btn.setAttribute('aria-pressed', String(STATE.audioEnabled));
+      if (STATE.audioEnabled) {
+        icon.setAttribute('data-lucide', 'volume-2');
+        btn.classList.add('text-indigo-300', 'border-indigo-400/40');
+        playSfx('chime');
+      } else {
+        icon.setAttribute('data-lucide', 'volume-x');
+        btn.classList.remove('text-indigo-300', 'border-indigo-400/40');
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 5. FILTERED EVENTS & OVERLAP LAYOUT ALGORITHM
+    // =========================================================================
+    function getVisibleEvents() {
+      const q = STATE.searchQuery.trim().toLowerCase();
+      return STATE.events.filter(ev => {
+        if (!STATE.enabledCategories[ev.category]) return false;
+        if (!q) return true;
+        const hay = `${ev.title} ${ev.location || ''} ${(ev.attendees || []).join(' ')} ${ev.notes || ''}`.toLowerCase();
+        return hay.includes(q);
+      });
+    }
+
+    /**
+     * Groups overlapping events within a single day into horizontal non-colliding columns.
+     */
+    function layoutOverlappingEvents(dayEvents) {
+      const sorted = [...dayEvents].sort((a, b) => {
+        const diff = timeToMinutes(a.start) - timeToMinutes(b.start);
+        return diff !== 0 ? diff : timeToMinutes(b.end) - timeToMinutes(a.end);
+      });
+
+      const clusters = [];
+      let currentCluster = [];
+      let clusterEnd = -1;
+
+      sorted.forEach(ev => {
+        const s = timeToMinutes(ev.start);
+        const e = Math.max(s + 15, timeToMinutes(ev.end));
+        if (currentCluster.length === 0 || s < clusterEnd) {
+          currentCluster.push({ ev, s, e });
+          clusterEnd = Math.max(clusterEnd, e);
+        } else {
+          clusters.push(currentCluster);
+          currentCluster = [{ ev, s, e }];
+          clusterEnd = e;
+        }
+      });
+      if (currentCluster.length > 0) clusters.push(currentCluster);
+
+      const positioned = [];
+      clusters.forEach(cluster => {
+        const colEnds = [];
+        cluster.forEach(item => {
+          let assignedCol = colEnds.findIndex(endMin => endMin <= item.s);
+          if (assignedCol === -1) {
+            assignedCol = colEnds.length;
+            colEnds.push(item.e);
+          } else {
+            colEnds[assignedCol] = item.e;
+          }
+          item.col = assignedCol;
+        });
+        const totalCols = Math.max(1, colEnds.length);
+        cluster.forEach(item => {
+          positioned.push({
+            ...item.ev,
+            col: item.col,
+            totalCols,
+            startMin: item.s,
+            endMin: item.e
+          });
+        });
+      });
+
+      return positioned;
+    }
+
+    // =========================================================================
+    // 6. RENDER SIDEBAR: MINI MONTH, LAYERS, ANALYTICS & WORLD CLOCKS
+    // =========================================================================
+    function renderSidebar() {
+      // Mini month grid
+      const mDate = STATE.miniMonthDate;
+      const year = mDate.getFullYear();
+      const month = mDate.getMonth();
+      const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      document.getElementById('miniMonthTitle').textContent = `${monthNames[month]} ${year}`;
+
+      const firstOfMonth = new Date(year, month, 1);
+      const startDay = firstOfMonth.getDay(); // 0..6
+      const monOffset = startDay === 0 ? -6 : 1 - startDay;
+      const gridStart = new Date(year, month, 1 + monOffset);
+
+      const activeWeekStart = toIsoDate(getMondayOfWeek(STATE.focusDate));
+      const activeWeekEndObj = getMondayOfWeek(STATE.focusDate);
+      activeWeekEndObj.setDate(activeWeekEndObj.getDate() + 6);
+      const activeWeekEnd = toIsoDate(activeWeekEndObj);
+      const focusIso = toIsoDate(STATE.focusDate);
+
+      const eventDatesSet = new Set(STATE.events.map(e => e.date));
+
+      let miniHtml = '';
+      for (let i = 0; i < 42; i++) {
+        const cellDate = new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + i);
+        const iso = toIsoDate(cellDate);
+        const inMonth = cellDate.getMonth() === month;
+        const isToday = iso === TODAY_STR;
+        const isFocus = iso === focusIso;
+        const inActiveWeek = iso >= activeWeekStart && iso <= activeWeekEnd;
+        const hasEvents = eventDatesSet.has(iso);
+
+        let cls = 'h-7 w-7 mx-auto rounded-lg flex flex-col items-center justify-center relative font-mono text-[11px] transition ';
+        if (isToday) {
+          cls += 'bg-indigo-500 text-white font-bold shadow shadow-indigo-500/40';
+        } else if (isFocus) {
+          cls += 'bg-cyan-400/20 text-cyan-200 border border-cyan-400/50 font-bold';
+        } else if (inActiveWeek) {
+          cls += 'bg-white/[0.07] text-white';
+        } else if (inMonth) {
+          cls += 'text-slate-300 hover:bg-white/10';
+        } else {
+          cls += 'text-slate-600 hover:bg-white/5';
+        }
+
+        miniHtml += `
+          <button type="button" onclick="jumpToDate('${iso}')" class="${cls}" title="Jump to ${iso}">
+            <span>${cellDate.getDate()}</span>
+            ${hasEvents && !isToday ? '<span class="w-1 h-1 rounded-full bg-cyan-400 absolute bottom-0.5"></span>' : ''}
+          </button>
+        `;
+      }
+      document.getElementById('miniCalendarGrid').innerHTML = miniHtml;
+
+      // Category Layers
+      const counts = {};
+      Object.keys(CATEGORIES).forEach(k => counts[k] = 0);
+      STATE.events.forEach(ev => {
+        if (counts[ev.category] !== undefined) counts[ev.category]++;
+      });
+
+      document.getElementById('calendarLayersList').innerHTML = Object.entries(CATEGORIES).map(([key, cat]) => {
+        const checked = STATE.enabledCategories[key];
+        return `
+          <button
+            type="button"
+            onclick="toggleCategoryFilter('${key}')"
+            aria-pressed="${checked}"
+            class="w-full px-2.5 py-2 rounded-xl flex items-center justify-between text-xs transition border ${
+              checked ? 'bg-white/[0.04] border-white/10 text-slate-100' : 'bg-transparent border-transparent text-slate-500 opacity-60 hover:opacity-85'
+            }"
+          >
+            <div class="flex items-center gap-2.5">
+              <span class="w-3.5 h-3.5 rounded flex items-center justify-center border" style="background: ${checked ? cat.hex : 'transparent'}; border-color: ${cat.hex};">
+                ${checked ? '<i data-lucide="check" class="w-2.5 h-2.5 text-slate-950 stroke-[3]"></i>' : ''}
+              </span>
+              <span class="font-medium">${cat.name}</span>
+            </div>
+            <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-white/5 text-slate-400">${counts[key]}</span>
+          </button>
+        `;
+      }).join('');
+
+      // Weekly Focus & Time-Budget Analytics (for active week)
+      const mon = getMondayOfWeek(STATE.focusDate);
+      const sun = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6);
+      const monIso = toIsoDate(mon);
+      const sunIso = toIsoDate(sun);
+
+      const weekEvents = getVisibleEvents().filter(e => e.date >= monIso && e.date <= sunIso);
+      let focusMins = 0;
+      let meetingMins = 0;
+      const catMins = { work: 0, design: 0, focus: 0, client: 0, deadline: 0 };
+
+      weekEvents.forEach(ev => {
+        const dur = Math.max(15, timeToMinutes(ev.end) - timeToMinutes(ev.start));
+        if (catMins[ev.category] !== undefined) catMins[ev.category] += dur;
+        if (ev.category === 'focus') focusMins += dur;
+        else meetingMins += dur;
+      });
+
+      const totalMins = Math.max(1, focusMins + meetingMins);
+      const totalH = (focusMins + meetingMins) / 60;
+      document.getElementById('totalHoursBadge').textContent = `${totalH.toFixed(1)}h total`;
+      document.getElementById('statFocusHours').textContent = `${(focusMins / 60).toFixed(1)}h`;
+      document.getElementById('statMeetingHours').textContent = `${(meetingMins / 60).toFixed(1)}h`;
+
+      const barHtml = Object.entries(catMins).map(([k, mins]) => {
+        if (mins <= 0) return '';
+        const pct = (mins / totalMins) * 100;
+        return `<div style="width: ${pct}%; background-color: ${CATEGORIES[k].hex};" title="${CATEGORIES[k].name}: ${(mins / 60).toFixed(1)}h"></div>`;
+      }).join('');
+      document.getElementById('budgetBarContainer').innerHTML = barHtml || '<div class="w-full bg-slate-800"></div>';
+
+      const focusPct = Math.round((focusMins / totalMins) * 100);
+      document.getElementById('focusScoreHint').textContent =
+        focusPct >= 35
+          ? `Healthy balance: ${focusPct}% protected deep focus time this week.`
+          : `Meeting heavy (${100 - focusPct}% collaborative blocks). Consider guarding a Deep Focus block.`;
+
+      renderWorldClocks();
+    }
+
+    function renderWorldClocks() {
+      const zones = [
+        { label: 'BLR / IST', tz: 'Asia/Kolkata' },
+        { label: 'SFO / PST', tz: 'America/Los_Angeles' },
+        { label: 'LON / GMT', tz: 'Europe/London' },
+        { label: 'TYO / JST', tz: 'Asia/Tokyo' }
+      ];
+      const now = new Date();
+      document.getElementById('worldClockList').innerHTML = zones.map(z => {
+        let tStr = '--:--';
+        try {
+          tStr = now.toLocaleTimeString('en-US', { timeZone: z.tz, hour: '2-digit', minute: '2-digit', hour12: true });
+        } catch {}
+        return `
+          <div class="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white/[0.03] border border-white/5">
+            <span class="text-slate-400 text-[11px]">${z.label}</span>
+            <span class="text-slate-200 font-semibold tabular-nums text-[11px]">${tStr}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 7. MAIN VIEWPORT RENDERERS (WEEK / MONTH / AGENDA)
+    // =========================================================================
+    function renderPeriodLabel() {
+      const d = STATE.focusDate;
+      const monthsFull = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+      if (STATE.viewMode === 'month') {
+        document.getElementById('activePeriodLabel').textContent = `${monthsFull[d.getMonth()]} ${d.getFullYear()}`;
+      } else {
+        const mon = getMondayOfWeek(d);
+        const sun = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6);
+        if (mon.getMonth() === sun.getMonth()) {
+          document.getElementById('activePeriodLabel').textContent = `${monthsFull[mon.getMonth()]} ${mon.getDate()} – ${sun.getDate()}, ${mon.getFullYear()}`;
+        } else {
+          const shortM = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+          document.getElementById('activePeriodLabel').textContent = `${shortM[mon.getMonth()]} ${mon.getDate()} – ${shortM[sun.getMonth()]} ${sun.getDate()}, ${sun.getFullYear()}`;
+        }
+      }
+    }
+
+    function renderWeekView() {
+      const viewport = document.getElementById('calendarViewport');
+      const mon = getMondayOfWeek(STATE.focusDate);
+      const dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+      const weekDays = Array.from({ length: 7 }, (_, i) => {
+        const obj = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i);
+        return { dateObj: obj, iso: toIsoDate(obj), label: dayNames[i], num: obj.getDate() };
+      });
+
+      const visibleEvents = getVisibleEvents();
+      const hours = Array.from({ length: END_HOUR - START_HOUR + 1 }, (_, i) => START_HOUR + i);
+      const gridTotalHeight = hours.length * HOUR_PX;
+
+      // Current Time Line relative to 06:00 - 22:00
+      const now = new Date();
+      const nowMins = now.getHours() * 60 + now.getMinutes();
+      const topNowPx = nowMins - START_HOUR * 60;
+      const showNowLine = topNowPx >= 0 && topNowPx <= gridTotalHeight;
+
+      const tzOffsetMins = -now.getTimezoneOffset();
+      const tzSign = tzOffsetMins >= 0 ? '+' : '-';
+      const tzH = Math.floor(Math.abs(tzOffsetMins) / 60);
+      const tzM = Math.abs(tzOffsetMins) % 60;
+      const gmtLabel = tzM ? `GMT${tzSign}${tzH}:${pad2(tzM)}` : `GMT${tzSign}${tzH}`;
+
+      const headerRow = `
+        <div class="grid grid-cols-[56px_repeat(7,minmax(120px,1fr))] border-b border-white/10 bg-obsidian-950/50 shrink-0">
+          <div class="py-3 px-1 text-center text-[10px] font-mono text-slate-500 border-r border-white/5 flex items-end justify-center">${gmtLabel}</div>
+          ${weekDays.map(wd => {
+            const isToday = wd.iso === TODAY_STR;
+            return `
+              <div class="py-2.5 px-2 text-center border-r border-white/5 last:border-r-0 ${isToday ? 'bg-indigo-500/10' : ''}">
+                <span class="block text-[10px] font-mono uppercase tracking-wider ${isToday ? 'text-indigo-300 font-bold' : 'text-slate-400'}">${wd.label}</span>
+                <span class="inline-flex items-center justify-center w-8 h-8 mt-0.5 rounded-full font-display font-bold text-sm tabular-nums ${
+                  isToday ? 'bg-indigo-500 text-white shadow-md shadow-indigo-500/40' : 'text-slate-200'
+                }">${wd.num}</span>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+
+      const timeLabelsCol = hours.map(hr => `
+        <div class="h-[60px] pr-2 text-right relative" style="height: ${HOUR_PX}px;">
+          <span class="text-[10px] font-mono text-slate-500 -translate-y-2 inline-block tabular-nums">${pad2(hr)}:00</span>
+        </div>
+      `).join('');
+
+      const dayColumnsHtml = weekDays.map(wd => {
+        const isToday = wd.iso === TODAY_STR;
+        const dayEvents = visibleEvents.filter(e => e.date === wd.iso);
+        const laidOut = layoutOverlappingEvents(dayEvents);
+
+        // Background Clickable / Droppable Hour Slots
+        const slotsHtml = hours.map(hr => `
+          <div
+            data-date="${wd.iso}"
+            data-hour="${hr}"
+            onclick="openEventModal('${wd.iso}', '${pad2(hr)}:00')"
+            ondragover="handleSlotDragOver(event)"
+            ondragleave="handleSlotDragLeave(event)"
+            ondrop="handleSlotDrop(event, '${wd.iso}', ${hr})"
+            class="border-b border-white/[0.04] hover:bg-indigo-500/[0.07] transition-colors cursor-pointer"
+            style="height: ${HOUR_PX}px;"
+            title="Click or drop event at ${wd.iso} ${pad2(hr)}:00"
+          ></div>
+        `).join('');
+
+        // Rendered Event Cards
+        const eventsHtml = laidOut.map(ev => {
+          const cat = CATEGORIES[ev.category] || CATEGORIES.work;
+          const clampedStart = Math.max(START_HOUR * 60, ev.startMin);
+          const clampedEnd = Math.min((END_HOUR + 1) * 60, ev.endMin);
+          const topPx = Math.max(0, clampedStart - START_HOUR * 60);
+          const heightPx = Math.max(24, clampedEnd - clampedStart);
+          const leftPct = (ev.col / ev.totalCols) * 100;
+          const widthPct = (1 / ev.totalCols) * 100;
+
+          return `
+            <div
+              draggable="true"
+              ondragstart="handleEventDragStart(event, '${ev.id}')"
+              ondragend="handleEventDragEnd(event)"
+              onclick="event.stopPropagation(); openInspector('${ev.id}')"
+              tabindex="0"
+              onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openInspector('${ev.id}');}"
+              role="button"
+              aria-label="${escapeHtml(ev.title)} from ${ev.start} to ${ev.end}"
+              style="top: ${topPx}px; height: ${heightPx - 2}px; left: calc(${leftPct}% + 2px); width: calc(${widthPct}% - 4px);"
+              class="absolute z-20 rounded-xl px-2 py-1.5 border ${cat.bg} ${cat.border} backdrop-blur-md shadow-sm hover:brightness-110 hover:z-30 transition cursor-grab active:cursor-grabbing overflow-hidden flex flex-col justify-between focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            >
+              <div>
+                <div class="flex items-center justify-between gap-1">
+                  <span class="text-[11px] font-bold ${cat.text} leading-tight line-clamp-1">${escapeHtml(ev.title)}</span>
+                </div>
+                ${heightPx >= 42 ? `<span class="block text-[10px] font-mono text-slate-300/80 tabular-nums mt-0.5">${formatDisplayTime(ev.start)} – ${formatDisplayTime(ev.end)}</span>` : ''}
+              </div>
+              ${heightPx >= 66 && ev.location ? `<span class="text-[10px] text-slate-300/70 truncate flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full ${cat.dot} shrink-0"></span>${escapeHtml(ev.location)}</span>` : ''}
+            </div>
+          `;
+        }).join('');
+
+        // Now Indicator Needle on Today
+        const nowNeedleHtml = (isToday && showNowLine) ? `
+          <div class="absolute left-0 right-0 z-30 pointer-events-none flex items-center" style="top: ${topNowPx}px;">
+            <span class="w-2.5 h-2.5 -ml-1.5 rounded-full bg-rose-500 ring-4 ring-rose-500/20"></span>
+            <div class="flex-1 h-[2px] bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.8)]"></div>
+          </div>
+        ` : '';
+
+        return `
+          <div class="relative border-r border-white/5 last:border-r-0 ${isToday ? 'bg-indigo-500/[0.03]' : ''}" style="height: ${gridTotalHeight}px;">
+            ${slotsHtml}
+            ${eventsHtml}
+            ${nowNeedleHtml}
+          </div>
+        `;
+      }).join('');
+
+      viewport.innerHTML = `
+        <div class="overflow-x-auto flex-1 flex flex-col">
+          <div class="min-w-[880px] flex-1 flex flex-col">
+            ${headerRow}
+            <div id="weekScrollBody" class="flex-1 overflow-y-auto max-h-[640px]">
+              <div class="grid grid-cols-[56px_repeat(7,minmax(120px,1fr))]">
+                <div class="border-r border-white/10 bg-obsidian-950/30">${timeLabelsCol}</div>
+                ${dayColumnsHtml}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      // Auto scroll cleanly to ~07:30 on render
+      const scrollBody = document.getElementById('weekScrollBody');
+      if (scrollBody) scrollBody.scrollTop = 90;
+    }
+
+    function renderMonthView() {
+      const viewport = document.getElementById('calendarViewport');
+      const d = STATE.focusDate;
+      const year = d.getFullYear();
+      const month = d.getMonth();
+
+      const firstOfMonth = new Date(year, month, 1);
+      const startDay = firstOfMonth.getDay();
+      const monOffset = startDay === 0 ? -6 : 1 - startDay;
+      const gridStart = new Date(year, month, 1 + monOffset);
+
+      const visibleEvents = getVisibleEvents();
+      const dayHeaders = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+      let cellsHtml = '';
+      for (let i = 0; i < 42; i++) {
+        const cellDate = new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + i);
+        const iso = toIsoDate(cellDate);
+        const inMonth = cellDate.getMonth() === month;
+        const isToday = iso === TODAY_STR;
+        const dayEvents = visibleEvents
+          .filter(e => e.date === iso)
+          .sort((a, b) => timeToMinutes(a.start) - timeToMinutes(b.start));
+
+        const pillsHtml = dayEvents.slice(0, 3).map(ev => {
+          const cat = CATEGORIES[ev.category] || CATEGORIES.work;
+          return `
+            <button
+              type="button"
+              onclick="event.stopPropagation(); openInspector('${ev.id}')"
+              class="w-full text-left px-1.5 py-0.5 rounded-md ${cat.bg} border ${cat.border} text-[10px] ${cat.text} truncate flex items-center gap-1 hover:brightness-110 transition"
+            >
+              <span class="w-1.5 h-1.5 rounded-full ${cat.dot} shrink-0"></span>
+              <span class="font-mono opacity-80 shrink-0">${ev.start}</span>
+              <span class="font-semibold truncate">${escapeHtml(ev.title)}</span>
+            </button>
+          `;
+        }).join('');
+
+        const overflowCount = dayEvents.length > 3 ? `<span class="text-[10px] font-mono text-slate-400 px-1">+${dayEvents.length - 3} more</span>` : '';
+
+        cellsHtml += `
+          <div
+            onclick="openEventModal('${iso}', '10:00')"
+            class="min-h-[104px] p-2 border-b border-r border-white/5 hover:bg-white/[0.04] transition cursor-pointer flex flex-col justify-between ${
+              inMonth ? '' : 'bg-obsidian-950/40 opacity-50'
+            } ${isToday ? 'bg-indigo-500/10 ring-1 ring-inset ring-indigo-400/50' : ''}"
+          >
+            <div class="flex items-center justify-between mb-1">
+              <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-mono tabular-nums ${
+                isToday ? 'bg-indigo-500 text-white font-bold' : 'text-slate-300'
+              }">${cellDate.getDate()}</span>
+              ${dayEvents.length > 0 ? `<span class="text-[10px] font-mono text-slate-500">${dayEvents.length}</span>` : ''}
+            </div>
+            <div class="space-y-1 flex-1">
+              ${pillsHtml}
+              ${overflowCount}
+            </div>
+          </div>
+        `;
+      }
+
+      viewport.innerHTML = `
+        <div class="grid grid-cols-7 border-b border-white/10 bg-obsidian-950/60">
+          ${dayHeaders.map(dh => `<div class="py-2.5 text-center text-[11px] font-mono font-bold uppercase tracking-wider text-slate-400 border-r border-white/5 last:border-r-0">${dh}</div>`).join('')}
+        </div>
+        <div class="grid grid-cols-7 flex-1 overflow-y-auto">${cellsHtml}</div>
+      `;
+    }
+
+    function renderAgendaView() {
+      const viewport = document.getElementById('calendarViewport');
+      const visible = getVisibleEvents().sort((a, b) => {
+        if (a.date !== b.date) return a.date.localeCompare(b.date);
+        return timeToMinutes(a.start) - timeToMinutes(b.start);
+      });
+
+      if (visible.length === 0) {
+        viewport.innerHTML = `
+          <div class="flex-1 flex flex-col items-center justify-center p-12 text-center">
+            <div class="w-14 h-14 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-slate-400 mb-3">
+              <i data-lucide="calendar-x-2" class="w-6 h-6"></i>
+            </div>
+            <h3 class="font-display font-bold text-white text-base">No matching events found</h3>
+            <p class="text-xs text-slate-400 mt-1 max-w-xs">Try clearing your search filter or enabling additional calendar layers in the sidebar.</p>
+          </div>
+        `;
+        return;
+      }
+
+      // Group by date
+      const groups = {};
+      visible.forEach(ev => {
+        if (!groups[ev.date]) groups[ev.date] = [];
+        groups[ev.date].push(ev);
+      });
+
+      const listHtml = Object.entries(groups).map(([dateStr, evList]) => {
+        const dObj = parseIsoDate(dateStr);
+        const isToday = dateStr === TODAY_STR;
+        const formattedDay = dObj.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' });
+
+        return `
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between sticky top-0 bg-obsidian-900/95 backdrop-blur-md py-2 px-1 z-10 border-b border-white/10">
+              <div class="flex items-center gap-2">
+                <span class="font-display font-bold text-sm ${isToday ? 'text-indigo-300' : 'text-white'}">${formattedDay}</span>
+                ${isToday ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-indigo-500 text-white">TODAY</span>' : ''}
+              </div>
+              <span class="text-[11px] font-mono text-slate-400">${evList.length} event${evList.length > 1 ? 's' : ''}</span>
+            </div>
+
+            <div class="space-y-2">
+              ${evList.map(ev => {
+                const cat = CATEGORIES[ev.category] || CATEGORIES.work;
+                return `
+                  <div
+                    onclick="openInspector('${ev.id}')"
+                    tabindex="0"
+                    onkeydown="if(event.key==='Enter'){openInspector('${ev.id}');}"
+                    class="rounded-2xl p-3.5 bg-white/[0.03] hover:bg-white/[0.07] border border-white/5 hover:border-white/15 transition cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  >
+                    <div class="flex items-start gap-3">
+                      <span class="w-1.5 self-stretch rounded-full shrink-0" style="background: ${cat.hex};"></span>
+                      <div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                          <span class="font-mono text-xs font-bold text-cyan-300 tabular-nums">${formatDisplayTime(ev.start)} – ${formatDisplayTime(ev.end)}</span>
+                          <span class="text-[10px] font-mono px-2 py-0.5 rounded-full ${cat.bg} ${cat.text} border ${cat.border}">${cat.name}</span>
+                        </div>
+                        <h4 class="font-display font-bold text-sm text-white mt-1">${escapeHtml(ev.title)}</h4>
+                        ${ev.location ? `<p class="text-xs text-slate-400 mt-0.5 flex items-center gap-1.5"><i data-lucide="map-pin" class="w-3 h-3"></i> ${escapeHtml(ev.location)}</p>` : ''}
+                      </div>
+                    </div>
+
+                    <div class="flex items-center gap-2 self-end sm:self-center">
+                      <span class="text-[10px] font-mono px-2 py-1 rounded-lg bg-white/5 text-slate-300 uppercase">${ev.rsvp || 'accepted'}</span>
+                      <i data-lucide="chevron-right" class="w-4 h-4 text-slate-500"></i>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      viewport.innerHTML = `<div class="p-4 sm:p-6 space-y-6 overflow-y-auto flex-1">${listHtml}</div>`;
+    }
+
+    function renderApp() {
+      renderPeriodLabel();
+      renderSidebar();
+
+      const visibleCount = getVisibleEvents().length;
+      document.getElementById('visibleCountPill').textContent = `${visibleCount} visible event${visibleCount === 1 ? '' : 's'}`;
+
+      if (STATE.viewMode === 'week') renderWeekView();
+      else if (STATE.viewMode === 'month') renderMonthView();
+      else renderAgendaView();
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 8. NAVIGATION & FILTER ACTIONS
+    // =========================================================================
+    function setViewMode(mode) {
+      playSfx('tick');
+      STATE.viewMode = mode;
+      ['week', 'month', 'agenda'].forEach(m => {
+        const btn = document.getElementById(`viewBtn-${m}`);
+        btn.className = m === mode
+          ? 'px-2.5 sm:px-3 py-1 rounded-lg bg-indigo-500 text-white font-semibold shadow transition'
+          : 'px-2.5 sm:px-3 py-1 rounded-lg text-slate-400 hover:text-white transition';
+      });
+      renderApp();
+    }
+
+    function navigatePeriod(delta) {
+      playSfx('tick');
+      const d = STATE.focusDate;
+      if (STATE.viewMode === 'month') {
+        STATE.focusDate = new Date(d.getFullYear(), d.getMonth() + delta, 1);
+      } else {
+        STATE.focusDate = new Date(d.getFullYear(), d.getMonth(), d.getDate() + delta * 7);
+      }
+      STATE.miniMonthDate = new Date(STATE.focusDate.getFullYear(), STATE.focusDate.getMonth(), 1);
+      renderApp();
+    }
+
+    function jumpToToday() {
+      playSfx('chime');
+      STATE.focusDate = parseIsoDate(TODAY_STR);
+      STATE.miniMonthDate = new Date(STATE.focusDate.getFullYear(), STATE.focusDate.getMonth(), 1);
+      renderApp();
+    }
+
+    function jumpToDate(iso) {
+      playSfx('tick');
+      STATE.focusDate = parseIsoDate(iso);
+      STATE.miniMonthDate = new Date(STATE.focusDate.getFullYear(), STATE.focusDate.getMonth(), 1);
+      renderApp();
+      toggleMobileSidebar(false);
+    }
+
+    function shiftMiniMonth(delta) {
+      playSfx('tick');
+      STATE.miniMonthDate = new Date(STATE.miniMonthDate.getFullYear(), STATE.miniMonthDate.getMonth() + delta, 1);
+      renderSidebar();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function toggleCategoryFilter(catKey) {
+      playSfx('tick');
+      STATE.enabledCategories[catKey] = !STATE.enabledCategories[catKey];
+      renderApp();
+    }
+
+    function resetFilters() {
+      playSfx('tick');
+      Object.keys(STATE.enabledCategories).forEach(k => STATE.enabledCategories[k] = true);
+      syncSearchInputs('');
+    }
+
+    function toggleMobileSidebar(open) {
+      const sb = document.getElementById('leftSidebar');
+      const bd = document.getElementById('sidebarBackdrop');
+      if (open) {
+        sb.classList.remove('-translate-x-full');
+        bd.classList.remove('hidden');
+      } else {
+        sb.classList.add('-translate-x-full');
+        bd.classList.add('hidden');
+      }
+    }
+
+    // =========================================================================
+    // 9. DRAG-AND-DROP RESCHEDULING
+    // =========================================================================
+    function handleEventDragStart(e, eventId) {
+      STATE.draggedEventId = eventId;
+      e.dataTransfer.setData('text/plain', eventId);
+      e.dataTransfer.effectAllowed = 'move';
+      e.currentTarget.style.opacity = '0.55';
+    }
+
+    function handleEventDragEnd(e) {
+      e.currentTarget.style.opacity = '1';
+      document.querySelectorAll('.drop-slot-hover').forEach(el => el.classList.remove('drop-slot-hover'));
+    }
+
+    function handleSlotDragOver(e) {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      e.currentTarget.classList.add('drop-slot-hover');
+    }
+
+    function handleSlotDragLeave(e) {
+      e.currentTarget.classList.remove('drop-slot-hover');
+    }
+
+    function handleSlotDrop(e, targetDate, targetHour) {
+      e.preventDefault();
+      e.currentTarget.classList.remove('drop-slot-hover');
+      const id = e.dataTransfer.getData('text/plain') || STATE.draggedEventId;
+      const idx = STATE.events.findIndex(ev => ev.id === id);
+      if (idx === -1) return;
+
+      const rect = e.currentTarget.getBoundingClientRect();
+      const snapHalfHour = (e.clientY - rect.top) >= (rect.height / 2) ? 30 : 0;
+
+      STATE.undoSnapshot = JSON.parse(JSON.stringify(STATE.events));
+      const ev = STATE.events[idx];
+      const duration = Math.max(30, timeToMinutes(ev.end) - timeToMinutes(ev.start));
+      const newStartMin = targetHour * 60 + snapHalfHour;
+      const newEndMin = Math.min(22 * 60 + 30, newStartMin + duration);
+
+      ev.date = targetDate;
+      ev.start = minutesToTime(newStartMin);
+      ev.end = minutesToTime(newEndMin);
+
+      persistEvents();
+      playSfx('chime');
+      renderApp();
+      showToast(`Rescheduled "${ev.title}" to ${targetDate} at ${formatDisplayTime(ev.start)}.`, true);
+    }
+
+    // =========================================================================
+    // 10. CREATE / EDIT EVENT MODAL + REAL-TIME CONFLICT ENGINE
+    // =========================================================================
+    function openEventModal(defaultDate = null, defaultStart = '10:00', existingEventId = null) {
+      playSfx('tick');
+      const modal = document.getElementById('eventModal');
+      const delBtn = document.getElementById('deleteEventModalBtn');
+
+      if (existingEventId) {
+        const ev = STATE.events.find(e => e.id === existingEventId);
+        if (!ev) return;
+        document.getElementById('eventModalTitle').textContent = 'Edit Scheduled Event';
+        document.getElementById('editEventId').value = ev.id;
+        document.getElementById('evTitle').value = ev.title;
+        document.getElementById('evDate').value = ev.date;
+        document.getElementById('evStart').value = ev.start;
+        document.getElementById('evEnd').value = ev.end;
+        document.getElementById('evCategory').value = ev.category;
+        document.getElementById('evLocation').value = ev.location || '';
+        document.getElementById('evAttendees').value = (ev.attendees || []).join(', ');
+        document.getElementById('evNotes').value = ev.notes || '';
+        delBtn.classList.remove('hidden');
+      } else {
+        document.getElementById('eventModalTitle').textContent = 'Schedule New Event';
+        document.getElementById('editEventId').value = '';
+        document.getElementById('evTitle').value = '';
+        document.getElementById('evDate').value = defaultDate || toIsoDate(STATE.focusDate);
+        document.getElementById('evStart').value = defaultStart;
+        document.getElementById('evEnd').value = minutesToTime(timeToMinutes(defaultStart) + 60);
+        document.getElementById('evCategory').value = 'work';
+        document.getElementById('evLocation').value = 'Google Meet';
+        document.getElementById('evAttendees').value = '';
+        document.getElementById('evNotes').value = '';
+        delBtn.classList.add('hidden');
+      }
+
+      checkModalConflicts();
+      modal.showModal();
+      setTimeout(() => document.getElementById('evTitle').focus(), 40);
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeEventModal() {
+      document.getElementById('eventModal').close();
+    }
+
+    function applyQuickDuration(mins) {
+      playSfx('tick');
+      const startVal = document.getElementById('evStart').value || '09:00';
+      const newEnd = Math.min(23 * 60, timeToMinutes(startVal) + mins);
+      document.getElementById('evEnd').value = minutesToTime(newEnd);
+      checkModalConflicts();
+    }
+
+    function checkModalConflicts() {
+      const dateStr = document.getElementById('evDate').value;
+      const startStr = document.getElementById('evStart').value;
+      const endStr = document.getElementById('evEnd').value;
+      const editId = document.getElementById('editEventId').value;
+      const alertBox = document.getElementById('conflictAlertBox');
+
+      if (!dateStr || !startStr || !endStr) {
+        alertBox.classList.add('hidden');
+        return;
+      }
+
+      const sMin = timeToMinutes(startStr);
+      const eMin = timeToMinutes(endStr);
+      if (eMin <= sMin) {
+        alertBox.classList.remove('hidden');
+        document.getElementById('conflictAlertText').textContent = 'End time must be after start time.';
+        document.getElementById('suggestedSlotsWrap').innerHTML = '';
+        return;
+      }
+
+      const dayOthers = STATE.events.filter(e => e.date === dateStr && e.id !== editId);
+      const conflicts = dayOthers.filter(e => sMin < timeToMinutes(e.end) && eMin > timeToMinutes(e.start));
+
+      if (conflicts.length === 0) {
+        alertBox.classList.add('hidden');
+        return;
+      }
+
+      alertBox.classList.remove('hidden');
+      document.getElementById('conflictAlertText').textContent = `Overlaps with "${conflicts[0].title}" (${formatDisplayTime(conflicts[0].start)} – ${formatDisplayTime(conflicts[0].end)}).`;
+
+      // Compute up to 2 nearest free slots of equal duration
+      const duration = eMin - sMin;
+      const freeSuggestions = [];
+      for (let cand = START_HOUR * 60; cand + duration <= END_HOUR * 60; cand += 30) {
+        const hit = dayOthers.some(e => cand < timeToMinutes(e.end) && (cand + duration) > timeToMinutes(e.start));
+        if (!hit) {
+          freeSuggestions.push(cand);
+          if (freeSuggestions.length >= 2) break;
+        }
+      }
+
+      document.getElementById('suggestedSlotsWrap').innerHTML = freeSuggestions.map(cand => `
+        <button
+          type="button"
+          onclick="applySuggestedSlot(${cand}, ${cand + duration})"
+          class="px-2.5 py-1 rounded-lg bg-amber-400/20 hover:bg-amber-400/35 text-amber-200 font-mono text-[11px] font-semibold border border-amber-400/40 transition"
+        >
+          Use Free: ${formatDisplayTime(minutesToTime(cand))}
+        </button>
+      `).join('');
+    }
+
+    function applySuggestedSlot(sMin, eMin) {
+      playSfx('tick');
+      document.getElementById('evStart').value = minutesToTime(sMin);
+      document.getElementById('evEnd').value = minutesToTime(eMin);
+      checkModalConflicts();
+    }
+
+    function saveEventFromModal(e) {
+      e.preventDefault();
+      const title = document.getElementById('evTitle').value.trim();
+      const date = document.getElementById('evDate').value;
+      const start = document.getElementById('evStart').value;
+      const end = document.getElementById('evEnd').value;
+      if (!title || timeToMinutes(end) <= timeToMinutes(start)) {
+        document.getElementById('conflictAlertBox').classList.remove('hidden');
+        document.getElementById('conflictAlertText').textContent = 'Ensure a valid title and end time after start time.';
+        return;
+      }
+
+      STATE.undoSnapshot = JSON.parse(JSON.stringify(STATE.events));
+      const editId = document.getElementById('editEventId').value;
+      const attendees = document.getElementById('evAttendees').value
+        .split(',')
+        .map(s => s.trim())
+        .filter(Boolean);
+
+      const payload = {
+        id: editId || `ev-${Date.now()}`,
+        title,
+        date,
+        start,
+        end,
+        category: document.getElementById('evCategory').value,
+        location: document.getElementById('evLocation').value.trim(),
+        attendees,
+        notes: document.getElementById('evNotes').value.trim(),
+        rsvp: 'accepted'
+      };
+
+      if (editId) {
+        const idx = STATE.events.findIndex(ev => ev.id === editId);
+        if (idx !== -1) {
+          payload.rsvp = STATE.events[idx].rsvp || 'accepted';
+          STATE.events[idx] = payload;
+        }
+      } else {
+        STATE.events.push(payload);
+      }
+
+      STATE.focusDate = parseIsoDate(date);
+      STATE.miniMonthDate = new Date(STATE.focusDate.getFullYear(), STATE.focusDate.getMonth(), 1);
+      persistEvents();
+      closeEventModal();
+      playSfx('chime');
+      renderApp();
+      showToast(`${editId ? 'Updated' : 'Scheduled'} "${payload.title}" on ${date}.`, true);
+    }
+
+    function deleteEventFromModal() {
+      const editId = document.getElementById('editEventId').value;
+      if (!editId) return;
+      deleteById(editId);
+      closeEventModal();
+    }
+
+    // =========================================================================
+    // 11. EVENT DETAILS INSPECTOR POPOVER
+    // =========================================================================
+    function openInspector(eventId) {
+      playSfx('tick');
+      const ev = STATE.events.find(e => e.id === eventId);
+      if (!ev) return;
+      STATE.inspectedEventId = eventId;
+      const cat = CATEGORIES[ev.category] || CATEGORIES.work;
+
+      document.getElementById('inspDot').style.backgroundColor = cat.hex;
+      document.getElementById('inspCategoryLabel').textContent = cat.name;
+      document.getElementById('inspTitle').textContent = ev.title;
+
+      const dObj = parseIsoDate(ev.date);
+      const dayLabel = dObj.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+      document.getElementById('inspDateTime').textContent = `${dayLabel} · ${formatDisplayTime(ev.start)} – ${formatDisplayTime(ev.end)}`;
+      document.getElementById('inspLocation').textContent = ev.location || 'No location specified';
+
+      const attWrap = document.getElementById('inspAttendeesWrap');
+      if (ev.attendees && ev.attendees.length > 0) {
+        attWrap.classList.remove('hidden');
+        document.getElementById('inspAttendees').textContent = ev.attendees.join(', ');
+      } else {
+        attWrap.classList.add('hidden');
+      }
+
+      const notesEl = document.getElementById('inspNotes');
+      if (ev.notes) {
+        notesEl.classList.remove('hidden');
+        notesEl.textContent = ev.notes;
+      } else {
+        notesEl.classList.add('hidden');
+      }
+
+      ['accepted', 'tentative', 'declined'].forEach(st => {
+        const btn = document.getElementById(`rsvpBtn-${st}`);
+        const active = (ev.rsvp || 'accepted') === st;
+        btn.className = active
+          ? 'px-2.5 py-1 rounded-lg bg-indigo-500 text-white font-bold transition'
+          : 'px-2.5 py-1 rounded-lg text-slate-400 hover:text-white transition';
+      });
+
+      document.getElementById('inspectorModal').showModal();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeInspector() {
+      document.getElementById('inspectorModal').close();
+    }
+
+    function setRsvp(status) {
+      const ev = STATE.events.find(e => e.id === STATE.inspectedEventId);
+      if (!ev) return;
+      playSfx('tick');
+      ev.rsvp = status;
+      persistEvents();
+      openInspector(ev.id);
+      renderApp();
+    }
+
+    function nudgeInspectedEvent(deltaMins) {
+      const ev = STATE.events.find(e => e.id === STATE.inspectedEventId);
+      if (!ev) return;
+      STATE.undoSnapshot = JSON.parse(JSON.stringify(STATE.events));
+      const newS = Math.max(START_HOUR * 60, Math.min(END_HOUR * 60, timeToMinutes(ev.start) + deltaMins));
+      const dur = timeToMinutes(ev.end) - timeToMinutes(ev.start);
+      ev.start = minutesToTime(newS);
+      ev.end = minutesToTime(Math.min(23 * 60, newS + dur));
+      persistEvents();
+      playSfx('chime');
+      openInspector(ev.id);
+      renderApp();
+    }
+
+    function editInspectedEvent() {
+      const id = STATE.inspectedEventId;
+      closeInspector();
+      openEventModal(null, '10:00', id);
+    }
+
+    function deleteInspectedEvent() {
+      const id = STATE.inspectedEventId;
+      closeInspector();
+      deleteById(id);
+    }
+
+    function deleteById(id) {
+      const target = STATE.events.find(e => e.id === id);
+      if (!target) return;
+      STATE.undoSnapshot = JSON.parse(JSON.stringify(STATE.events));
+      STATE.events = STATE.events.filter(e => e.id !== id);
+      persistEvents();
+      playSfx('tick');
+      renderApp();
+      showToast(`Removed "${target.title}".`, true);
+    }
+
+    function copyInviteLink() {
+      playSfx('chime');
+      const link = `https://chronos.studio/invite/${STATE.inspectedEventId || 'event'}`;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(link).catch(() => {});
+      }
+      showToast('Calendar invite link copied to clipboard.', false);
+    }
+
+    // =========================================================================
+    // 12. TOAST & UNDO ENGINE
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(msg, canUndo = false) {
+      clearTimeout(toastTimer);
+      const box = document.getElementById('toastContainer');
+      document.getElementById('toastMessage').textContent = msg;
+      const undoBtn = document.getElementById('toastUndoBtn');
+      if (canUndo && STATE.undoSnapshot) undoBtn.classList.remove('hidden');
+      else undoBtn.classList.add('hidden');
+      box.classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+      toastTimer = setTimeout(hideToast, 6000);
+    }
+
+    function hideToast() {
+      document.getElementById('toastContainer').classList.add('hidden');
+    }
+
+    function undoLastAction() {
+      if (!STATE.undoSnapshot) return;
+      STATE.events = STATE.undoSnapshot;
+      STATE.undoSnapshot = null;
+      persistEvents();
+      playSfx('chime');
+      hideToast();
+      renderApp();
+    }
+
+    // =========================================================================
+    // 13. SEARCH, DIALOG BACKDROPS & KEYBOARD SHORTCUTS
+    // =========================================================================
+    function syncSearchInputs(val) {
+      STATE.searchQuery = val;
+      const desk = document.getElementById('eventSearchInput');
+      const mob = document.getElementById('mobileEventSearchInput');
+      if (desk && desk.value !== val) desk.value = val;
+      if (mob && mob.value !== val) mob.value = val;
+      renderApp();
+    }
+    document.getElementById('eventSearchInput').addEventListener('input', (e) => syncSearchInputs(e.target.value));
+    document.getElementById('mobileEventSearchInput').addEventListener('input', (e) => syncSearchInputs(e.target.value));
+
+    ['eventModal', 'inspectorModal'].forEach(dlgId => {
+      const dlg = document.getElementById(dlgId);
+      dlg.addEventListener('click', (e) => {
+        if (e.target === dlg) dlg.close();
+      });
+    });
+
+    document.addEventListener('keydown', (e) => {
+      const tag = document.activeElement?.tagName;
+      const isEditing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+      const anyModalOpen = document.getElementById('eventModal').open || document.getElementById('inspectorModal').open;
+      if (e.key === '/' && !isEditing && !anyModalOpen) {
+        e.preventDefault();
+        const si = document.getElementById('eventSearchInput');
+        if (si) si.focus();
+      } else if (e.key === 'n' && !e.ctrlKey && !e.metaKey && !isEditing && !anyModalOpen) {
+        e.preventDefault();
+        openEventModal();
+      }
+    });
+
+    // =========================================================================
+    // 14. BOOTSTRAP
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      loadEvents();
+      renderApp();
+      setInterval(renderWorldClocks, 30000);
+    });
+  </script>
+</body>
+</html>
