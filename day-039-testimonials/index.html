@@ -1,0 +1,1389 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Veritas Wall | Testimonials &amp; Social Proof Showcase Hub</title>
+  <meta name="description" content="Day 039 of Daily UI/UX Challenge: Veritas Customer Proof &amp; Wall of Love Studio. Features composite CSAT analytics, interactive story player spotlight, Masonry Wall / Carousel / Metrics Matrix layouts, faceted role &amp; platform filtering, helpful upvotes, and live review composer with preview.">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Canvas Confetti CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            obsidian: {
+              950: '#050811',
+              900: '#0a0f1f',
+              850: '#0f172a',
+              800: '#17223b',
+            }
+          },
+          fontFamily: {
+            display: ['"Space Grotesk"', 'sans-serif'],
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap');
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #050811;
+      color: #f1f5f9;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .glass-card {
+      background: rgba(11, 17, 34, 0.78);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .ambient-canvas {
+      background-image:
+        radial-gradient(circle at 18% 8%, rgba(16, 185, 129, 0.14), transparent 42%),
+        radial-gradient(circle at 82% 14%, rgba(56, 189, 248, 0.12), transparent 40%),
+        radial-gradient(circle at 50% 85%, rgba(245, 158, 11, 0.07), transparent 45%);
+    }
+
+    @keyframes eqBounce {
+      0%, 100% { transform: scaleY(0.28); }
+      50% { transform: scaleY(1); }
+    }
+    .eq-bar-active {
+      animation: eqBounce 0.75s ease-in-out infinite alternate;
+      transform-origin: bottom;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .eq-bar-active {
+        animation: none !important;
+        transform: scaleY(0.65);
+      }
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #050811;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e293b;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #10b981;
+    }
+  </style>
+</head>
+<body class="min-h-screen ambient-canvas flex flex-col selection:bg-emerald-400 selection:text-slate-950 overflow-x-hidden">
+
+  <!-- TOP HEADER -->
+  <header class="sticky top-0 z-40 glass-card border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand + Hub Backlink -->
+      <div class="flex items-center gap-3">
+        <a href="../" class="flex items-center gap-2.5 group focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 rounded-xl p-1" title="Back to Daily UI/UX Hub">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400 via-teal-400 to-cyan-500 flex items-center justify-center shadow-lg shadow-emerald-500/20 group-hover:scale-105 transition-transform">
+            <i data-lucide="award" class="w-5 h-5 text-slate-950 stroke-[2.3]"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="font-display font-bold text-base tracking-tight text-white">VERITAS</span>
+              <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-emerald-400/15 text-emerald-300 border border-emerald-400/30">DAY 039</span>
+            </div>
+            <p class="text-[11px] text-slate-400 leading-none">Customer Proof &amp; Wall of Love</p>
+          </div>
+        </a>
+      </div>
+
+      <!-- Search Filter Bar -->
+      <div class="relative flex-1 max-w-sm hidden md:block">
+        <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+        <input
+          id="reviewSearchInput"
+          type="search"
+          placeholder="Search teams, roles, outcomes... ( / )"
+          aria-label="Search customer testimonials"
+          class="w-full bg-obsidian-950/85 border border-white/10 focus:border-emerald-400 rounded-xl pl-9 pr-3 py-1.5 text-xs text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-400/25 transition"
+        >
+      </div>
+
+      <!-- Right Controls: Layout Mode + Submit Story CTA -->
+      <div class="flex items-center gap-2">
+        <div class="inline-flex rounded-xl bg-obsidian-950/85 p-1 border border-white/10 text-xs font-medium" role="tablist" aria-label="Testimonials display layout">
+          <button type="button" role="tab" onclick="setLayoutMode('wall')" id="layoutBtn-wall" class="px-2.5 sm:px-3 py-1 rounded-lg bg-emerald-400 text-slate-950 font-bold shadow transition">Wall</button>
+          <button type="button" role="tab" onclick="setLayoutMode('carousel')" id="layoutBtn-carousel" class="px-2.5 sm:px-3 py-1 rounded-lg text-slate-400 hover:text-white transition">Carousel</button>
+          <button type="button" role="tab" onclick="setLayoutMode('metrics')" id="layoutBtn-metrics" class="px-2.5 sm:px-3 py-1 rounded-lg text-slate-400 hover:text-white transition">ROI Matrix</button>
+        </div>
+
+        <button
+          type="button"
+          id="soundBtn"
+          onclick="toggleSound()"
+          aria-pressed="false"
+          title="Toggle audio feedback"
+          class="hidden sm:flex p-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-400 hover:text-white transition"
+        >
+          <i data-lucide="volume-x" id="soundIcon" class="w-4 h-4"></i>
+        </button>
+
+        <button
+          type="button"
+          onclick="openComposeModal()"
+          class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 hover:from-emerald-300 hover:to-cyan-300 text-slate-950 font-extrabold text-xs shadow-lg shadow-emerald-500/25 flex items-center gap-1.5 transition active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+        >
+          <i data-lucide="message-square-plus" class="w-4 h-4 stroke-[2.3]"></i>
+          <span class="hidden sm:inline">Share Your Story</span>
+          <span class="sm:hidden">Review</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 space-y-10">
+
+    <!-- HERO SECTION: QUANTITATIVE TRUST & RATING BREAKDOWN -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+
+      <!-- Left: Headline & Trust Pillars (7 cols) -->
+      <div class="lg:col-span-7 glass-card rounded-3xl p-6 sm:p-8 flex flex-col justify-between relative overflow-hidden">
+        <div>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-400/10 border border-emerald-400/30 text-emerald-300 text-xs font-mono mb-4">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            VERIFIED OUTCOMES · G2 #1 CATEGORY LEADER 2026
+          </div>
+
+          <h1 class="font-display font-bold text-3xl sm:text-5xl text-white tracking-tight leading-[1.08] mb-4">
+            Trusted by high-velocity <br class="hidden sm:inline"/>
+            <span class="bg-gradient-to-r from-emerald-300 via-teal-300 to-cyan-400 bg-clip-text text-transparent">product &amp; engineering teams.</span>
+          </h1>
+
+          <p class="text-slate-300 text-sm sm:text-base leading-relaxed max-w-2xl mb-6">
+            Explore real deployment metrics, unedited developer threads, and executive outcomes from over <strong class="text-white">2,480 product organizations</strong> running Vanguard Cloud &amp; DesignOps Studio in production.
+          </p>
+        </div>
+
+        <!-- Logo Trust Strip -->
+        <div class="pt-5 border-t border-white/10">
+          <p class="text-[10px] font-mono uppercase tracking-widest text-slate-400 mb-3">Powering Infrastructure &amp; Design Systems At</p>
+          <div class="grid grid-cols-3 sm:grid-cols-6 gap-3 items-center text-slate-400">
+            <div class="flex items-center gap-1.5 text-xs font-display font-bold hover:text-white transition"><i data-lucide="hexagon" class="w-4 h-4 text-emerald-400"></i> AetherLabs</div>
+            <div class="flex items-center gap-1.5 text-xs font-display font-bold hover:text-white transition"><i data-lucide="cpu" class="w-4 h-4 text-cyan-400"></i> Kinetix</div>
+            <div class="flex items-center gap-1.5 text-xs font-display font-bold hover:text-white transition"><i data-lucide="compass" class="w-4 h-4 text-amber-400"></i> Northstar</div>
+            <div class="flex items-center gap-1.5 text-xs font-display font-bold hover:text-white transition"><i data-lucide="sun" class="w-4 h-4 text-rose-400"></i> Solstice</div>
+            <div class="flex items-center gap-1.5 text-xs font-display font-bold hover:text-white transition"><i data-lucide="layers" class="w-4 h-4 text-indigo-400"></i> Quantum</div>
+            <div class="flex items-center gap-1.5 text-xs font-display font-bold hover:text-white transition"><i data-lucide="zap" class="w-4 h-4 text-sky-400"></i> VertexAI</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Composite CSAT & Interactive Star Distribution Card (5 cols) -->
+      <div class="lg:col-span-5 glass-card rounded-3xl p-6 sm:p-7 flex flex-col justify-between">
+        <div class="flex items-start justify-between gap-4 mb-4">
+          <div>
+            <span class="text-[11px] font-mono uppercase tracking-wider text-slate-400 block mb-1">Composite Trust Score</span>
+            <div class="flex items-baseline gap-2.5">
+              <span id="avgRatingDisplay" class="font-display font-bold text-5xl text-white tabular-nums">4.9</span>
+              <div>
+                <div class="flex items-center gap-0.5 text-amber-400" aria-label="4.9 out of 5 stars">
+                  <i data-lucide="star" class="w-4 h-4 fill-amber-400"></i>
+                  <i data-lucide="star" class="w-4 h-4 fill-amber-400"></i>
+                  <i data-lucide="star" class="w-4 h-4 fill-amber-400"></i>
+                  <i data-lucide="star" class="w-4 h-4 fill-amber-400"></i>
+                  <i data-lucide="star" class="w-4 h-4 fill-amber-400"></i>
+                </div>
+                <span id="totalReviewsCount" class="text-xs font-mono text-slate-400 block mt-0.5 tabular-nums">2,480+ verified reviews</span>
+              </div>
+            </div>
+          </div>
+
+          <span class="px-2.5 py-1 rounded-xl bg-amber-400/15 border border-amber-400/30 text-amber-300 text-[11px] font-mono font-bold text-center">
+            98% Would<br/>Recommend
+          </span>
+        </div>
+
+        <!-- Clickable Star Rating Filter Histogram -->
+        <div id="starHistogram" class="space-y-2 my-2"></div>
+
+        <div class="pt-3 border-t border-white/10 flex items-center justify-between text-[11px] font-mono text-slate-400">
+          <span>Click any star bar to filter</span>
+          <button type="button" onclick="setStarFilter(null)" class="text-emerald-300 hover:underline">Show All Stars</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- FEATURED CASE STUDY & INTERACTIVE CUSTOMER AUDIO STORY SPOTLIGHT -->
+    <section aria-label="Featured customer spotlight" class="glass-card rounded-3xl p-6 sm:p-8 border border-emerald-400/20 relative overflow-hidden">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+
+        <!-- Left: Story Switcher + Customer Quote + Timeline Player -->
+        <div class="flex-1 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <span class="text-xs font-mono uppercase tracking-wider text-emerald-300 font-bold flex items-center gap-1.5">
+              <i data-lucide="sparkles" class="w-4 h-4"></i> Spotlight Customer Story
+            </span>
+            <div class="flex items-center gap-1.5" id="spotlightSwitcher"></div>
+          </div>
+
+          <blockquote id="spotlightQuote" class="font-display text-lg sm:text-2xl font-semibold text-white leading-snug">
+            “Cutting our preview pipeline from 14 minutes down to 38 seconds completely changed how our 90 engineers ship UI features every morning.”
+          </blockquote>
+
+          <!-- Customer Attribution -->
+          <div class="flex flex-wrap items-center justify-between gap-4 pt-1">
+            <div class="flex items-center gap-3">
+              <div id="spotlightAvatar" class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-400 to-cyan-500 flex items-center justify-center font-display font-bold text-slate-950 text-sm shadow-md">MC</div>
+              <div>
+                <div class="flex items-center gap-1.5">
+                  <span id="spotlightName" class="text-sm font-bold text-white">Maya Chen</span>
+                  <i data-lucide="badge-check" class="w-4 h-4 text-sky-400"></i>
+                </div>
+                <span id="spotlightRole" class="text-xs text-slate-400">VP of Infrastructure · AetherLabs</span>
+              </div>
+            </div>
+
+            <!-- Interactive Story Playback Bar -->
+            <div class="flex items-center gap-3 bg-obsidian-950/80 border border-white/10 rounded-2xl px-3.5 py-2 w-full sm:w-auto min-w-[260px]">
+              <button
+                type="button"
+                id="storyPlayBtn"
+                onclick="toggleStoryPlayback()"
+                aria-label="Play customer audio story snippet"
+                class="w-8 h-8 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 flex items-center justify-center shrink-0 transition"
+              >
+                <i data-lucide="play" id="storyPlayIcon" class="w-4 h-4 fill-slate-950"></i>
+              </button>
+
+              <div class="flex-1 space-y-1">
+                <div class="flex items-center justify-between text-[10px] font-mono text-slate-400">
+                  <span>Audio Case Highlight</span>
+                  <span id="storyTimeText" class="tabular-nums text-emerald-300">0:00 / 0:15</span>
+                </div>
+                <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden cursor-pointer" onclick="scrubStory(event)" id="storyProgressTrack">
+                  <div id="storyProgressFill" class="h-full bg-gradient-to-r from-emerald-400 to-cyan-400 transition-all duration-150" style="width: 0%;"></div>
+                </div>
+              </div>
+
+              <!-- Animated Equalizer Bars -->
+              <div class="flex items-end gap-0.5 h-5 px-1" aria-hidden="true" id="storyEqualizer">
+                <span class="w-1 h-full rounded-full bg-emerald-400/70 transition-transform" style="transform: scaleY(0.35);"></span>
+                <span class="w-1 h-full rounded-full bg-emerald-400/70 transition-transform" style="transform: scaleY(0.65); animation-delay: 0.15s;"></span>
+                <span class="w-1 h-full rounded-full bg-cyan-400/70 transition-transform" style="transform: scaleY(0.45); animation-delay: 0.3s;"></span>
+                <span class="w-1 h-full rounded-full bg-emerald-400/70 transition-transform" style="transform: scaleY(0.8); animation-delay: 0.1s;"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Quantitative Before/After ROI Panel -->
+        <div class="lg:w-80 bg-obsidian-950/80 border border-white/10 rounded-2xl p-5 grid grid-cols-2 lg:grid-cols-1 gap-4 shrink-0">
+          <div>
+            <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400 block">Measured Impact</span>
+            <span id="spotlightMetricBig" class="font-display font-bold text-3xl text-emerald-400 tabular-nums">-95%</span>
+            <span id="spotlightMetricLabel" class="text-xs text-slate-200 block mt-0.5">CI/CD Preview Wait Time</span>
+          </div>
+          <div class="lg:pt-3 lg:border-t border-white/10">
+            <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400 block">Before vs. After</span>
+            <div class="flex items-center gap-2 font-mono text-xs mt-1">
+              <span id="spotlightBefore" class="line-through text-rose-400/80">14m 10s</span>
+              <i data-lucide="arrow-right" class="w-3.5 h-3.5 text-slate-500"></i>
+              <span id="spotlightAfter" class="text-emerald-300 font-bold">38s</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- FILTER TOOLBAR: PERSONAS, SOURCE PLATFORMS & MOBILE SEARCH -->
+    <section aria-label="Filter testimonials" class="space-y-4">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <!-- Persona Role Tabs -->
+        <div id="roleFilterTabs" class="flex items-center gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Filter by customer role"></div>
+
+        <!-- Source Platform Filter -->
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="text-[11px] font-mono text-slate-400 hidden sm:inline">Source:</span>
+          <select
+            id="platformFilterSelect"
+            onchange="setPlatformFilter(this.value)"
+            aria-label="Filter by review platform"
+            class="bg-obsidian-950/90 border border-white/10 focus:border-emerald-400 rounded-xl px-3 py-1.5 text-xs font-mono text-slate-200 focus:outline-none"
+          >
+            <option value="all">All Platforms</option>
+            <option value="direct">Verified Direct</option>
+            <option value="twitter">X / Twitter</option>
+            <option value="g2">G2 Crowd</option>
+            <option value="linkedin">LinkedIn</option>
+          </select>
+
+          <span id="matchCounterBadge" class="text-[11px] font-mono px-2.5 py-1 rounded-xl bg-white/5 text-slate-300 border border-white/10 tabular-nums">12 stories</span>
+        </div>
+      </div>
+
+      <!-- Mobile Search Fallback -->
+      <div class="relative md:hidden">
+        <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+        <input
+          id="mobileReviewSearchInput"
+          type="search"
+          placeholder="Search teams, roles, outcomes..."
+          aria-label="Search testimonials mobile"
+          class="w-full bg-obsidian-950/85 border border-white/10 focus:border-emerald-400 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-slate-400 focus:outline-none"
+        >
+      </div>
+    </section>
+
+    <!-- DYNAMIC TESTIMONIALS STAGE (MASONRY WALL / CAROUSEL / ROI MATRIX) -->
+    <section id="testimonialsStage" aria-live="polite" class="min-h-[360px]"></section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="border-t border-white/10 bg-obsidian-950/80 backdrop-blur-md py-8 px-4 sm:px-6 lg:px-8 mt-8">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+      <div class="flex items-center gap-2">
+        <i data-lucide="award" class="w-4 h-4 text-emerald-400"></i>
+        <span class="font-display font-bold text-slate-200">VERITAS CUSTOMER PROOF STUDIO</span>
+        <span>· Day 039 Daily UI/UX</span>
+      </div>
+      <div class="flex items-center gap-3">
+        <button type="button" onclick="resetWallData()" class="text-slate-400 hover:text-emerald-300 transition font-mono">Reset Sample Wall</button>
+        <span class="text-slate-600">·</span>
+        <a href="../day-038-calendar/" class="hover:text-emerald-300 transition">&larr; Day 038</a>
+        <a href="../" class="hover:text-emerald-300 transition">Master Hub</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- SUBMIT TESTIMONIAL COMPOSER MODAL (WITH LIVE PREVIEW) -->
+  <dialog
+    id="composeModal"
+    aria-labelledby="composeModalTitle"
+    class="bg-transparent backdrop:bg-black/80 backdrop:backdrop-blur-sm p-3 sm:p-4 max-w-3xl w-full m-auto rounded-3xl border-0"
+  >
+    <div class="glass-card border border-white/15 rounded-3xl p-5 sm:p-7 text-slate-100 shadow-2xl">
+      <div class="flex items-center justify-between pb-4 border-b border-white/10 mb-5">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-emerald-400/20 text-emerald-300 flex items-center justify-center">
+            <i data-lucide="pen-line" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h2 id="composeModalTitle" class="font-display font-bold text-lg text-white">Share Your Experience</h2>
+            <p class="text-[11px] text-slate-400">Publish directly to the live Veritas Wall of Love</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeComposeModal()" class="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white transition" aria-label="Close composer modal">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+        <!-- Left Form (7 cols) -->
+        <form id="composeForm" onsubmit="submitTestimonial(event)" class="md:col-span-7 space-y-3.5">
+          <!-- Interactive Star Picker -->
+          <div>
+            <span class="block text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1.5">Your Rating</span>
+            <div class="flex items-center gap-1.5" id="modalStarPicker" role="radiogroup" aria-label="Star rating"></div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="revAuthor" class="block text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1">Full Name *</label>
+              <input id="revAuthor" type="text" required maxlength="45" placeholder="e.g. Jordan Taylor" oninput="updateLivePreview()" class="w-full bg-obsidian-950/90 border border-white/10 focus:border-emerald-400 rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
+            </div>
+            <div>
+              <label for="revRole" class="block text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1">Title &amp; Company *</label>
+              <input id="revRole" type="text" required maxlength="60" placeholder="Staff Eng @ LinearFlow" oninput="updateLivePreview()" class="w-full bg-obsidian-950/90 border border-white/10 focus:border-emerald-400 rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="revPersona" class="block text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1">Department</label>
+              <select id="revPersona" onchange="updateLivePreview()" class="w-full bg-obsidian-950/90 border border-white/10 focus:border-emerald-400 rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
+                <option value="engineering">Engineering</option>
+                <option value="design">Product &amp; Design</option>
+                <option value="founder">Founders &amp; Execs</option>
+                <option value="enterprise">Enterprise Ops</option>
+              </select>
+            </div>
+            <div>
+              <label for="revMetric" class="block text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1">Impact Highlight (Optional)</label>
+              <input id="revMetric" type="text" maxlength="32" placeholder="e.g. +48% Release Speed" oninput="updateLivePreview()" class="w-full bg-obsidian-950/90 border border-white/10 focus:border-emerald-400 rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
+            </div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label for="revQuote" class="block text-[11px] font-mono uppercase tracking-wider text-slate-400">Your Story *</label>
+              <span id="charCountLabel" class="text-[10px] font-mono text-slate-400 tabular-nums">0 / 280</span>
+            </div>
+            <textarea id="revQuote" rows="4" required maxlength="280" placeholder="How has our platform improved your team's velocity, reliability, or craft?" oninput="updateLivePreview()" class="w-full bg-obsidian-950/90 border border-white/10 focus:border-emerald-400 rounded-xl px-3 py-2 text-xs text-white focus:outline-none resize-none"></textarea>
+          </div>
+
+          <div class="flex items-center justify-end gap-2 pt-2">
+            <button type="button" onclick="closeComposeModal()" class="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 text-xs font-semibold transition">Cancel</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 text-slate-950 text-xs font-extrabold shadow-lg shadow-emerald-500/25 transition">Publish Review</button>
+          </div>
+        </form>
+
+        <!-- Right Live Card Preview (5 cols) -->
+        <div class="md:col-span-5 bg-obsidian-950/60 border border-white/10 rounded-2xl p-4 space-y-3">
+          <span class="text-[10px] font-mono uppercase tracking-wider text-emerald-300 block">Live Wall Card Preview</span>
+          <div id="liveCardPreview"></div>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- TOAST FEEDBACK -->
+  <div id="toastBar" role="status" aria-live="polite" class="hidden fixed bottom-5 right-5 z-50 glass-card border border-emerald-400/40 rounded-2xl px-4 py-3 shadow-2xl flex items-center gap-3 max-w-sm">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+    <span id="toastText" class="text-xs font-medium text-white flex-1"></span>
+    <button type="button" onclick="hideToast()" class="text-slate-400 hover:text-white p-1" aria-label="Close notification">
+      <i data-lucide="x" class="w-3.5 h-3.5"></i>
+    </button>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. SPOTLIGHT STORIES & CURATED SOCIAL PROOF DATASET
+    // =========================================================================
+    const SPOTLIGHTS = [
+      {
+        id: 'sp-1',
+        name: 'Maya Chen',
+        initials: 'MC',
+        role: 'VP of Infrastructure · AetherLabs',
+        avatarGrad: 'from-emerald-400 to-cyan-500',
+        quote: '“Cutting our preview pipeline from 14 minutes down to 38 seconds completely changed how our 90 engineers ship UI features every morning.”',
+        metricBig: '-95%',
+        metricLabel: 'CI/CD Preview Wait Time',
+        before: '14m 10s',
+        after: '38s'
+      },
+      {
+        id: 'sp-2',
+        name: 'Lucas Lindqvist',
+        initials: 'LL',
+        role: 'Head of Design Systems · Kinetix',
+        avatarGrad: 'from-indigo-400 to-cyan-400',
+        quote: '“Every accessibility contrast token and responsive grid spec stays synced between Figma and production. Zero handoff regressions across 6 quarters.”',
+        metricBig: '+3.4x',
+        metricLabel: 'Design-to-Prod Velocity',
+        before: '2.5 wks/feat',
+        after: '4 days'
+      },
+      {
+        id: 'sp-3',
+        name: 'Priya Nair',
+        initials: 'PN',
+        role: 'CTO & Co-Founder · QuantumPay',
+        avatarGrad: 'from-amber-400 to-rose-400',
+        quote: '“Consolidating three separate telemetry dashboards saved $420k annually in cloud egress while cutting P99 API response latency in half.”',
+        metricBig: '$420k',
+        metricLabel: 'Annual Infra Savings',
+        before: '188ms P99',
+        after: '74ms P99'
+      }
+    ];
+
+    const SAMPLE_TESTIMONIALS = [
+      {
+        id: 't-1',
+        author: 'Marcus Vance',
+        handle: '@mvance_dev',
+        role: 'Principal Frontend Architect · Northstar AI',
+        persona: 'engineering',
+        platform: 'twitter',
+        rating: 5,
+        metric: '-62% Bundle Size',
+        helpful: 48,
+        date: '2 days ago',
+        quote: 'Switched our customer workspace over on Friday night and watched cold-boot LCP drop below 0.7s without touching a single webpack config. Pure engineering joy.'
+      },
+      {
+        id: 't-2',
+        author: 'Elena Park',
+        handle: 'Verified G2 Reviewer',
+        role: 'Staff Product Designer · Solstice',
+        persona: 'design',
+        platform: 'g2',
+        rating: 5,
+        metric: '100% WCAG AA',
+        helpful: 36,
+        date: '4 days ago',
+        quote: 'Rare to find developer tooling that actually cares about optical rhythm, keyboard focus rings, and tabular numerals out of the box. Our design critiques take half the time now.'
+      },
+      {
+        id: 't-3',
+        author: 'Kenji Takahashi',
+        handle: 'in/kenjitakahashi',
+        role: 'Founder & CEO · TokyoGrid',
+        persona: 'founder',
+        platform: 'linkedin',
+        rating: 5,
+        metric: '+41% Trial Conversion',
+        helpful: 62,
+        date: '1 week ago',
+        quote: 'Rebuilding our onboarding and interactive demo walls lifted self-serve paid upgrades by 41% in a single billing cycle. Best ROI investment of 2026.'
+      },
+      {
+        id: 't-4',
+        author: 'Sarah Jenkins',
+        handle: 'Enterprise Cloud Ops',
+        role: 'Director of Platform · Nexus Cloud',
+        persona: 'enterprise',
+        platform: 'direct',
+        rating: 5,
+        metric: '99.99% Uptime',
+        helpful: 29,
+        date: '1 week ago',
+        quote: 'Migrated 140 regional micro-frontends onto Vanguard edge nodes. Zero downtime during Black Friday peak traffic of 1.2M concurrent sessions.'
+      },
+      {
+        id: 't-5',
+        author: 'Noah Kim',
+        handle: '@noahbuilds',
+        role: 'Design Engineer · PixelForge',
+        persona: 'design',
+        platform: 'twitter',
+        rating: 5,
+        metric: '12m Onboarding',
+        helpful: 44,
+        date: '2 weeks ago',
+        quote: 'I showed our new hire the live token configurator and she shipped a dark-mode accessible drawer before lunch on Day 1.'
+      },
+      {
+        id: 't-6',
+        author: 'Dr. Amara Okafor',
+        handle: 'Verified G2 Reviewer',
+        role: 'VP Engineering · BioPulse Health',
+        persona: 'enterprise',
+        platform: 'g2',
+        rating: 5,
+        metric: 'SOC2 Ready',
+        helpful: 31,
+        date: '2 weeks ago',
+        quote: 'Security compliance usually slows UX teams to a crawl. Having built-in audit logs alongside zero-dependency edge templates made InfoSec sign off in 48 hours.'
+      },
+      {
+        id: 't-7',
+        author: 'Liam O\'Connor',
+        handle: '@liam_cloud',
+        role: 'Staff SRE · VertexAI',
+        persona: 'engineering',
+        platform: 'twitter',
+        rating: 4,
+        metric: '3.2x Faster Deploys',
+        helpful: 19,
+        date: '3 weeks ago',
+        quote: 'Rollbacks are genuinely instant across all edge PoPs. Only wish the CLI exported Terraform HCL directly — once that lands it’s an effortless 5/5.'
+      },
+      {
+        id: 't-8',
+        author: 'Sofia Morales',
+        handle: 'in/sofiamorales',
+        role: 'Co-Founder · Aura Commerce',
+        persona: 'founder',
+        platform: 'linkedin',
+        rating: 5,
+        metric: '+$1.4M ARR Lift',
+        helpful: 53,
+        date: '1 month ago',
+        quote: 'Our checkout conversion climbed from 2.8% to 4.1% after adopting the tactile error recovery patterns and sub-second mobile drawers.'
+      },
+      {
+        id: 't-9',
+        author: 'Devon Brooks',
+        handle: 'Verified Direct Customer',
+        role: 'Lead Accessibility Specialist · CivicTech',
+        persona: 'design',
+        platform: 'direct',
+        rating: 5,
+        metric: 'Zero Screenreader Bugs',
+        helpful: 41,
+        date: '1 month ago',
+        quote: 'Passed federal Section 508 and WCAG 2.1 AA testing on the very first pass. Every dialog traps focus cleanly and respects reduced motion.'
+      },
+      {
+        id: 't-10',
+        author: 'Hana Watanabe',
+        handle: '@hana_systems',
+        role: 'Distributed Systems Lead · Rakuten Edge',
+        persona: 'engineering',
+        platform: 'twitter',
+        rating: 5,
+        metric: '-78% Incident MTTR',
+        helpful: 27,
+        date: '1 month ago',
+        quote: 'Observability traces correlate straight to commit hashes. Debugging production regressions went from multi-hour Slack wars to a 4-minute fix.'
+      },
+      {
+        id: 't-11',
+        author: 'Clara Dubois',
+        handle: 'Verified G2 Reviewer',
+        role: 'Head of Growth · Lumiere SaaS',
+        persona: 'founder',
+        platform: 'g2',
+        rating: 4,
+        metric: '+28% Retention',
+        helpful: 15,
+        date: '1 month ago',
+        quote: 'Super intuitive workflow analytics out of the box. Our growth squad stopped waiting on BI SQL tickets for funnel experiments.'
+      },
+      {
+        id: 't-12',
+        author: 'Rajesh Sharma',
+        handle: 'Enterprise Direct',
+        role: 'Chief Architect · FinBridge India',
+        persona: 'enterprise',
+        platform: 'direct',
+        rating: 5,
+        metric: '18ms Global Edge',
+        helpful: 39,
+        date: '2 months ago',
+        quote: 'Sub-20ms edge caching across Mumbai, Singapore, and Frankfurt kept our festive flash-sale checkout responsive under 8x normal load.'
+      }
+    ];
+
+    const STORAGE_KEY = 'veritas_day039_reviews_v1';
+    const UPVOTE_STORAGE_KEY = 'veritas_day039_upvotes_v1';
+
+    // =========================================================================
+    // 2. APPLICATION STATE
+    // =========================================================================
+    const STATE = {
+      layout: 'wall', // 'wall', 'carousel', 'metrics'
+      roleFilter: 'all',
+      platformFilter: 'all',
+      starFilter: null,
+      searchQuery: '',
+      reviews: [],
+      upvotedIds: new Set(),
+      spotlightIdx: 0,
+      storyPlaying: false,
+      storySeconds: 0,
+      storyTimer: null,
+      carouselIdx: 0,
+      modalRating: 5,
+      soundEnabled: false
+    };
+
+    function loadReviews() {
+      try {
+        const upRaw = localStorage.getItem(UPVOTE_STORAGE_KEY);
+        if (upRaw) {
+          const upArr = JSON.parse(upRaw);
+          if (Array.isArray(upArr)) STATE.upvotedIds = new Set(upArr);
+        }
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            STATE.reviews = parsed;
+            return;
+          }
+        }
+      } catch {}
+      STATE.reviews = JSON.parse(JSON.stringify(SAMPLE_TESTIMONIALS));
+    }
+
+    function saveReviews() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(STATE.reviews));
+        localStorage.setItem(UPVOTE_STORAGE_KEY, JSON.stringify([...STATE.upvotedIds]));
+      } catch {}
+    }
+
+    function resetWallData() {
+      playSfx('chime');
+      STATE.reviews = JSON.parse(JSON.stringify(SAMPLE_TESTIMONIALS));
+      STATE.upvotedIds.clear();
+      saveReviews();
+      clearAllFilters();
+      showToast('Restored curated customer proof wall.');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getInitials(name) {
+      const parts = String(name || 'CU').trim().split(/\s+/);
+      return ((parts[0]?.[0] || '') + (parts[1]?.[0] || '')).toUpperCase() || 'CU';
+    }
+
+    // =========================================================================
+    // 3. WEB AUDIO SYNTHESIS
+    // =========================================================================
+    let audioCtx = null;
+    function playSfx(type = 'tick') {
+      if (!STATE.soundEnabled) return;
+      try {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (!audioCtx) return;
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+
+        if (type === 'tick') {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(680, now);
+          osc.frequency.exponentialRampToValueAtTime(340, now + 0.04);
+          gain.gain.setValueAtTime(0.05, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.04);
+        } else if (type === 'chime') {
+          [523.25, 659.25, 783.99].forEach((freq, idx) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.065);
+            gain.gain.setValueAtTime(0.06, now + idx * 0.065);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.065 + 0.16);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + idx * 0.065);
+            osc.stop(now + idx * 0.065 + 0.16);
+          });
+        }
+      } catch {}
+    }
+
+    function toggleSound() {
+      STATE.soundEnabled = !STATE.soundEnabled;
+      const btn = document.getElementById('soundBtn');
+      const icon = document.getElementById('soundIcon');
+      btn.setAttribute('aria-pressed', String(STATE.soundEnabled));
+      if (STATE.soundEnabled) {
+        icon.setAttribute('data-lucide', 'volume-2');
+        btn.classList.add('text-emerald-300', 'border-emerald-400/40');
+        playSfx('chime');
+      } else {
+        icon.setAttribute('data-lucide', 'volume-x');
+        btn.classList.remove('text-emerald-300', 'border-emerald-400/40');
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 4. RATING HISTOGRAM & SPOTLIGHT STORY PLAYER
+    // =========================================================================
+    function renderRatingHistogram() {
+      const container = document.getElementById('starHistogram');
+      const total = STATE.reviews.length;
+      const sum = STATE.reviews.reduce((acc, r) => acc + r.rating, 0);
+      const avg = total > 0 ? (sum / total).toFixed(1) : '5.0';
+
+      document.getElementById('avgRatingDisplay').textContent = avg;
+      const userAddedCount = Math.max(0, total - SAMPLE_TESTIMONIALS.length);
+      document.getElementById('totalReviewsCount').textContent = `${(2480 + userAddedCount).toLocaleString()} verified reviews`;
+
+      const counts = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
+      STATE.reviews.forEach(r => { counts[r.rating] = (counts[r.rating] || 0) + 1; });
+
+      container.innerHTML = [5, 4, 3, 2, 1].map(star => {
+        const c = counts[star] || 0;
+        const pct = total > 0 ? Math.round((c / total) * 100) : 0;
+        const isActive = STATE.starFilter === star;
+
+        return `
+          <button
+            type="button"
+            onclick="setStarFilter(${isActive ? 'null' : star})"
+            class="w-full flex items-center gap-2.5 text-xs group rounded-lg px-1.5 py-0.5 transition ${isActive ? 'bg-emerald-400/15 ring-1 ring-emerald-400/40' : 'hover:bg-white/5'}"
+          >
+            <span class="w-8 text-left font-mono font-semibold text-slate-300 group-hover:text-white flex items-center gap-0.5 tabular-nums">${star}★</span>
+            <div class="flex-1 h-2 rounded-full bg-slate-900 border border-white/5 overflow-hidden">
+              <div class="h-full rounded-full ${star >= 4 ? 'bg-gradient-to-r from-amber-400 to-emerald-400' : 'bg-slate-600'} transition-all duration-500" style="width: ${pct}%;"></div>
+            </div>
+            <span class="w-9 text-right font-mono text-[11px] text-slate-400 tabular-nums">${pct}%</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderSpotlight() {
+      const sp = SPOTLIGHTS[STATE.spotlightIdx];
+      document.getElementById('spotlightQuote').textContent = sp.quote;
+      const av = document.getElementById('spotlightAvatar');
+      av.textContent = sp.initials;
+      av.className = `w-11 h-11 rounded-2xl bg-gradient-to-br ${sp.avatarGrad} flex items-center justify-center font-display font-bold text-slate-950 text-sm shadow-md`;
+      document.getElementById('spotlightName').textContent = sp.name;
+      document.getElementById('spotlightRole').textContent = sp.role;
+      document.getElementById('spotlightMetricBig').textContent = sp.metricBig;
+      document.getElementById('spotlightMetricLabel').textContent = sp.metricLabel;
+      document.getElementById('spotlightBefore').textContent = sp.before;
+      document.getElementById('spotlightAfter').textContent = sp.after;
+
+      document.getElementById('spotlightSwitcher').innerHTML = SPOTLIGHTS.map((item, idx) => `
+        <button
+          type="button"
+          onclick="selectSpotlight(${idx})"
+          class="px-2.5 py-1 rounded-xl text-[11px] font-mono transition border ${
+            idx === STATE.spotlightIdx
+              ? 'bg-emerald-400/20 text-emerald-200 border-emerald-400/40 font-bold'
+              : 'bg-white/5 hover:bg-white/10 text-slate-400 border-white/5'
+          }"
+        >
+          ${item.name.split(' ')[0]}
+        </button>
+      `).join('');
+    }
+
+    function selectSpotlight(idx) {
+      playSfx('tick');
+      stopStoryPlayback();
+      STATE.spotlightIdx = idx;
+      STATE.storySeconds = 0;
+      updateStoryPlayerUi();
+      renderSpotlight();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function toggleStoryPlayback() {
+      if (STATE.storyPlaying) {
+        stopStoryPlayback();
+      } else {
+        playSfx('chime');
+        STATE.storyPlaying = true;
+        if (STATE.storySeconds >= 15) STATE.storySeconds = 0;
+        STATE.storyTimer = setInterval(() => {
+          STATE.storySeconds += 0.25;
+          if (STATE.storySeconds >= 15) {
+            stopStoryPlayback();
+            STATE.storySeconds = 0;
+          }
+          updateStoryPlayerUi();
+        }, 250);
+        updateStoryPlayerUi();
+      }
+    }
+
+    function stopStoryPlayback() {
+      STATE.storyPlaying = false;
+      clearInterval(STATE.storyTimer);
+      updateStoryPlayerUi();
+    }
+
+    function scrubStory(e) {
+      const track = document.getElementById('storyProgressTrack');
+      const rect = track.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      STATE.storySeconds = ratio * 15;
+      updateStoryPlayerUi();
+    }
+
+    function updateStoryPlayerUi() {
+      const icon = document.getElementById('storyPlayIcon');
+      const bars = document.querySelectorAll('#storyEqualizer span');
+      const pct = Math.min(100, (STATE.storySeconds / 15) * 100);
+      document.getElementById('storyProgressFill').style.width = `${pct}%`;
+      document.getElementById('storyTimeText').textContent = `0:${String(Math.floor(STATE.storySeconds)).padStart(2, '0')} / 0:15`;
+
+      if (STATE.storyPlaying) {
+        icon.setAttribute('data-lucide', 'pause');
+        bars.forEach(b => b.classList.add('eq-bar-active'));
+      } else {
+        icon.setAttribute('data-lucide', 'play');
+        bars.forEach(b => b.classList.remove('eq-bar-active'));
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 5. FILTERING & CARD RENDERERS
+    // =========================================================================
+    const PERSONA_LABELS = {
+      all: 'All Stories',
+      engineering: 'Engineering',
+      design: 'Product & Design',
+      founder: 'Founders & Execs',
+      enterprise: 'Enterprise Ops'
+    };
+
+    const PLATFORM_BADGES = {
+      twitter: { label: 'X / Twitter', icon: 'twitter', color: 'text-sky-400' },
+      g2: { label: 'G2 Verified', icon: 'shield-check', color: 'text-amber-400' },
+      linkedin: { label: 'LinkedIn', icon: 'briefcase', color: 'text-cyan-400' },
+      direct: { label: 'Verified Direct', icon: 'badge-check', color: 'text-emerald-400' }
+    };
+
+    function getFilteredReviews() {
+      const q = STATE.searchQuery.trim().toLowerCase();
+      return STATE.reviews.filter(r => {
+        if (STATE.roleFilter !== 'all' && r.persona !== STATE.roleFilter) return false;
+        if (STATE.platformFilter !== 'all' && r.platform !== STATE.platformFilter) return false;
+        if (STATE.starFilter !== null && r.rating !== STATE.starFilter) return false;
+        if (!q) return true;
+        const hay = `${r.author} ${r.role} ${r.metric || ''} ${r.quote} ${r.handle}`.toLowerCase();
+        return hay.includes(q);
+      });
+    }
+
+    function renderRoleTabs() {
+      const container = document.getElementById('roleFilterTabs');
+      container.innerHTML = Object.entries(PERSONA_LABELS).map(([key, label]) => {
+        const active = STATE.roleFilter === key;
+        return `
+          <button
+            type="button"
+            role="tab"
+            aria-selected="${active}"
+            onclick="setRoleFilter('${key}')"
+            class="px-3.5 py-1.5 rounded-xl text-xs font-semibold shrink-0 transition border focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${
+              active
+                ? 'bg-emerald-400 text-slate-950 border-emerald-400 shadow'
+                : 'bg-white/5 hover:bg-white/10 text-slate-300 border-white/10'
+            }"
+          >
+            ${label}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function buildTestimonialCardHtml(r, isPreview = false) {
+      const plat = PLATFORM_BADGES[r.platform] || PLATFORM_BADGES.direct;
+      const isUpvoted = STATE.upvotedIds.has(r.id);
+      const starsHtml = Array.from({ length: 5 }, (_, i) =>
+        `<i data-lucide="star" class="w-3.5 h-3.5 ${i < r.rating ? 'text-amber-400 fill-amber-400' : 'text-slate-600'}"></i>`
+      ).join('');
+
+      return `
+        <article class="glass-card rounded-3xl p-5 sm:p-6 break-inside-avoid mb-5 hover:border-emerald-400/35 transition flex flex-col justify-between gap-4">
+          <!-- Card Header: Author & Source -->
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-slate-700 to-slate-800 border border-white/10 flex items-center justify-center font-display font-bold text-xs text-emerald-300 shrink-0">
+                ${escapeHtml(getInitials(r.author))}
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <h3 class="font-display font-bold text-sm text-white truncate">${escapeHtml(r.author)}</h3>
+                  ${r.isNew ? '<span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-emerald-400 text-slate-950 font-bold">NEW</span>' : ''}
+                </div>
+                <p class="text-[11px] text-slate-400 truncate">${escapeHtml(r.role)}</p>
+              </div>
+            </div>
+
+            <span class="p-1.5 rounded-lg bg-white/5 border border-white/5 ${plat.color} shrink-0" title="${plat.label}">
+              <i data-lucide="${plat.icon}" class="w-3.5 h-3.5"></i>
+            </span>
+          </div>
+
+          <!-- Star Rating + Impact Badge -->
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-0.5" aria-label="${r.rating} out of 5 stars">${starsHtml}</div>
+            ${r.metric ? `<span class="text-[11px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-emerald-400/15 text-emerald-300 border border-emerald-400/25">${escapeHtml(r.metric)}</span>` : ''}
+          </div>
+
+          <!-- Quote Text -->
+          <p class="text-xs sm:text-sm text-slate-200 leading-relaxed">“${escapeHtml(r.quote)}”</p>
+
+          <!-- Footer: Meta & Helpful Upvote -->
+          <div class="pt-3 border-t border-white/10 flex items-center justify-between text-[11px] font-mono text-slate-400">
+            <span>${escapeHtml(r.handle)} · ${escapeHtml(r.date)}</span>
+            ${isPreview ? '<span class="text-emerald-300">Preview</span>' : `
+              <button
+                type="button"
+                onclick="toggleHelpful('${r.id}')"
+                aria-pressed="${isUpvoted}"
+                class="px-2.5 py-1 rounded-lg border transition flex items-center gap-1.5 ${
+                  isUpvoted
+                    ? 'bg-emerald-400/20 text-emerald-300 border-emerald-400/40 font-bold'
+                    : 'bg-white/5 hover:bg-white/10 text-slate-300 border-white/10'
+                }"
+              >
+                <i data-lucide="thumbs-up" class="w-3 h-3"></i>
+                <span class="tabular-nums">${r.helpful}</span>
+              </button>
+            `}
+          </div>
+        </article>
+      `;
+    }
+
+    function renderStage() {
+      const stage = document.getElementById('testimonialsStage');
+      const items = getFilteredReviews();
+      document.getElementById('matchCounterBadge').textContent = `${items.length} stor${items.length === 1 ? 'y' : 'ies'}`;
+
+      if (items.length === 0) {
+        stage.innerHTML = `
+          <div class="glass-card rounded-3xl p-12 text-center">
+            <div class="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-slate-400 mx-auto mb-3">
+              <i data-lucide="search-x" class="w-6 h-6"></i>
+            </div>
+            <h3 class="font-display font-bold text-white text-base">No matching customer stories</h3>
+            <p class="text-xs text-slate-400 mt-1 mb-4">Adjust your search keywords or reset star and role filters.</p>
+            <button type="button" onclick="clearAllFilters()" class="px-4 py-2 rounded-xl bg-emerald-400 text-slate-950 font-bold text-xs">Clear All Filters</button>
+          </div>
+        `;
+        if (window.lucide) lucide.createIcons();
+        return;
+      }
+
+      if (STATE.layout === 'wall') {
+        stage.innerHTML = `<div class="columns-1 md:columns-2 lg:columns-3 gap-5">${items.map(r => buildTestimonialCardHtml(r)).join('')}</div>`;
+      } else if (STATE.layout === 'carousel') {
+        if (STATE.carouselIdx >= items.length) STATE.carouselIdx = 0;
+        const active = items[STATE.carouselIdx];
+        const plat = PLATFORM_BADGES[active.platform] || PLATFORM_BADGES.direct;
+        const starsHtml = Array.from({ length: 5 }, (_, i) =>
+          `<i data-lucide="star" class="w-4 h-4 ${i < active.rating ? 'text-amber-400 fill-amber-400' : 'text-slate-600'}"></i>`
+        ).join('');
+
+        stage.innerHTML = `
+          <div class="glass-card rounded-3xl p-6 sm:p-10 max-w-4xl mx-auto border border-emerald-400/25 space-y-6">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-1">${starsHtml}</div>
+              <span class="text-xs font-mono text-slate-400 tabular-nums">${STATE.carouselIdx + 1} / ${items.length}</span>
+            </div>
+
+            <blockquote class="font-display text-xl sm:text-3xl font-bold text-white leading-snug">
+              “${escapeHtml(active.quote)}”
+            </blockquote>
+
+            <div class="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-white/10">
+              <div class="flex items-center gap-3">
+                <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-400 to-cyan-500 flex items-center justify-center font-display font-bold text-slate-950">
+                  ${escapeHtml(getInitials(active.author))}
+                </div>
+                <div>
+                  <div class="font-display font-bold text-white text-base">${escapeHtml(active.author)}</div>
+                  <div class="text-xs text-slate-400">${escapeHtml(active.role)} · <span class="${plat.color}">${plat.label}</span></div>
+                </div>
+              </div>
+
+              ${active.metric ? `<span class="px-3.5 py-1.5 rounded-2xl bg-emerald-400/15 border border-emerald-400/35 text-emerald-300 font-mono text-xs font-bold">${escapeHtml(active.metric)}</span>` : ''}
+            </div>
+
+            <div class="flex items-center justify-between pt-2">
+              <button type="button" onclick="stepCarousel(-1)" class="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-mono font-bold text-white flex items-center gap-1.5">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i> Prev
+              </button>
+              <div class="flex items-center gap-1.5">
+                ${items.map((_, idx) => `
+                  <button type="button" onclick="jumpCarousel(${idx})" aria-label="Go to slide ${idx + 1}" class="h-2 rounded-full transition-all ${idx === STATE.carouselIdx ? 'w-6 bg-emerald-400' : 'w-2 bg-slate-600 hover:bg-slate-400'}"></button>
+                `).join('')}
+              </div>
+              <button type="button" onclick="stepCarousel(1)" class="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-mono font-bold text-white flex items-center gap-1.5">
+                Next <i data-lucide="arrow-right" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      } else {
+        // Metrics Matrix Layout
+        stage.innerHTML = `
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            ${items.map(r => `
+              <article class="glass-card rounded-3xl p-6 border border-white/10 hover:border-emerald-400/40 transition flex flex-col justify-between gap-4">
+                <div>
+                  <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400">${escapeHtml(PERSONA_LABELS[r.persona] || 'Verified Team')}</span>
+                  <div class="font-display font-bold text-3xl text-emerald-400 mt-1 mb-2">${escapeHtml(r.metric || 'Verified ROI')}</div>
+                  <p class="text-xs sm:text-sm text-slate-200 leading-relaxed">“${escapeHtml(r.quote)}”</p>
+                </div>
+                <div class="pt-3 border-t border-white/10 flex items-center justify-between text-xs">
+                  <div>
+                    <strong class="text-white block">${escapeHtml(r.author)}</strong>
+                    <span class="text-[11px] text-slate-400">${escapeHtml(r.role)}</span>
+                  </div>
+                  <span class="font-mono text-amber-400 font-bold">${r.rating}.0 ★</span>
+                </div>
+              </article>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderAll() {
+      renderRatingHistogram();
+      renderSpotlight();
+      renderRoleTabs();
+      renderStage();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 6. INTERACTIVE HANDLERS
+    // =========================================================================
+    function setLayoutMode(mode) {
+      playSfx('tick');
+      STATE.layout = mode;
+      ['wall', 'carousel', 'metrics'].forEach(m => {
+        const btn = document.getElementById(`layoutBtn-${m}`);
+        btn.className = m === mode
+          ? 'px-2.5 sm:px-3 py-1 rounded-lg bg-emerald-400 text-slate-950 font-bold shadow transition'
+          : 'px-2.5 sm:px-3 py-1 rounded-lg text-slate-400 hover:text-white transition';
+      });
+      renderStage();
+    }
+
+    function setRoleFilter(role) {
+      playSfx('tick');
+      STATE.roleFilter = role;
+      STATE.carouselIdx = 0;
+      renderRoleTabs();
+      renderStage();
+    }
+
+    function setPlatformFilter(val) {
+      playSfx('tick');
+      STATE.platformFilter = val;
+      STATE.carouselIdx = 0;
+      renderStage();
+    }
+
+    function setStarFilter(star) {
+      playSfx('tick');
+      STATE.starFilter = star;
+      STATE.carouselIdx = 0;
+      renderRatingHistogram();
+      renderStage();
+    }
+
+    function clearAllFilters() {
+      STATE.roleFilter = 'all';
+      STATE.platformFilter = 'all';
+      STATE.starFilter = null;
+      document.getElementById('platformFilterSelect').value = 'all';
+      syncSearchInputs('');
+      renderAll();
+    }
+
+    function toggleHelpful(id) {
+      const target = STATE.reviews.find(r => r.id === id);
+      if (!target) return;
+      playSfx('tick');
+      if (STATE.upvotedIds.has(id)) {
+        STATE.upvotedIds.delete(id);
+        target.helpful = Math.max(0, target.helpful - 1);
+      } else {
+        STATE.upvotedIds.add(id);
+        target.helpful += 1;
+      }
+      saveReviews();
+      renderStage();
+    }
+
+    function stepCarousel(delta) {
+      const items = getFilteredReviews();
+      if (items.length === 0) return;
+      playSfx('tick');
+      STATE.carouselIdx = (STATE.carouselIdx + delta + items.length) % items.length;
+      renderStage();
+    }
+
+    function jumpCarousel(idx) {
+      playSfx('tick');
+      STATE.carouselIdx = idx;
+      renderStage();
+    }
+
+    // =========================================================================
+    // 7. SUBMIT TESTIMONIAL COMPOSER MODAL + LIVE PREVIEW
+    // =========================================================================
+    function openComposeModal() {
+      playSfx('tick');
+      STATE.modalRating = 5;
+      document.getElementById('composeForm').reset();
+      renderModalStarPicker();
+      updateLivePreview();
+      document.getElementById('composeModal').showModal();
+      setTimeout(() => document.getElementById('revAuthor').focus(), 40);
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeComposeModal() {
+      document.getElementById('composeModal').close();
+    }
+
+    function renderModalStarPicker() {
+      const picker = document.getElementById('modalStarPicker');
+      picker.innerHTML = [1, 2, 3, 4, 5].map(n => `
+        <button
+          type="button"
+          onclick="setModalRating(${n})"
+          aria-label="Rate ${n} stars"
+          class="p-1.5 rounded-xl bg-white/5 hover:bg-amber-400/15 border border-white/10 transition"
+        >
+          <i data-lucide="star" class="w-5 h-5 ${n <= STATE.modalRating ? 'text-amber-400 fill-amber-400' : 'text-slate-600'}"></i>
+        </button>
+      `).join('');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function setModalRating(n) {
+      playSfx('tick');
+      STATE.modalRating = n;
+      renderModalStarPicker();
+      updateLivePreview();
+    }
+
+    function updateLivePreview() {
+      const author = document.getElementById('revAuthor').value.trim() || 'Jordan Taylor';
+      const role = document.getElementById('revRole').value.trim() || 'Staff Engineer · YourTeam';
+      const persona = document.getElementById('revPersona').value;
+      const metric = document.getElementById('revMetric').value.trim();
+      const quote = document.getElementById('revQuote').value || 'This workflow cut our release cycles dramatically while keeping accessibility rock solid.';
+
+      document.getElementById('charCountLabel').textContent = `${document.getElementById('revQuote').value.length} / 280`;
+
+      const previewItem = {
+        id: 'preview',
+        author,
+        handle: 'Verified Direct',
+        role,
+        persona,
+        platform: 'direct',
+        rating: STATE.modalRating,
+        metric,
+        helpful: 1,
+        date: 'Just now',
+        quote,
+        isNew: true
+      };
+
+      document.getElementById('liveCardPreview').innerHTML = buildTestimonialCardHtml(previewItem, true);
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function submitTestimonial(e) {
+      e.preventDefault();
+      const author = document.getElementById('revAuthor').value.trim();
+      const role = document.getElementById('revRole').value.trim();
+      const quote = document.getElementById('revQuote').value.trim();
+      if (!author || !role || !quote) return;
+
+      const newReview = {
+        id: `user-${Date.now()}`,
+        author,
+        handle: 'Verified Direct',
+        role,
+        persona: document.getElementById('revPersona').value,
+        platform: 'direct',
+        rating: STATE.modalRating,
+        metric: document.getElementById('revMetric').value.trim(),
+        helpful: 1,
+        date: 'Just now',
+        quote,
+        isNew: true
+      };
+
+      STATE.reviews.unshift(newReview);
+      saveReviews();
+      closeComposeModal();
+      clearAllFilters();
+      playSfx('chime');
+
+      if (typeof confetti === 'function') {
+        confetti({
+          particleCount: 90,
+          spread: 70,
+          origin: { y: 0.6 },
+          colors: ['#34d399', '#22d3ee', '#fbbf24']
+        });
+      }
+      showToast(`Thank you, ${author}! Your verified review is now live on the Wall of Love.`);
+    }
+
+    // =========================================================================
+    // 8. TOAST, SEARCH & BOOTSTRAP
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(msg) {
+      clearTimeout(toastTimer);
+      document.getElementById('toastText').textContent = msg;
+      document.getElementById('toastBar').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+      toastTimer = setTimeout(hideToast, 5500);
+    }
+
+    function hideToast() {
+      document.getElementById('toastBar').classList.add('hidden');
+    }
+
+    function syncSearchInputs(val) {
+      STATE.searchQuery = val;
+      const d = document.getElementById('reviewSearchInput');
+      const m = document.getElementById('mobileReviewSearchInput');
+      if (d && d.value !== val) d.value = val;
+      if (m && m.value !== val) m.value = val;
+    }
+
+    document.getElementById('reviewSearchInput').addEventListener('input', (e) => {
+      syncSearchInputs(e.target.value);
+      STATE.carouselIdx = 0;
+      renderStage();
+    });
+
+    document.getElementById('mobileReviewSearchInput').addEventListener('input', (e) => {
+      syncSearchInputs(e.target.value);
+      STATE.carouselIdx = 0;
+      renderStage();
+    });
+
+    document.getElementById('composeModal').addEventListener('click', (e) => {
+      if (e.target.id === 'composeModal') closeComposeModal();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      const tag = document.activeElement?.tagName;
+      const isEditing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+      const modalOpen = document.getElementById('composeModal').open;
+      if (e.key === '/' && !isEditing && !modalOpen) {
+        e.preventDefault();
+        const s = document.getElementById('reviewSearchInput');
+        if (s) s.focus();
+      } else if (STATE.layout === 'carousel' && !isEditing && !modalOpen) {
+        if (e.key === 'ArrowRight') stepCarousel(1);
+        else if (e.key === 'ArrowLeft') stepCarousel(-1);
+      }
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+      loadReviews();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
