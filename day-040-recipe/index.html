@@ -1,0 +1,1364 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mise en Place | Recipe &amp; Culinary Kitchen Studio</title>
+  <meta name="description" content="Day 040 of Daily UI/UX Challenge: Mise en Place Culinary Kitchen Studio featuring precision serving scaling, Metric/US Imperial kitchen fractions, interactive ingredient prep &amp; grocery export, inline step timers, hands-free Cook Mode with voice narration, and chef notes.">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            espresso: {
+              950: '#090807',
+              900: '#12100e',
+              850: '#191613',
+              800: '#241f1a',
+            },
+            saffron: {
+              300: '#fcd34d',
+              400: '#fbbf24',
+              500: '#f59e0b',
+              600: '#d97706',
+            }
+          },
+          fontFamily: {
+            serif: ['"Fraunces"', 'Georgia', 'serif'],
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #090807;
+      color: #f5f2ed;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kitchen-card {
+      background: rgba(20, 17, 14, 0.82);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 245, 230, 0.08);
+    }
+
+    .warm-glow-bg {
+      background-image:
+        radial-gradient(circle at 15% 10%, rgba(245, 158, 11, 0.13), transparent 44%),
+        radial-gradient(circle at 85% 18%, rgba(234, 88, 12, 0.10), transparent 40%),
+        radial-gradient(circle at 50% 90%, rgba(16, 185, 129, 0.07), transparent 48%);
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #090807;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #2c251f;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #f59e0b;
+    }
+  </style>
+</head>
+<body class="min-h-screen warm-glow-bg flex flex-col selection:bg-amber-400 selection:text-stone-950 overflow-x-hidden">
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="sticky top-0 z-40 kitchen-card border-b border-amber-500/15">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-3">
+        <a href="../" class="flex items-center gap-2.5 group focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 rounded-xl p-1" title="Back to Daily UI/UX Hub">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 via-orange-500 to-rose-500 flex items-center justify-center shadow-lg shadow-amber-500/20 group-hover:scale-105 transition-transform">
+            <i data-lucide="chef-hat" class="w-5 h-5 text-stone-950 stroke-[2.2]"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="font-serif font-bold text-lg tracking-tight text-amber-50">MISE EN PLACE</span>
+              <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-400/15 text-amber-300 border border-amber-400/30">DAY 040</span>
+            </div>
+            <p class="text-[11px] text-stone-400 leading-none">Precision Culinary Studio</p>
+          </div>
+        </a>
+      </div>
+
+      <!-- Dish Switcher Pills -->
+      <nav id="recipeSwitcher" class="flex items-center gap-1.5 overflow-x-auto pb-0.5 max-w-full" aria-label="Curated recipes"></nav>
+
+      <!-- Action Utilities: Units + Cook Mode -->
+      <div class="flex items-center gap-2">
+        <div class="inline-flex rounded-xl bg-espresso-950 p-1 border border-white/10 text-[11px] font-mono" role="group" aria-label="Measurement unit system">
+          <button type="button" onclick="setMeasureSystem('metric')" id="unitBtn-metric" class="px-2.5 py-1 rounded-lg bg-amber-400 text-stone-950 font-bold transition">Metric</button>
+          <button type="button" onclick="setMeasureSystem('imperial')" id="unitBtn-imperial" class="px-2.5 py-1 rounded-lg text-stone-400 hover:text-white transition">US Cups</button>
+        </div>
+
+        <button
+          type="button"
+          onclick="openCookMode(0)"
+          class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-stone-950 font-extrabold text-xs shadow-lg shadow-amber-500/25 flex items-center gap-1.5 transition active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+        >
+          <i data-lucide="flame" class="w-4 h-4 stroke-[2.3]"></i>
+          <span>Cook Mode</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-7 flex-1 space-y-8">
+
+    <!-- HERO SECTION: EDITORIAL CULINARY PLATE + NUTRITION & FLAVOR TELEMETRY -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+
+      <!-- Left Editorial Dish Header (7 cols) -->
+      <article class="lg:col-span-7 kitchen-card rounded-3xl p-6 sm:p-8 flex flex-col justify-between relative overflow-hidden">
+        <div>
+          <div class="flex flex-wrap items-center gap-2 mb-4">
+            <span id="dishOriginBadge" class="px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-amber-400/15 text-amber-300 border border-amber-400/30">ITALIAN ATELIER</span>
+            <span id="dishDietBadge" class="px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-emerald-400/15 text-emerald-300 border border-emerald-400/30">VEGETARIAN</span>
+            <span id="dishDifficultyBadge" class="px-2.5 py-1 rounded-full text-[11px] font-mono text-stone-300 bg-white/5 border border-white/10">Intermediate</span>
+          </div>
+
+          <h1 id="dishTitle" class="font-serif font-semibold text-3xl sm:text-5xl text-amber-50 tracking-tight leading-[1.08] mb-3">
+            Saffron &amp; Charred Shallot Mushroom Risotto
+          </h1>
+
+          <p id="dishSubtitle" class="text-sm sm:text-base text-stone-300 leading-relaxed max-w-2xl mb-6">
+            Silky Carnaroli risotto slow-stirred with toasted saffron threads, seared maitake clusters, aged Parmigiano-Reggiano emulsion, and crispy sage oil.
+          </p>
+        </div>
+
+        <!-- Timing & Yield KPI Strip -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-5 border-t border-white/10">
+          <div class="bg-espresso-950/75 rounded-2xl p-3 border border-white/5">
+            <span class="text-[10px] font-mono uppercase tracking-wider text-stone-400 flex items-center gap-1"><i data-lucide="utensils" class="w-3 h-3 text-amber-400"></i> Prep Time</span>
+            <span id="dishPrepTime" class="font-mono font-bold text-base text-white tabular-nums mt-1 block">12 mins</span>
+          </div>
+          <div class="bg-espresso-950/75 rounded-2xl p-3 border border-white/5">
+            <span class="text-[10px] font-mono uppercase tracking-wider text-stone-400 flex items-center gap-1"><i data-lucide="flame" class="w-3 h-3 text-orange-400"></i> Cook Time</span>
+            <span id="dishCookTime" class="font-mono font-bold text-base text-white tabular-nums mt-1 block">26 mins</span>
+          </div>
+          <div class="bg-espresso-950/75 rounded-2xl p-3 border border-white/5">
+            <span class="text-[10px] font-mono uppercase tracking-wider text-stone-400 flex items-center gap-1"><i data-lucide="clock" class="w-3 h-3 text-emerald-400"></i> Total Time</span>
+            <span id="dishTotalTime" class="font-mono font-bold text-base text-emerald-300 tabular-nums mt-1 block">38 mins</span>
+          </div>
+          <div class="bg-espresso-950/75 rounded-2xl p-3 border border-white/5">
+            <span class="text-[10px] font-mono uppercase tracking-wider text-stone-400 flex items-center gap-1"><i data-lucide="star" class="w-3 h-3 text-amber-400"></i> Chef Score</span>
+            <span id="dishRatingText" class="font-mono font-bold text-base text-amber-300 tabular-nums mt-1 block">4.9 (412)</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- Right Culinary Illustration Plate & Macro Ring (5 cols) -->
+      <aside class="lg:col-span-5 kitchen-card rounded-3xl p-6 flex flex-col justify-between gap-4">
+        <!-- Custom SVG Plate Presentation + Macros -->
+        <div class="flex items-center justify-between gap-4">
+          <div id="dishIllustrationSlot" class="w-28 h-28 sm:w-32 sm:h-32 shrink-0 flex items-center justify-center"></div>
+
+          <div class="flex-1 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-mono uppercase tracking-wider text-stone-400">Per Serving</span>
+              <span id="macroCalories" class="font-serif font-bold text-2xl text-amber-300 tabular-nums">540 kcal</span>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5 text-center font-mono">
+              <div class="bg-white/5 rounded-xl py-1.5 px-1 border border-white/5">
+                <span class="text-[10px] text-stone-400 block">PROTEIN</span>
+                <span id="macroProtein" class="text-xs font-bold text-emerald-300 tabular-nums">16g</span>
+              </div>
+              <div class="bg-white/5 rounded-xl py-1.5 px-1 border border-white/5">
+                <span class="text-[10px] text-stone-400 block">CARBS</span>
+                <span id="macroCarbs" class="text-xs font-bold text-amber-300 tabular-nums">62g</span>
+              </div>
+              <div class="bg-white/5 rounded-xl py-1.5 px-1 border border-white/5">
+                <span class="text-[10px] text-stone-400 block">FAT</span>
+                <span id="macroFat" class="text-xs font-bold text-orange-300 tabular-nums">21g</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Flavor Balance Spectrum -->
+        <div class="pt-4 border-t border-white/10 space-y-2.5">
+          <div class="flex items-center justify-between text-[11px] font-mono">
+            <span class="uppercase tracking-wider text-stone-400">Flavor Profile</span>
+            <span id="pairingText" class="text-amber-200 truncate max-w-[200px]">Pairing: Dry Pinot Grigio / Sparkling Pear</span>
+          </div>
+          <div id="flavorProfileBars" class="grid grid-cols-2 gap-x-4 gap-y-2"></div>
+        </div>
+      </aside>
+
+    </section>
+
+    <!-- MAIN STUDIO WORKSPACE: STICKY INGREDIENT SCALER (LEFT) + STEP-BY-STEP METHOD (RIGHT) -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+
+      <!-- LEFT: MISE EN PLACE INGREDIENT DECK (5 cols) -->
+      <aside class="lg:col-span-5 lg:sticky lg:top-24 kitchen-card rounded-3xl p-5 sm:p-6 space-y-5">
+        <!-- Scaling Controls Header -->
+        <div class="space-y-3 pb-4 border-b border-white/10">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="font-serif font-semibold text-xl text-white">Ingredients</h2>
+              <p id="prepCounterLabel" class="text-xs font-mono text-emerald-300 mt-0.5 tabular-nums">0 / 10 gathered</p>
+            </div>
+
+            <!-- Servings Stepper -->
+            <div class="flex items-center gap-2 bg-espresso-950 border border-white/10 rounded-2xl p-1">
+              <button type="button" onclick="adjustServings(-1)" aria-label="Decrease servings" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-amber-400/20 text-white flex items-center justify-center transition font-bold">-</button>
+              <div class="px-2 text-center min-w-[64px]">
+                <span id="servingsValue" class="font-mono font-bold text-sm text-amber-300 tabular-nums">4</span>
+                <span id="servingsUnitLabel" class="text-[10px] text-stone-400 block leading-none">servings</span>
+              </div>
+              <button type="button" onclick="adjustServings(1)" aria-label="Increase servings" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-amber-400/20 text-white flex items-center justify-center transition font-bold">+</button>
+            </div>
+          </div>
+
+          <!-- Multiplier Quick Chips -->
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 text-[11px] font-mono">
+              <span class="text-stone-400">Scale:</span>
+              <button type="button" onclick="setScaleMultiplier(0.5)" id="multBtn-0.5" class="px-2 py-0.5 rounded-lg bg-white/5 hover:bg-amber-400/20 text-stone-300 border border-white/10 transition">½× </button>
+              <button type="button" onclick="setScaleMultiplier(1)" id="multBtn-1" class="px-2 py-0.5 rounded-lg bg-amber-400 text-stone-950 font-bold transition">1×</button>
+              <button type="button" onclick="setScaleMultiplier(2)" id="multBtn-2" class="px-2 py-0.5 rounded-lg bg-white/5 hover:bg-amber-400/20 text-stone-300 border border-white/10 transition">2×</button>
+              <button type="button" onclick="setScaleMultiplier(3)" id="multBtn-3" class="px-2 py-0.5 rounded-lg bg-white/5 hover:bg-amber-400/20 text-stone-300 border border-white/10 transition">3×</button>
+            </div>
+
+            <button type="button" onclick="resetCheckedIngredients()" class="text-[11px] font-mono text-stone-400 hover:text-amber-300 transition">Reset ✓</button>
+          </div>
+        </div>
+
+        <!-- Ingredient Checklist -->
+        <ul id="ingredientsList" class="space-y-2" aria-label="Recipe ingredients checklist"></ul>
+
+        <!-- Grocery Export Action -->
+        <div class="pt-3 border-t border-white/10 flex flex-col sm:flex-row gap-2">
+          <button
+            type="button"
+            onclick="copyShoppingList()"
+            class="flex-1 py-2.5 px-4 rounded-xl bg-white/5 hover:bg-amber-400/15 border border-white/10 hover:border-amber-400/40 text-xs font-mono font-bold text-amber-200 transition flex items-center justify-center gap-2"
+          >
+            <i data-lucide="shopping-cart" class="w-4 h-4 text-amber-400"></i>
+            <span>Copy Unchecked Grocery List</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- RIGHT: GUIDED PREPARATION STEPS + KITCHEN NOTES (7 cols) -->
+      <div class="lg:col-span-7 space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="font-serif font-semibold text-2xl text-white">Preparation Method</h2>
+            <p class="text-xs text-stone-400 mt-0.5">Tap any step to mark complete, or launch embedded step timers while you cook.</p>
+          </div>
+
+          <button
+            type="button"
+            onclick="openCookMode(0)"
+            class="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-amber-400/15 border border-white/10 hover:border-amber-400/40 text-xs font-mono font-semibold text-amber-300 flex items-center gap-1.5 transition"
+          >
+            <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i> Launch Fullscreen Cook Mode
+          </button>
+        </div>
+
+        <!-- Steps Stack -->
+        <ol id="stepsList" class="space-y-4"></ol>
+
+        <!-- Chef's Personal Kitchen Journal / Notes -->
+        <section class="kitchen-card rounded-3xl p-5 sm:p-6 space-y-3 border border-white/10">
+          <div class="flex items-center justify-between">
+            <h3 class="font-serif font-semibold text-lg text-white flex items-center gap-2">
+              <i data-lucide="notebook-pen" class="w-4 h-4 text-amber-400"></i>
+              Your Kitchen Notes &amp; Tweaks
+            </h3>
+            <span id="noteSavedStatus" class="text-[11px] font-mono text-emerald-400 opacity-0 transition-opacity">Saved locally ✓</span>
+          </div>
+          <textarea
+            id="personalNoteInput"
+            rows="3"
+            placeholder="Record altitude tweaks, seasoning adjustments, or sear times for next time..."
+            oninput="savePersonalNote()"
+            class="w-full bg-espresso-950/90 border border-white/10 focus:border-amber-400 rounded-2xl px-4 py-3 text-xs sm:text-sm text-stone-100 placeholder-stone-500 focus:outline-none resize-none"
+          ></textarea>
+          <div class="flex items-center justify-between pt-1">
+            <span class="text-[11px] text-stone-400">Automatically saved per recipe in browser storage.</span>
+            <button
+              type="button"
+              onclick="markDishCooked()"
+              class="px-3.5 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-emerald-300 text-xs font-mono font-bold transition flex items-center gap-1.5"
+            >
+              <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Mark Cooked Today
+            </button>
+          </div>
+        </section>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- FLOATING ACTIVE KITCHEN TIMERS DOCK -->
+  <aside
+    id="timersDock"
+    aria-label="Active kitchen timers"
+    class="hidden fixed bottom-5 right-5 z-40 kitchen-card border border-amber-400/40 rounded-2xl p-3.5 shadow-2xl w-80 max-w-[calc(100vw-2.5rem)] space-y-2.5"
+  >
+    <div class="flex items-center justify-between border-b border-white/10 pb-2">
+      <span class="text-[11px] font-mono font-bold uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
+        <i data-lucide="timer" class="w-3.5 h-3.5"></i> Kitchen Timers
+      </span>
+      <button type="button" onclick="clearFinishedTimers()" class="text-[10px] font-mono text-stone-400 hover:text-white">Clear Done</button>
+    </div>
+    <div id="timersDockList" class="space-y-2 max-h-56 overflow-y-auto"></div>
+  </aside>
+
+  <!-- HANDS-FREE FULLSCREEN COOK MODE DIALOG -->
+  <dialog
+    id="cookModeModal"
+    aria-labelledby="cookStepTitle"
+    class="bg-transparent backdrop:bg-espresso-950/95 backdrop:backdrop-blur-md p-3 sm:p-6 max-w-4xl w-full m-auto rounded-3xl border-0"
+  >
+    <div class="kitchen-card border border-amber-400/30 rounded-3xl p-6 sm:p-10 text-stone-100 shadow-2xl flex flex-col justify-between min-h-[500px] space-y-6">
+      <!-- Top Bar -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/10">
+        <div>
+          <span id="cookDishHeader" class="text-[11px] font-mono uppercase tracking-wider text-amber-300 font-bold block">Saffron Risotto</span>
+          <span id="cookStepCounter" class="font-mono text-xs text-stone-400 tabular-nums">Step 1 of 6</span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <span id="wakeLockBadge" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-emerald-400/10 border border-emerald-400/25 text-[11px] font-mono text-emerald-300">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Stay-Awake Active
+          </span>
+
+          <button
+            type="button"
+            onclick="readCurrentStepAloud()"
+            id="speakStepBtn"
+            class="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-amber-400/20 border border-white/10 text-xs font-mono text-amber-200 flex items-center gap-1.5 transition"
+          >
+            <i data-lucide="volume-2" class="w-3.5 h-3.5"></i> Read Aloud
+          </button>
+
+          <button type="button" onclick="closeCookMode()" class="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-stone-300 hover:text-white transition" aria-label="Exit Cook Mode">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Progress Bar -->
+      <div class="w-full h-1.5 rounded-full bg-stone-800 overflow-hidden">
+        <div id="cookProgressBar" class="h-full bg-gradient-to-r from-amber-400 to-orange-500 transition-all duration-300" style="width: 16%;"></div>
+      </div>
+
+      <!-- Step Instruction Body (Giant Kitchen-Readable Font) -->
+      <div class="flex-1 flex flex-col justify-center space-y-5 py-2">
+        <h2 id="cookStepTitle" class="font-serif font-semibold text-2xl sm:text-3xl text-amber-200">Toast &amp; Bloom Aromatics</h2>
+        <p id="cookStepText" class="text-lg sm:text-2xl text-white leading-relaxed font-medium"></p>
+
+        <!-- Relevant Scaled Ingredients for This Step -->
+        <div id="cookStepChips" class="flex flex-wrap gap-2 pt-2"></div>
+
+        <!-- Inline Big Step Timer Button if present -->
+        <div id="cookStepTimerSlot"></div>
+        <!-- Live Active Timers Mirror inside Cook Mode Top-Layer -->
+        <div id="cookActiveTimersStrip" class="flex flex-wrap gap-2"></div>
+      </div>
+
+      <!-- Bottom Big Touch Controls -->
+      <div class="flex items-center justify-between gap-4 pt-4 border-t border-white/10">
+        <button
+          type="button"
+          onclick="stepCookMode(-1)"
+          id="cookPrevBtn"
+          class="px-5 py-3.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-sm font-bold text-stone-200 flex items-center gap-2 transition disabled:opacity-40"
+        >
+          <i data-lucide="arrow-left" class="w-4 h-4"></i> Previous
+        </button>
+
+        <span class="hidden sm:inline text-[11px] font-mono text-stone-500">Use ← / → Arrow Keys</span>
+
+        <button
+          type="button"
+          onclick="stepCookMode(1)"
+          id="cookNextBtn"
+          class="px-6 py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-stone-950 text-sm font-extrabold flex items-center gap-2 shadow-lg shadow-amber-500/20 transition"
+        >
+          <span id="cookNextLabel">Next Step</span>
+          <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- TOAST -->
+  <div id="toastBar" role="status" aria-live="polite" class="hidden fixed bottom-5 left-5 z-50 kitchen-card border border-amber-400/40 rounded-2xl px-4 py-3 shadow-2xl flex items-center gap-3 max-w-sm">
+    <i data-lucide="sparkles" class="w-4 h-4 text-amber-400 shrink-0"></i>
+    <span id="toastText" class="text-xs font-medium text-white flex-1"></span>
+    <button type="button" onclick="hideToast()" class="text-stone-400 hover:text-white p-1" aria-label="Close notification">
+      <i data-lucide="x" class="w-3.5 h-3.5"></i>
+    </button>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="border-t border-white/10 bg-espresso-950/90 py-8 px-4 sm:px-6 lg:px-8 mt-10">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-stone-400">
+      <div class="flex items-center gap-2">
+        <i data-lucide="chef-hat" class="w-4 h-4 text-amber-400"></i>
+        <span class="font-serif font-semibold text-stone-200">MISE EN PLACE CULINARY STUDIO</span>
+        <span>· Day 040 Daily UI/UX</span>
+      </div>
+      <div class="flex items-center gap-4">
+        <a href="../day-039-testimonials/" class="hover:text-amber-300 transition">&larr; Day 039</a>
+        <a href="../" class="hover:text-amber-300 transition">Master Hub</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. CURATED MULTI-DISH CULINARY DATASET
+    // =========================================================================
+    const RECIPES = [
+      {
+        id: 'saffron-risotto',
+        shortTitle: 'Saffron Risotto',
+        title: 'Saffron & Charred Shallot Mushroom Risotto',
+        subtitle: 'Silky Carnaroli risotto slow-stirred with toasted saffron threads, seared maitake clusters, aged Parmigiano-Reggiano emulsion, and crispy sage leaves.',
+        origin: 'ITALIAN ATELIER',
+        diet: 'VEGETARIAN · GF',
+        difficulty: 'Intermediate',
+        prepMins: 12,
+        cookMins: 26,
+        rating: '4.9 (412)',
+        baseServings: 4,
+        yieldNoun: 'servings',
+        pairing: 'Dry Pinot Grigio / Sparkling Pear',
+        calories: 540,
+        protein: 16,
+        carbs: 62,
+        fat: 21,
+        flavor: [
+          { label: 'Umami Depth', pct: 92 },
+          { label: 'Aromatics', pct: 88 },
+          { label: 'Richness', pct: 78 },
+          { label: 'Acidity', pct: 64 }
+        ],
+        accentColors: ['#f59e0b', '#d97706', '#fef3c7'],
+        ingredients: [
+          { name: 'Carnaroli or Arborio rice', metricQty: 320, metricUnit: 'g', impQty: 1.6, impUnit: 'cups', sub: 'Vialone Nano rice' },
+          { name: 'Hot mushroom or vegetable stock', metricQty: 1100, metricUnit: 'ml', impQty: 4.5, impUnit: 'cups', sub: 'Dashi broth for deeper umami' },
+          { name: 'Maitake & cremini mushrooms, torn', metricQty: 280, metricUnit: 'g', impQty: 10, impUnit: 'oz', sub: 'King oyster mushrooms' },
+          { name: 'Saffron threads, lightly crushed', metricQty: 0.5, metricUnit: 'g', impQty: 0.5, impUnit: 'tsp', sub: '½ tsp ground turmeric + pinch sweet paprika' },
+          { name: 'Dry white wine (Pinot Grigio)', metricQty: 120, metricUnit: 'ml', impQty: 0.5, impUnit: 'cups', sub: 'Vegetable broth + 1 tbsp lemon juice' },
+          { name: 'Banana shallots, finely diced', metricQty: 90, metricUnit: 'g', impQty: 0.5, impUnit: 'cups', sub: 'Yellow onion + 1 clove garlic' },
+          { name: 'Aged Parmigiano-Reggiano, microplaned', metricQty: 85, metricUnit: 'g', impQty: 1, impUnit: 'cups', sub: 'Pecorino Romano or nutritional yeast' },
+          { name: 'Cold unsalted cultured butter, cubed', metricQty: 45, metricUnit: 'g', impQty: 3, impUnit: 'tbsp', sub: 'Extra virgin olive oil emulsion' },
+          { name: 'Fresh sage leaves & chives', metricQty: 15, metricUnit: 'g', impQty: 0.25, impUnit: 'cups', sub: 'Fresh thyme sprigs' }
+        ],
+        steps: [
+          {
+            title: 'Infuse Saffron & Crisp Sage',
+            text: 'Steep saffron threads in 60 ml warm stock. Meanwhile, crisp whole sage leaves in a wide heavy Dutch oven with a slick of olive oil until crackling, then lift onto paper towels.',
+            timerSecs: 180,
+            timerLabel: 'Steep Saffron (3m)',
+            ingIndexes: [3, 8]
+          },
+          {
+            title: 'Hard-Sear Maitake Mushrooms',
+            text: 'Working in a single dry layer over high heat, press mushrooms gently with a skillet weight until deeply mahogany-browned on both edges. Season with flaky salt and transfer aside.',
+            timerSecs: 300,
+            timerLabel: 'Sear Mushrooms (5m)',
+            ingIndexes: [2]
+          },
+          {
+            title: 'Sweat Shallots & Toast Carnaroli',
+            text: 'Reduce heat to medium-low. Sweat shallots until translucent without browning. Tip in the rice and stir constantly until grain edges look pearlescent and smell faintly nutty.',
+            timerSecs: 120,
+            timerLabel: 'Toast Rice (2m)',
+            ingIndexes: [0, 5]
+          },
+          {
+            title: 'Deglaze with White Wine',
+            text: 'Splash in dry white wine — listen for a brisk sizzle — and stir briskly until nearly dry and wine aromatics lose their raw alcohol edge.',
+            timerSecs: 90,
+            timerLabel: 'Reduce Wine (1.5m)',
+            ingIndexes: [4]
+          },
+          {
+            title: 'Ladle Stock & Saffron Bath',
+            text: 'Add hot stock one ladle at a time alongside the saffron infusion, stirring frequently until barely absorbed before pouring the next ladle. Stop while centers still retain tiny al-dente bite.',
+            timerSecs: 960,
+            timerLabel: 'Simmer Risotto (16m)',
+            ingIndexes: [1, 3]
+          },
+          {
+            title: 'Mantecatura: Emulsify Off Heat',
+            text: 'Pull pot completely off burner. Beat in cold cubed butter and grated Parmigiano vigorously for 45 seconds until glossy and wave-like ("all’onda"). Fold in charred mushrooms and crown with crispy sage.',
+            timerSecs: 45,
+            timerLabel: 'Whip Emulsion (45s)',
+            ingIndexes: [6, 7]
+          }
+        ]
+      },
+      {
+        id: 'miso-cod',
+        shortTitle: 'Miso Black Cod',
+        title: 'Miso-Glazed Black Cod & Crispy Ginger Rice',
+        subtitle: 'Caramelized white saikyo miso sablefish paired with toasted sesame bok choy and crackling toasted-rice furikake bowl.',
+        origin: 'KYOTO MODERN',
+        diet: 'PESCATARIAN · GF',
+        difficulty: 'Easy-Medium',
+        prepMins: 10,
+        cookMins: 18,
+        rating: '5.0 (289)',
+        baseServings: 2,
+        yieldNoun: 'servings',
+        pairing: 'Chilled Junmai Ginjo / Yuzu Soda',
+        calories: 610,
+        protein: 38,
+        carbs: 48,
+        fat: 27,
+        flavor: [
+          { label: 'Umami Depth', pct: 98 },
+          { label: 'Caramelization', pct: 90 },
+          { label: 'Zest & Zing', pct: 76 },
+          { label: 'Delicate Flake', pct: 94 }
+        ],
+        accentColors: ['#fb923c', '#f59e0b', '#ecfdf5'],
+        ingredients: [
+          { name: 'Black cod / sablefish fillets, skin-on', metricQty: 360, metricUnit: 'g', impQty: 12.5, impUnit: 'oz', sub: 'Wild Alaskan king salmon or Chilean sea bass' },
+          { name: 'Sweet white miso paste (Saikyo)', metricQty: 65, metricUnit: 'g', impQty: 0.25, impUnit: 'cups', sub: 'Yellow miso + 1 tbsp honey' },
+          { name: 'Mirin & dry sake', metricQty: 60, metricUnit: 'ml', impQty: 0.25, impUnit: 'cups', sub: 'Rice vinegar + 1 tbsp maple syrup' },
+          { name: 'Short-grain sushi rice, rinsed', metricQty: 220, metricUnit: 'g', impQty: 1.1, impUnit: 'cups', sub: 'Jasmine rice' },
+          { name: 'Fresh ginger root, matchsticked', metricQty: 25, metricUnit: 'g', impQty: 2, impUnit: 'tbsp', sub: 'Pickled sushi ginger' },
+          { name: 'Baby bok choy, halved', metricQty: 180, metricUnit: 'g', impQty: 6.5, impUnit: 'oz', sub: 'Broccolini spears' },
+          { name: 'Toasted sesame oil & scallions', metricQty: 15, metricUnit: 'ml', impQty: 1, impUnit: 'tbsp', sub: 'Chili crisp oil' }
+        ],
+        steps: [
+          {
+            title: 'Whisk Saikyo Miso Lacquer',
+            text: 'Simmer sake and mirin briefly to cook off alcohol, whisk smoothly into white miso paste until glossy, then chill to room temperature and coat cod fillets evenly.',
+            timerSecs: 180,
+            timerLabel: 'Simmer Glaze (3m)',
+            ingIndexes: [0, 1, 2]
+          },
+          {
+            title: 'Toast Crispy Ginger Rice',
+            text: 'Cook rinsed short-grain rice, then press gently onto a hot oiled cast-iron skillet with ginger matchsticks so the underside forms crackling golden crust.',
+            timerSecs: 420,
+            timerLabel: 'Crisp Bottom Rice (7m)',
+            ingIndexes: [3, 4]
+          },
+          {
+            title: 'Blister-Broil Black Cod',
+            text: 'Place miso-coated fillets on foil 15 cm beneath a high oven broiler. Broil closely until miso sugars blister into deep amber leopard spots and fish flakes effortlessly.',
+            timerSecs: 330,
+            timerLabel: 'Broil Fish (5.5m)',
+            ingIndexes: [0]
+          },
+          {
+            title: 'Flash-Sear Sesame Bok Choy',
+            text: 'Blister cut sides of baby bok choy in sizzling sesame oil with a splash of water for 90 seconds to steam bright jade-green. Plate beside crispy rice and finish with scallions.',
+            timerSecs: 90,
+            timerLabel: 'Steam-Sear Greens (1.5m)',
+            ingIndexes: [5, 6]
+          }
+        ]
+      },
+      {
+        id: 'cardamom-buns',
+        shortTitle: 'Cardamom Brioche',
+        title: 'Brown Butter Cardamom Pistachio Knots',
+        subtitle: 'Featherlight Scandinavian brioche dough swirled with nutty brown butter, freshly mortared green cardamom seeds, and crushed Bronte pistachios.',
+        origin: 'NORDIC BAKERY',
+        diet: 'VEGETARIAN',
+        difficulty: 'Artisan',
+        prepMins: 25,
+        cookMins: 16,
+        rating: '4.9 (534)',
+        baseServings: 8,
+        yieldNoun: 'buns',
+        pairing: 'V60 Ethiopian Pour-Over / Oat Latte',
+        calories: 385,
+        protein: 9,
+        carbs: 47,
+        fat: 18,
+        flavor: [
+          { label: 'Warm Spice', pct: 95 },
+          { label: 'Nutty Butter', pct: 92 },
+          { label: 'Tender Crumb', pct: 96 },
+          { label: 'Crunch', pct: 74 }
+        ],
+        accentColors: ['#fbbf24', '#10b981', '#fef9c3'],
+        ingredients: [
+          { name: 'Bread flour (high protein)', metricQty: 450, metricUnit: 'g', impQty: 3.6, impUnit: 'cups', sub: 'All-purpose flour (-2 tbsp milk)' },
+          { name: 'Whole milk, lukewarm', metricQty: 240, metricUnit: 'ml', impQty: 1, impUnit: 'cups', sub: 'Barista oat milk' },
+          { name: 'Browned unsalted butter, softened', metricQty: 115, metricUnit: 'g', impQty: 0.5, impUnit: 'cups', sub: 'Standard butter + pinch toasted milk powder' },
+          { name: 'Freshly mortared green cardamom', metricQty: 8, metricUnit: 'g', impQty: 2, impUnit: 'tsp', sub: '1.5 tsp ground cardamom + ½ tsp vanilla' },
+          { name: 'Light brown muscovado sugar', metricQty: 85, metricUnit: 'g', impQty: 0.4, impUnit: 'cups', sub: 'Dark brown sugar' },
+          { name: 'Roasted shelled pistachios, crushed', metricQty: 60, metricUnit: 'g', impQty: 0.5, impUnit: 'cups', sub: 'Toasted chopped hazelnuts' },
+          { name: 'Instant dry baker\'s yeast & flaky salt', metricQty: 10, metricUnit: 'g', impQty: 2.5, impUnit: 'tsp', sub: 'Active dry yeast (bloom first)' }
+        ],
+        steps: [
+          {
+            title: 'Brown the Butter & Mortar Pods',
+            text: 'Crack green cardamom pods and grind black seeds coarsely in a mortar. Swirl butter in a light-colored saucepan until milk solids smell toasted-hazelnut brown, then cool to creamy texture.',
+            timerSecs: 240,
+            timerLabel: 'Brown Butter (4m)',
+            ingIndexes: [2, 3]
+          },
+          {
+            title: 'Knead Silky Brioche Dough',
+            text: 'Combine warm milk, yeast, flour, half the cardamom, and half the browned butter. Knead until dough pulls cleanly from bowl walls and passes windowpane test, then rest until doubled.',
+            timerSecs: 600,
+            timerLabel: 'Knead & Rest (10m)',
+            ingIndexes: [0, 1, 6]
+          },
+          {
+            title: 'Laminate, Ribbon & Twist Knots',
+            text: 'Roll dough into a thin rectangle, spread remaining brown butter + muscovado sugar + cardamom filling, fold into thirds, slice ribbons, and twist twice into airy knots.',
+            timerSecs: 300,
+            timerLabel: 'Shape Knots (5m)',
+            ingIndexes: [2, 3, 4]
+          },
+          {
+            title: 'Bake Until Burnished Gold',
+            text: 'Bake at 200°C (400°F) until puffy and golden mahogany. Brush hot buns immediately with cardamom simple syrup and shower generously with crushed green pistachios.',
+            timerSecs: 960,
+            timerLabel: 'Bake Buns (16m)',
+            ingIndexes: [5]
+          }
+        ]
+      }
+    ];
+
+    const STORAGE_KEY_NOTES = 'mise_day040_notes_v1';
+
+    // =========================================================================
+    // 2. APPLICATION STATE
+    // =========================================================================
+    const STATE = {
+      activeRecipeId: 'saffron-risotto',
+      servings: 4,
+      measureSystem: 'metric', // 'metric' | 'imperial'
+      checkedIngredients: new Set(),
+      completedSteps: new Set(),
+      openSubstitutions: new Set(),
+      timers: [], // { id, label, remainingSecs, totalSecs, running, finished }
+      cookStepIdx: 0,
+      wakeLock: null
+    };
+
+    function getActiveRecipe() {
+      return RECIPES.find(r => r.id === STATE.activeRecipeId) || RECIPES[0];
+    }
+
+    // =========================================================================
+    // 3. KITCHEN FRACTION FORMATTER & UNIT CONVERSION
+    // =========================================================================
+    function formatKitchenNumber(num) {
+      if (STATE.measureSystem === 'metric') {
+        if (num >= 100) return String(Math.round(num / 5) * 5);
+        if (num >= 10) return String(Math.round(num));
+        return Number(num.toFixed(1)).toString();
+      }
+
+      // US Imperial Smart Cooking Fractions (1/8, 1/4, 1/3, 1/2, 2/3, 3/4)
+      const whole = Math.floor(num + 0.001);
+      const frac = num - whole;
+      const snaps = [
+        { val: 0, glyph: '' },
+        { val: 0.125, glyph: '⅛' },
+        { val: 0.25, glyph: '¼' },
+        { val: 0.333, glyph: '⅓' },
+        { val: 0.5, glyph: '½' },
+        { val: 0.666, glyph: '⅔' },
+        { val: 0.75, glyph: '¾' },
+        { val: 1, glyph: '' }
+      ];
+
+      let best = snaps[0];
+      let minDiff = 999;
+      snaps.forEach(s => {
+        const d = Math.abs(frac - s.val);
+        if (d < minDiff) {
+          minDiff = d;
+          best = s;
+        }
+      });
+
+      const adjWhole = best.val === 1 ? whole + 1 : whole;
+      if (adjWhole === 0 && !best.glyph) return '⅛';
+      if (adjWhole > 0 && best.glyph) return `${adjWhole} ${best.glyph}`;
+      if (adjWhole > 0) return String(adjWhole);
+      return best.glyph;
+    }
+
+    function getScaledIngredientDisplay(ing, recipe) {
+      const ratio = STATE.servings / recipe.baseServings;
+      if (STATE.measureSystem === 'metric') {
+        return `${formatKitchenNumber(ing.metricQty * ratio)} ${ing.metricUnit}`;
+      }
+      return `${formatKitchenNumber(ing.impQty * ratio)} ${ing.impUnit}`;
+    }
+
+    function formatClockSeconds(secs) {
+      const s = Math.max(0, Math.floor(secs));
+      const m = Math.floor(s / 60);
+      const rem = s % 60;
+      return `${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // =========================================================================
+    // 4. WEB AUDIO KITCHEN BELL & TACTILE FEEDBACK
+    // =========================================================================
+    let audioCtx = null;
+    function playKitchenBell(type = 'tick') {
+      try {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (!audioCtx) return;
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+
+        if (type === 'tick') {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(580, now);
+          osc.frequency.exponentialRampToValueAtTime(280, now + 0.035);
+          gain.gain.setValueAtTime(0.035, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.035);
+        } else if (type === 'bell') {
+          // Resonant brass kitchen bell harmonics
+          [880, 1318.5, 1760].forEach((freq, i) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + i * 0.14);
+            gain.gain.setValueAtTime(0.09, now + i * 0.14);
+            gain.gain.exponentialRampToValueAtTime(0.0005, now + i * 0.14 + 0.8);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + i * 0.14);
+            osc.stop(now + i * 0.14 + 0.8);
+          });
+        }
+      } catch {}
+    }
+
+    // =========================================================================
+    // 5. RENDERERS
+    // =========================================================================
+    function renderDishIllustration(r) {
+      const [c1, c2, c3] = r.accentColors;
+      return `
+        <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-2xl" aria-hidden="true">
+          <defs>
+            <radialGradient id="plateGrad" cx="45%" cy="40%" r="55%">
+              <stop offset="0%" stop-color="#292524" />
+              <stop offset="85%" stop-color="#1c1917" />
+              <stop offset="100%" stop-color="#0c0a09" />
+            </radialGradient>
+            <radialGradient id="dishFoodGrad" cx="40%" cy="35%" r="60%">
+              <stop offset="0%" stop-color="${c3}" />
+              <stop offset="55%" stop-color="${c1}" />
+              <stop offset="100%" stop-color="${c2}" />
+            </radialGradient>
+          </defs>
+          <circle cx="60" cy="60" r="54" fill="url(#plateGrad)" stroke="rgba(255,245,230,0.16)" stroke-width="2" />
+          <circle cx="60" cy="60" r="44" fill="none" stroke="rgba(251,191,36,0.22)" stroke-width="1" stroke-dasharray="3 3" />
+          <circle cx="60" cy="60" r="34" fill="url(#dishFoodGrad)" opacity="0.92" />
+          <circle cx="52" cy="52" r="8" fill="#1c1917" opacity="0.28" />
+          <circle cx="71" cy="66" r="6" fill="#1c1917" opacity="0.24" />
+          <path d="M52 46 Q62 34 72 48 Q62 56 52 46 Z" fill="#10b981" opacity="0.88" />
+          <path d="M48 68 Q56 60 63 72 Q53 76 48 68 Z" fill="#34d399" opacity="0.78" />
+        </svg>
+      `;
+    }
+
+    function renderRecipeSwitcher() {
+      const nav = document.getElementById('recipeSwitcher');
+      nav.innerHTML = RECIPES.map(r => {
+        const active = r.id === STATE.activeRecipeId;
+        return `
+          <button
+            type="button"
+            onclick="selectRecipe('${r.id}')"
+            class="px-3 py-1.5 rounded-xl text-xs font-semibold shrink-0 transition border focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
+              active
+                ? 'bg-amber-400/20 text-amber-200 border-amber-400/50 shadow-sm'
+                : 'bg-white/5 hover:bg-white/10 text-stone-300 border-white/5'
+            }"
+          >
+            ${escapeHtml(r.shortTitle)}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderHero() {
+      const r = getActiveRecipe();
+      document.getElementById('dishOriginBadge').textContent = r.origin;
+      document.getElementById('dishDietBadge').textContent = r.diet;
+      document.getElementById('dishDifficultyBadge').textContent = r.difficulty;
+      document.getElementById('dishTitle').textContent = r.title;
+      document.getElementById('dishSubtitle').textContent = r.subtitle;
+      document.getElementById('dishPrepTime').textContent = `${r.prepMins} mins`;
+      document.getElementById('dishCookTime').textContent = `${r.cookMins} mins`;
+      document.getElementById('dishTotalTime').textContent = `${r.prepMins + r.cookMins} mins`;
+      document.getElementById('dishRatingText').textContent = r.rating;
+
+      document.getElementById('dishIllustrationSlot').innerHTML = renderDishIllustration(r);
+      document.getElementById('macroCalories').textContent = `${r.calories} kcal`;
+      document.getElementById('macroProtein').textContent = `${r.protein}g`;
+      document.getElementById('macroCarbs').textContent = `${r.carbs}g`;
+      document.getElementById('macroFat').textContent = `${r.fat}g`;
+      document.getElementById('pairingText').textContent = `Pairing: ${r.pairing}`;
+
+      document.getElementById('flavorProfileBars').innerHTML = r.flavor.map(f => `
+        <div class="space-y-1">
+          <div class="flex justify-between text-[10px] font-mono text-stone-300">
+            <span>${escapeHtml(f.label)}</span>
+            <span class="text-amber-300 tabular-nums">${f.pct}%</span>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-stone-800 overflow-hidden">
+            <div class="h-full rounded-full bg-gradient-to-r from-amber-400 to-orange-500 transition-all duration-500" style="width: ${f.pct}%;"></div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderIngredients() {
+      const r = getActiveRecipe();
+      document.getElementById('servingsValue').textContent = STATE.servings;
+      document.getElementById('servingsUnitLabel').textContent = r.yieldNoun;
+
+      // Update multiplier chips highlight
+      const ratio = STATE.servings / r.baseServings;
+      [0.5, 1, 2, 3].forEach(m => {
+        const btn = document.getElementById(`multBtn-${m}`);
+        if (!btn) return;
+        const active = Math.abs(ratio - m) < 0.05;
+        btn.className = active
+          ? 'px-2 py-0.5 rounded-lg bg-amber-400 text-stone-950 font-bold transition'
+          : 'px-2 py-0.5 rounded-lg bg-white/5 hover:bg-amber-400/20 text-stone-300 border border-white/10 transition';
+      });
+
+      const list = document.getElementById('ingredientsList');
+      list.innerHTML = r.ingredients.map((ing, idx) => {
+        const checked = STATE.checkedIngredients.has(idx);
+        const subOpen = STATE.openSubstitutions.has(idx);
+        const amountStr = getScaledIngredientDisplay(ing, r);
+
+        return `
+          <li class="rounded-2xl border transition ${checked ? 'bg-white/[0.02] border-white/5 opacity-60' : 'bg-espresso-950/75 border-white/10 hover:border-amber-400/30'}">
+            <div class="flex items-start gap-3 p-3">
+              <button
+                type="button"
+                onclick="toggleIngredient(${idx})"
+                aria-pressed="${checked}"
+                aria-label="Toggle gathered ${escapeHtml(ing.name)}"
+                class="w-5 h-5 mt-0.5 rounded-md border flex items-center justify-center shrink-0 transition ${
+                  checked
+                    ? 'bg-emerald-400 border-emerald-400 text-stone-950'
+                    : 'bg-white/5 border-white/25 hover:border-amber-400'
+                }"
+              >
+                ${checked ? '<i data-lucide="check" class="w-3.5 h-3.5 stroke-[3]"></i>' : ''}
+              </button>
+
+              <div class="flex-1 min-w-0 cursor-pointer" onclick="toggleIngredient(${idx})">
+                <div class="flex items-baseline justify-between gap-2">
+                  <span class="text-xs sm:text-sm font-medium ${checked ? 'line-through text-stone-400' : 'text-stone-100'}">${escapeHtml(ing.name)}</span>
+                  <span class="font-mono text-xs font-bold text-amber-300 tabular-nums shrink-0">${escapeHtml(amountStr)}</span>
+                </div>
+              </div>
+
+              ${ing.sub ? `
+                <button
+                  type="button"
+                  onclick="toggleSubstitution(${idx})"
+                  title="View chef swap suggestion"
+                  aria-expanded="${subOpen}"
+                  class="px-1.5 py-0.5 rounded-md bg-white/5 hover:bg-amber-400/20 text-[10px] font-mono text-stone-400 hover:text-amber-200 transition shrink-0"
+                >
+                  Swap
+                </button>
+              ` : ''}
+            </div>
+
+            ${subOpen && ing.sub ? `
+              <div class="px-3.5 pb-2.5 pt-1 text-[11px] font-mono text-amber-200/90 border-t border-white/5 flex items-center gap-1.5">
+                <i data-lucide="repeat" class="w-3 h-3 text-amber-400 shrink-0"></i>
+                <span>Substitute: ${escapeHtml(ing.sub)}</span>
+              </div>
+            ` : ''}
+          </li>
+        `;
+      }).join('');
+
+      document.getElementById('prepCounterLabel').textContent = `${STATE.checkedIngredients.size} / ${r.ingredients.length} gathered`;
+    }
+
+    function renderSteps() {
+      const r = getActiveRecipe();
+      const list = document.getElementById('stepsList');
+
+      list.innerHTML = r.steps.map((st, idx) => {
+        const done = STATE.completedSteps.has(idx);
+        const chipsHtml = (st.ingIndexes || []).map(iIdx => {
+          const ing = r.ingredients[iIdx];
+          if (!ing) return '';
+          return `<span class="text-[11px] font-mono px-2 py-0.5 rounded-lg bg-white/5 text-amber-200/90 border border-white/10">${escapeHtml(getScaledIngredientDisplay(ing, r))} ${escapeHtml(ing.name.split(',')[0])}</span>`;
+        }).join('');
+
+        return `
+          <li class="kitchen-card rounded-3xl p-5 sm:p-6 border transition ${done ? 'border-emerald-500/35 bg-emerald-950/15 opacity-75' : 'border-white/10 hover:border-amber-400/35'}">
+            <div class="flex items-start justify-between gap-3 mb-3">
+              <button
+                type="button"
+                onclick="toggleStepComplete(${idx})"
+                class="flex items-center gap-3 text-left group"
+              >
+                <span class="w-8 h-8 rounded-xl font-mono text-xs font-bold flex items-center justify-center shrink-0 transition ${
+                  done ? 'bg-emerald-400 text-stone-950' : 'bg-amber-400/15 text-amber-300 border border-amber-400/35 group-hover:bg-amber-400 group-hover:text-stone-950'
+                }">
+                  ${done ? '<i data-lucide="check" class="w-4 h-4 stroke-[3]"></i>' : `0${idx + 1}`}
+                </span>
+                <h3 class="font-serif font-semibold text-lg ${done ? 'line-through text-stone-400' : 'text-white'}">${escapeHtml(st.title)}</h3>
+              </button>
+
+              ${st.timerSecs ? `
+                <button
+                  type="button"
+                  onclick="startTimer('${escapeHtml(st.timerLabel)}', ${st.timerSecs})"
+                  class="px-3 py-1.5 rounded-xl bg-amber-400/15 hover:bg-amber-400 text-amber-300 hover:text-stone-950 border border-amber-400/35 font-mono text-[11px] font-bold flex items-center gap-1.5 transition shrink-0"
+                >
+                  <i data-lucide="timer" class="w-3.5 h-3.5"></i>
+                  <span>${escapeHtml(st.timerLabel)}</span>
+                </button>
+              ` : ''}
+            </div>
+
+            <p class="text-xs sm:text-sm text-stone-200 leading-relaxed mb-3">${escapeHtml(st.text)}</p>
+
+            ${chipsHtml ? `<div class="flex flex-wrap gap-1.5 pt-2 border-t border-white/5">${chipsHtml}</div>` : ''}
+          </li>
+        `;
+      }).join('');
+    }
+
+    function loadPersonalNote() {
+      try {
+        const all = JSON.parse(localStorage.getItem(STORAGE_KEY_NOTES) || '{}');
+        document.getElementById('personalNoteInput').value = all[STATE.activeRecipeId] || '';
+      } catch {}
+    }
+
+    function savePersonalNote() {
+      try {
+        const all = JSON.parse(localStorage.getItem(STORAGE_KEY_NOTES) || '{}');
+        all[STATE.activeRecipeId] = document.getElementById('personalNoteInput').value;
+        localStorage.setItem(STORAGE_KEY_NOTES, JSON.stringify(all));
+        const st = document.getElementById('noteSavedStatus');
+        st.classList.remove('opacity-0');
+        clearTimeout(window._noteSaveTimer);
+        window._noteSaveTimer = setTimeout(() => st.classList.add('opacity-0'), 1800);
+      } catch {}
+    }
+
+    function renderAll() {
+      renderRecipeSwitcher();
+      renderHero();
+      renderIngredients();
+      renderSteps();
+      loadPersonalNote();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 6. SCALING, CHECKLIST & GROCERY EXPORT HANDLERS
+    // =========================================================================
+    function selectRecipe(id) {
+      playKitchenBell('tick');
+      STATE.activeRecipeId = id;
+      const r = getActiveRecipe();
+      STATE.servings = r.baseServings;
+      STATE.checkedIngredients.clear();
+      STATE.completedSteps.clear();
+      STATE.openSubstitutions.clear();
+      renderAll();
+    }
+
+    function setMeasureSystem(sys) {
+      playKitchenBell('tick');
+      STATE.measureSystem = sys;
+      document.getElementById('unitBtn-metric').className = sys === 'metric'
+        ? 'px-2.5 py-1 rounded-lg bg-amber-400 text-stone-950 font-bold transition'
+        : 'px-2.5 py-1 rounded-lg text-stone-400 hover:text-white transition';
+      document.getElementById('unitBtn-imperial').className = sys === 'imperial'
+        ? 'px-2.5 py-1 rounded-lg bg-amber-400 text-stone-950 font-bold transition'
+        : 'px-2.5 py-1 rounded-lg text-stone-400 hover:text-white transition';
+      renderIngredients();
+      renderSteps();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function adjustServings(delta) {
+      playKitchenBell('tick');
+      STATE.servings = Math.max(1, Math.min(24, STATE.servings + delta));
+      renderIngredients();
+      renderSteps();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function setScaleMultiplier(mult) {
+      playKitchenBell('tick');
+      const r = getActiveRecipe();
+      STATE.servings = Math.max(1, Math.round(r.baseServings * mult));
+      renderIngredients();
+      renderSteps();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function toggleIngredient(idx) {
+      playKitchenBell('tick');
+      if (STATE.checkedIngredients.has(idx)) STATE.checkedIngredients.delete(idx);
+      else STATE.checkedIngredients.add(idx);
+      renderIngredients();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function resetCheckedIngredients() {
+      playKitchenBell('tick');
+      STATE.checkedIngredients.clear();
+      renderIngredients();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function toggleSubstitution(idx) {
+      playKitchenBell('tick');
+      if (STATE.openSubstitutions.has(idx)) STATE.openSubstitutions.delete(idx);
+      else STATE.openSubstitutions.add(idx);
+      renderIngredients();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function toggleStepComplete(idx) {
+      playKitchenBell('tick');
+      if (STATE.completedSteps.has(idx)) STATE.completedSteps.delete(idx);
+      else STATE.completedSteps.add(idx);
+      renderSteps();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function copyShoppingList() {
+      playKitchenBell('tick');
+      const r = getActiveRecipe();
+      const missing = r.ingredients
+        .map((ing, idx) => ({ ing, idx }))
+        .filter(item => !STATE.checkedIngredients.has(item.idx))
+        .map(item => `• ${getScaledIngredientDisplay(item.ing, r)} — ${item.ing.name}`);
+
+      if (missing.length === 0) {
+        showToast('All ingredients are already gathered in your prep list!');
+        return;
+      }
+
+      const text = `${r.title} (${STATE.servings} ${r.yieldNoun}):\n` + missing.join('\n');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).catch(() => {});
+      }
+      showToast(`Copied ${missing.length} unchecked items to your grocery clipboard.`);
+    }
+
+    function markDishCooked() {
+      playKitchenBell('bell');
+      const r = getActiveRecipe();
+      showToast(`Logged "${r.title}" as cooked today! Chef’s kiss.`);
+    }
+
+    // =========================================================================
+    // 7. FLOATING MULTI-TIMER DOCK ENGINE
+    // =========================================================================
+    function startTimer(label, secs) {
+      playKitchenBell('tick');
+      const id = `tm-${Date.now()}-${Math.floor(Math.random() * 999)}`;
+      STATE.timers.push({
+        id,
+        label,
+        remainingSecs: secs,
+        totalSecs: secs,
+        running: true,
+        finished: false
+      });
+      renderTimersDock();
+      showToast(`Started timer: ${label}`);
+    }
+
+    function toggleTimerPause(id) {
+      const tm = STATE.timers.find(t => t.id === id);
+      if (!tm || tm.finished) return;
+      playKitchenBell('tick');
+      tm.running = !tm.running;
+      renderTimersDock();
+    }
+
+    function addMinuteToTimer(id) {
+      const tm = STATE.timers.find(t => t.id === id);
+      if (!tm) return;
+      playKitchenBell('tick');
+      tm.remainingSecs += 60;
+      tm.totalSecs += 60;
+      tm.finished = false;
+      tm.running = true;
+      renderTimersDock();
+    }
+
+    function removeTimer(id) {
+      STATE.timers = STATE.timers.filter(t => t.id !== id);
+      renderTimersDock();
+    }
+
+    function clearFinishedTimers() {
+      STATE.timers = STATE.timers.filter(t => !t.finished);
+      renderTimersDock();
+    }
+
+    function renderTimersDock() {
+      const dock = document.getElementById('timersDock');
+      const list = document.getElementById('timersDockList');
+      const cookStrip = document.getElementById('cookActiveTimersStrip');
+
+      if (cookStrip) {
+        cookStrip.innerHTML = STATE.timers.map(tm => `
+          <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-mono ${
+            tm.finished ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200 animate-pulse' : 'bg-espresso-950/90 border-amber-400/35 text-amber-200'
+          }">
+            <span>${escapeHtml(tm.label)}:</span>
+            <strong class="tabular-nums">${tm.finished ? 'DONE!' : formatClockSeconds(tm.remainingSecs)}</strong>
+            ${!tm.finished ? `<button type="button" onclick="toggleTimerPause('${tm.id}')" class="underline text-[11px]">${tm.running ? 'Pause' : 'Go'}</button>` : ''}
+            <button type="button" onclick="removeTimer('${tm.id}')" aria-label="Dismiss timer" class="text-stone-400 hover:text-white ml-1">×</button>
+          </div>
+        `).join('');
+      }
+
+      if (STATE.timers.length === 0) {
+        dock.classList.add('hidden');
+        return;
+      }
+      dock.classList.remove('hidden');
+
+      list.innerHTML = STATE.timers.map(tm => {
+        const pct = Math.max(0, Math.min(100, ((tm.totalSecs - tm.remainingSecs) / Math.max(1, tm.totalSecs)) * 100));
+        return `
+          <div class="rounded-xl p-2.5 border ${tm.finished ? 'bg-emerald-500/20 border-emerald-400 animate-pulse' : 'bg-espresso-950/90 border-white/10'}">
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <span class="text-[11px] font-medium text-stone-200 truncate">${escapeHtml(tm.label)}</span>
+              <span class="font-mono font-bold text-sm tabular-nums ${tm.finished ? 'text-emerald-300' : 'text-amber-300'}">${tm.finished ? 'DONE!' : formatClockSeconds(tm.remainingSecs)}</span>
+            </div>
+            <div class="w-full h-1 rounded-full bg-stone-800 overflow-hidden mb-2">
+              <div class="h-full bg-amber-400 transition-all" style="width: ${pct}%;"></div>
+            </div>
+            <div class="flex items-center justify-between gap-1 text-[10px] font-mono">
+              <div class="flex items-center gap-1">
+                ${!tm.finished ? `<button type="button" onclick="toggleTimerPause('${tm.id}')" class="px-2 py-0.5 rounded bg-white/10 hover:bg-white/20 text-white">${tm.running ? 'Pause' : 'Resume'}</button>` : ''}
+                <button type="button" onclick="addMinuteToTimer('${tm.id}')" class="px-2 py-0.5 rounded bg-white/10 hover:bg-white/20 text-amber-200">+1m</button>
+              </div>
+              <button type="button" onclick="removeTimer('${tm.id}')" class="text-stone-400 hover:text-rose-400 px-1.5">Dismiss</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    setInterval(() => {
+      let dirty = false;
+      STATE.timers.forEach(tm => {
+        if (tm.running && !tm.finished) {
+          tm.remainingSecs -= 1;
+          dirty = true;
+          if (tm.remainingSecs <= 0) {
+            tm.remainingSecs = 0;
+            tm.running = false;
+            tm.finished = true;
+            playKitchenBell('bell');
+            showToast(`Timer Complete: ${tm.label}!`);
+          }
+        }
+      });
+      if (dirty) renderTimersDock();
+    }, 1000);
+
+    // =========================================================================
+    // 8. FULLSCREEN HANDS-FREE COOK MODE (+ WAKE LOCK + SPEECH SYNTHESIS)
+    // =========================================================================
+    async function openCookMode(stepIdx = 0) {
+      playKitchenBell('tick');
+      STATE.cookStepIdx = stepIdx;
+      renderCookModeStep();
+      document.getElementById('cookModeModal').showModal();
+
+      if ('wakeLock' in navigator) {
+        try {
+          STATE.wakeLock = await navigator.wakeLock.request('screen');
+          document.getElementById('wakeLockBadge').classList.remove('hidden');
+        } catch {}
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeCookMode() {
+      document.getElementById('cookModeModal').close();
+      if (window.speechSynthesis) window.speechSynthesis.cancel();
+      if (STATE.wakeLock) {
+        STATE.wakeLock.release().catch(() => {});
+        STATE.wakeLock = null;
+      }
+    }
+
+    function stepCookMode(delta) {
+      const r = getActiveRecipe();
+      const next = STATE.cookStepIdx + delta;
+      if (next >= r.steps.length) {
+        closeCookMode();
+        markDishCooked();
+        return;
+      }
+      if (next < 0) return;
+      playKitchenBell('tick');
+      if (window.speechSynthesis) window.speechSynthesis.cancel();
+      STATE.cookStepIdx = next;
+      renderCookModeStep();
+    }
+
+    function renderCookModeStep() {
+      const r = getActiveRecipe();
+      const st = r.steps[STATE.cookStepIdx];
+      document.getElementById('cookDishHeader').textContent = `${r.title} (${STATE.servings} ${r.yieldNoun})`;
+      document.getElementById('cookStepCounter').textContent = `Step ${STATE.cookStepIdx + 1} of ${r.steps.length}`;
+      document.getElementById('cookProgressBar').style.width = `${((STATE.cookStepIdx + 1) / r.steps.length) * 100}%`;
+
+      document.getElementById('cookStepTitle').textContent = st.title;
+      document.getElementById('cookStepText').textContent = st.text;
+
+      const chipsHtml = (st.ingIndexes || []).map(iIdx => {
+        const ing = r.ingredients[iIdx];
+        if (!ing) return '';
+        return `<span class="text-xs font-mono px-3 py-1 rounded-xl bg-amber-400/15 text-amber-200 border border-amber-400/30">${escapeHtml(getScaledIngredientDisplay(ing, r))} ${escapeHtml(ing.name.split(',')[0])}</span>`;
+      }).join('');
+      document.getElementById('cookStepChips').innerHTML = chipsHtml;
+
+      const timerSlot = document.getElementById('cookStepTimerSlot');
+      if (st.timerSecs) {
+        timerSlot.innerHTML = `
+          <button
+            type="button"
+            onclick="startTimer('${escapeHtml(st.timerLabel)}', ${st.timerSecs})"
+            class="px-5 py-3 rounded-2xl bg-amber-400/20 hover:bg-amber-400 text-amber-200 hover:text-stone-950 border border-amber-400/40 font-mono text-sm font-bold inline-flex items-center gap-2 transition"
+          >
+            <i data-lucide="timer" class="w-4 h-4"></i>
+            <span>Launch ${escapeHtml(st.timerLabel)}</span>
+          </button>
+        `;
+      } else {
+        timerSlot.innerHTML = '';
+      }
+
+      document.getElementById('cookPrevBtn').disabled = STATE.cookStepIdx === 0;
+      document.getElementById('cookNextLabel').textContent =
+        STATE.cookStepIdx === r.steps.length - 1 ? 'Finish & Serve' : 'Next Step';
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function readCurrentStepAloud() {
+      const r = getActiveRecipe();
+      const st = r.steps[STATE.cookStepIdx];
+      if (!('speechSynthesis' in window)) {
+        showToast('Speech narration is unavailable in this browser.');
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(`Step ${STATE.cookStepIdx + 1}: ${st.title}. ${st.text}`);
+      utter.rate = 0.96;
+      window.speechSynthesis.speak(utter);
+    }
+
+    // =========================================================================
+    // 9. TOAST & KEYBOARD NAVIGATION
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(msg) {
+      clearTimeout(toastTimer);
+      document.getElementById('toastText').textContent = msg;
+      document.getElementById('toastBar').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+      toastTimer = setTimeout(hideToast, 4500);
+    }
+
+    function hideToast() {
+      document.getElementById('toastBar').classList.add('hidden');
+    }
+
+    document.getElementById('cookModeModal').addEventListener('click', (e) => {
+      if (e.target.id === 'cookModeModal') closeCookMode();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (document.getElementById('cookModeModal').open) {
+        if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          stepCookMode(1);
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          stepCookMode(-1);
+        } else if (e.key === 'Escape') {
+          closeCookMode();
+        }
+      }
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+      renderAll();
+    });
+  </script>
+</body>
+</html>

@@ -58,7 +58,8 @@ Every daily challenge is executed under four core engineering pillars:
 | **037** | **Weather App & Atmospheric Forecast Hub** | Weather / Utility | [Day 037 Prototype](./day-037-weather/index.html) | ✅ Completed |
 | **038** | **Calendar & Event Scheduling Suite** | Productivity / Scheduling | [Day 038 Prototype](./day-038-calendar/index.html) | ✅ Completed |
 | **039** | **Testimonials & Social Proof Showcase Hub** | Marketing / Trust | [Day 039 Prototype](./day-039-testimonials/index.html) | ✅ Completed |
-| **040** | Recipe & Culinary Kitchen Studio | Lifestyle / Culinary | *Upcoming* | ⏳ Queued |
+| **040** | **Recipe & Culinary Kitchen Studio** | Lifestyle / Culinary | [Day 040 Prototype](./day-040-recipe/index.html) | ✅ Completed |
+| **041** | Workout Tracker & Performance Telemetry Studio | Fitness / Health | *Upcoming* | ⏳ Queued |
 
 ---
 
