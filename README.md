@@ -59,7 +59,8 @@ Every daily challenge is executed under four core engineering pillars:
 | **038** | **Calendar & Event Scheduling Suite** | Productivity / Scheduling | [Day 038 Prototype](./day-038-calendar/index.html) | ✅ Completed |
 | **039** | **Testimonials & Social Proof Showcase Hub** | Marketing / Trust | [Day 039 Prototype](./day-039-testimonials/index.html) | ✅ Completed |
 | **040** | **Recipe & Culinary Kitchen Studio** | Lifestyle / Culinary | [Day 040 Prototype](./day-040-recipe/index.html) | ✅ Completed |
-| **041** | Workout Tracker & Performance Telemetry Studio | Fitness / Health | *Upcoming* | ⏳ Queued |
+| **041** | **Workout Tracker & Performance Telemetry Studio** | Fitness / Health | [Day 041 Prototype](./day-041-workout-tracker/index.html) | ✅ Completed |
+| **042** | To-Do List & Daily Execution Studio | Productivity / Tasks | *Upcoming* | ⏳ Queued |
 
 ---
 
