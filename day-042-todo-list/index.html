@@ -1,0 +1,1255 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cadence Tasks | To-Do List &amp; Daily Execution Studio</title>
+  <meta name="description" content="Day 042 of Daily UI/UX Challenge: Cadence Focused Task Execution &amp; Pomodoro Studio featuring natural-language quick capture, List &amp; Kanban drag-and-drop, nested subtasks, daily completion ring, integrated Pomodoro focus timer, Undo recovery, and local storage persistence.">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Canvas Confetti CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            midnight: {
+              950: '#050711',
+              900: '#0a0f1f',
+              850: '#0f172a',
+              800: '#162038',
+            }
+          },
+          fontFamily: {
+            display: ['"Space Grotesk"', 'sans-serif'],
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap');
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #050711;
+      color: #f1f5f9;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .cadence-card {
+      background: rgba(11, 16, 32, 0.84);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .aurora-bg {
+      background-image:
+        radial-gradient(circle at 16% 10%, rgba(56, 189, 248, 0.13), transparent 42%),
+        radial-gradient(circle at 86% 14%, rgba(139, 92, 246, 0.12), transparent 40%),
+        radial-gradient(circle at 50% 90%, rgba(16, 185, 129, 0.08), transparent 46%);
+    }
+
+    .drag-over-target {
+      outline: 1.5px dashed rgba(56, 189, 248, 0.85);
+      background-color: rgba(56, 189, 248, 0.08) !important;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #050711;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e293b;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #38bdf8;
+    }
+  </style>
+</head>
+<body class="min-h-screen aurora-bg flex flex-col selection:bg-sky-400 selection:text-slate-950 overflow-x-hidden">
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="sticky top-0 z-40 cadence-card border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Mobile Sidebar Trigger -->
+        <button
+          type="button"
+          onclick="toggleMobileSidebar(true)"
+          aria-label="Open task navigation"
+          class="lg:hidden p-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300"
+        >
+          <i data-lucide="panel-left" class="w-4 h-4"></i>
+        </button>
+
+        <!-- Brand -->
+        <a href="../" class="flex items-center gap-2.5 group focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded-xl p-1" title="Back to Daily UI/UX Hub">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-400 via-cyan-400 to-violet-500 flex items-center justify-center shadow-lg shadow-sky-500/20 group-hover:scale-105 transition-transform">
+            <i data-lucide="check-square" class="w-5 h-5 text-slate-950 stroke-[2.4]"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="font-display font-bold text-base tracking-tight text-white">CADENCE</span>
+              <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-sky-400/15 text-sky-300 border border-sky-400/30">DAY 042</span>
+            </div>
+            <p class="text-[11px] text-slate-400 leading-none">Daily Execution Studio</p>
+          </div>
+        </a>
+      </div>
+
+      <!-- Search Filter Bar -->
+      <div class="relative flex-1 max-w-sm hidden md:block">
+        <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+        <input
+          id="taskSearchInput"
+          type="search"
+          placeholder="Search tasks, tags, subtasks... ( / )"
+          aria-label="Search tasks"
+          class="w-full bg-midnight-950/90 border border-white/10 focus:border-sky-400 rounded-xl pl-9 pr-3 py-1.5 text-xs text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-400/25 transition"
+        >
+      </div>
+
+      <!-- Right Controls: Layout Switcher, SFX Toggle, Clear Done -->
+      <div class="flex items-center gap-2">
+        <div class="inline-flex rounded-xl bg-midnight-950 p-1 border border-white/10 text-xs font-medium" role="tablist" aria-label="Task workspace layout">
+          <button type="button" role="tab" onclick="setViewLayout('list')" id="layoutTab-list" class="px-2.5 sm:px-3 py-1 rounded-lg bg-sky-400 text-slate-950 font-bold shadow transition flex items-center gap-1.5">
+            <i data-lucide="list" class="w-3.5 h-3.5"></i> List
+          </button>
+          <button type="button" role="tab" onclick="setViewLayout('board')" id="layoutTab-board" class="px-2.5 sm:px-3 py-1 rounded-lg text-slate-400 hover:text-white transition flex items-center gap-1.5">
+            <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i> Board
+          </button>
+        </div>
+
+        <button
+          type="button"
+          id="sfxBtn"
+          onclick="toggleSound()"
+          aria-pressed="false"
+          title="Toggle tactile audio feedback"
+          class="hidden sm:flex p-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-400 hover:text-white transition"
+        >
+          <i data-lucide="volume-x" id="sfxIcon" class="w-4 h-4"></i>
+        </button>
+
+        <button
+          type="button"
+          onclick="clearCompletedTasks()"
+          class="px-3 py-2 rounded-xl bg-white/5 hover:bg-rose-500/15 border border-white/10 hover:border-rose-400/35 text-xs font-mono text-slate-300 hover:text-rose-200 transition"
+        >
+          Clear Done
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- WORKSPACE SHELL -->
+  <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 flex gap-6 relative">
+
+    <!-- Mobile Backdrop -->
+    <div id="mobileBackdrop" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-40 hidden lg:hidden" onclick="toggleMobileSidebar(false)"></div>
+
+    <!-- LEFT SIDEBAR: PROGRESS RING, SMART LISTS, TAGS & POMODORO FOCUS POD -->
+    <aside
+      id="leftSidebar"
+      class="fixed lg:static inset-y-0 left-0 w-72 shrink-0 z-50 lg:z-auto transform -translate-x-full lg:translate-x-0 transition-transform duration-300 cadence-card lg:rounded-3xl p-4 sm:p-5 flex flex-col gap-5 overflow-y-auto max-h-screen lg:max-h-[calc(100vh-110px)]"
+      aria-label="Task filters and focus timer"
+    >
+      <!-- Mobile Close -->
+      <div class="flex items-center justify-between lg:hidden pb-2 border-b border-white/10">
+        <span class="font-display font-bold text-sm text-white">Task Workspace</span>
+        <button type="button" onclick="toggleMobileSidebar(false)" class="p-1.5 rounded-lg bg-white/5 text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Mobile Search -->
+      <div class="relative md:hidden">
+        <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+        <input
+          id="mobileTaskSearchInput"
+          type="search"
+          placeholder="Search tasks..."
+          aria-label="Search tasks mobile"
+          class="w-full bg-midnight-950/90 border border-white/10 focus:border-sky-400 rounded-xl pl-9 pr-3 py-1.5 text-xs text-white focus:outline-none"
+        >
+      </div>
+
+      <!-- Daily Execution Completion Ring -->
+      <section class="bg-midnight-950/75 rounded-2xl p-4 border border-white/10 flex items-center gap-4">
+        <div class="relative w-16 h-16 shrink-0 flex items-center justify-center">
+          <svg viewBox="0 0 64 64" class="w-full h-full -rotate-90">
+            <circle cx="32" cy="32" r="27" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="5"></circle>
+            <circle id="dailyProgressCircle" cx="32" cy="32" r="27" fill="none" stroke="#38bdf8" stroke-width="5" stroke-linecap="round" stroke-dasharray="169.6" stroke-dashoffset="169.6" class="transition-all duration-500"></circle>
+          </svg>
+          <span id="dailyPctText" class="absolute font-mono font-bold text-xs text-white tabular-nums">0%</span>
+        </div>
+
+        <div class="min-w-0">
+          <span class="text-[10px] font-mono uppercase tracking-wider text-sky-300 font-bold block">Daily Momentum</span>
+          <strong id="dailyDoneRatio" class="font-display text-lg text-white tabular-nums block">0 / 0 Done</strong>
+          <span id="dailyRemainingTime" class="text-[11px] font-mono text-slate-400 tabular-nums block">0m remaining</span>
+        </div>
+      </section>
+
+      <!-- Smart Lists -->
+      <nav aria-label="Smart task lists" class="space-y-1" id="smartFilterNav"></nav>
+
+      <!-- Tags Filter -->
+      <section class="pt-4 border-t border-white/10 space-y-2">
+        <div class="flex items-center justify-between px-1">
+          <h2 class="text-[11px] font-mono uppercase tracking-wider text-slate-400 font-bold">Contexts &amp; Tags</h2>
+          <button type="button" onclick="setTagFilter('all')" class="text-[10px] font-mono text-sky-400 hover:underline">All</button>
+        </div>
+        <div id="tagFilterList" class="flex flex-wrap gap-1.5"></div>
+      </section>
+
+      <!-- Built-In Pomodoro Focus Pod -->
+      <section class="pt-4 border-t border-white/10 mt-auto space-y-2.5">
+        <div class="flex items-center justify-between px-1">
+          <span class="text-[11px] font-mono uppercase tracking-wider text-violet-300 font-bold flex items-center gap-1.5">
+            <i data-lucide="timer" class="w-3.5 h-3.5"></i> Focus Timer
+          </span>
+          <span id="pomoModeLabel" class="text-[10px] font-mono text-slate-400">25m Sprint</span>
+        </div>
+
+        <div class="bg-midnight-950/90 rounded-2xl p-3.5 border border-violet-400/25 space-y-2.5">
+          <p id="pomoTaskTitle" class="text-xs font-medium text-slate-200 line-clamp-1">Select “Focus” on any task below</p>
+          <div class="flex items-center justify-between">
+            <span id="pomoClock" class="font-mono font-bold text-2xl text-white tabular-nums">25:00</span>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="togglePomodoro()" id="pomoToggleBtn" class="px-3 py-1.5 rounded-xl bg-violet-500 hover:bg-violet-400 text-white text-xs font-bold transition">Start</button>
+              <button type="button" onclick="resetPomodoro(25)" title="Reset 25m" class="p-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 transition">
+                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+          <div class="flex gap-1.5 text-[10px] font-mono pt-1">
+            <button type="button" onclick="resetPomodoro(25)" class="flex-1 py-1 rounded-lg bg-white/5 hover:bg-violet-500/20 text-slate-300">25m Focus</button>
+            <button type="button" onclick="resetPomodoro(5)" class="flex-1 py-1 rounded-lg bg-white/5 hover:bg-emerald-500/20 text-emerald-300">5m Break</button>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onclick="resetSampleTasks()"
+          class="w-full py-2 rounded-xl bg-white/[0.03] hover:bg-white/[0.08] border border-white/10 text-[11px] font-mono text-slate-400 hover:text-white transition"
+        >
+          Restore Sample Tasks
+        </button>
+      </section>
+    </aside>
+
+    <!-- MAIN EXECUTION CANVAS -->
+    <main class="flex-1 space-y-5 min-w-0">
+
+      <!-- Quick Capture Composer Card -->
+      <section class="cadence-card rounded-3xl p-4 sm:p-5 border border-sky-400/25 shadow-xl">
+        <form onsubmit="handleAddTask(event)" class="space-y-3">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-xl bg-sky-400/15 border border-sky-400/30 text-sky-300 flex items-center justify-center shrink-0">
+              <i data-lucide="plus" class="w-4 h-4 stroke-[2.5]"></i>
+            </div>
+            <input
+              id="quickTaskInput"
+              type="text"
+              required
+              maxlength="120"
+              placeholder="Capture a task... (Tip: use !p1, #design, @30m inline shortcuts or press N)"
+              aria-label="New task title"
+              class="flex-1 bg-transparent text-sm sm:text-base text-white placeholder-slate-400 focus:outline-none"
+            >
+            <button
+              type="submit"
+              class="px-4 py-2 rounded-xl bg-gradient-to-r from-sky-400 to-violet-500 hover:from-sky-300 hover:to-violet-400 text-slate-950 font-extrabold text-xs shadow-lg shadow-sky-500/20 transition shrink-0"
+            >
+              Add Task
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10 text-xs">
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="sr-only" for="quickPriority">Priority</label>
+              <select id="quickPriority" class="bg-midnight-950 border border-white/10 rounded-lg px-2.5 py-1 text-[11px] font-mono text-slate-200 focus:outline-none">
+                <option value="p1">!P1 Urgent</option>
+                <option value="p2" selected>!P2 High</option>
+                <option value="p3">!P3 Normal</option>
+              </select>
+
+              <label class="sr-only" for="quickTag">Tag</label>
+              <select id="quickTag" class="bg-midnight-950 border border-white/10 rounded-lg px-2.5 py-1 text-[11px] font-mono text-slate-200 focus:outline-none">
+                <option value="engineering">#engineering</option>
+                <option value="design" selected>#design</option>
+                <option value="growth">#growth</option>
+                <option value="personal">#personal</option>
+              </select>
+
+              <label class="sr-only" for="quickDuration">Duration Estimate</label>
+              <select id="quickDuration" class="bg-midnight-950 border border-white/10 rounded-lg px-2.5 py-1 text-[11px] font-mono text-slate-200 focus:outline-none">
+                <option value="15">@15m</option>
+                <option value="25" selected>@25m</option>
+                <option value="45">@45m</option>
+                <option value="60">@60m</option>
+              </select>
+
+              <label class="sr-only" for="quickBucket">Status Bucket</label>
+              <select id="quickBucket" class="bg-midnight-950 border border-white/10 rounded-lg px-2.5 py-1 text-[11px] font-mono text-slate-200 focus:outline-none">
+                <option value="today" selected>Today</option>
+                <option value="backlog">Backlog</option>
+              </select>
+            </div>
+
+            <div class="flex items-center gap-2 text-[11px] font-mono text-slate-400">
+              <span>Sort:</span>
+              <select id="sortOrderSelect" onchange="setSortOrder(this.value)" aria-label="Sort tasks" class="bg-midnight-950 border border-white/10 rounded-lg px-2 py-1 text-[11px] text-slate-200 focus:outline-none">
+                <option value="manual">Manual Drag</option>
+                <option value="priority">Priority (P1→P3)</option>
+                <option value="duration">Shortest First</option>
+              </select>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <!-- ACTIVE HEADER STRIP -->
+      <div class="flex items-center justify-between px-1">
+        <h1 id="activeViewHeading" class="font-display font-bold text-xl sm:text-2xl text-white">Today's Execution</h1>
+        <span id="visibleTasksCount" class="text-xs font-mono text-slate-400 tabular-nums">0 tasks</span>
+      </div>
+
+      <!-- TASK STAGE (LIST OR KANBAN BOARD) -->
+      <section id="tasksStage" aria-live="polite"></section>
+
+    </main>
+  </div>
+
+  <!-- TOAST WITH UNDO RECOVERY -->
+  <div id="toastBar" role="status" aria-live="polite" class="hidden fixed bottom-5 right-5 z-50 cadence-card border border-sky-400/40 rounded-2xl px-4 py-3 shadow-2xl flex items-center gap-3 max-w-sm">
+    <i data-lucide="sparkles" class="w-4 h-4 text-sky-400 shrink-0"></i>
+    <span id="toastText" class="text-xs font-medium text-white flex-1"></span>
+    <button type="button" id="toastUndoBtn" onclick="undoLastAction()" class="hidden px-2.5 py-1 rounded-lg bg-sky-400/20 hover:bg-sky-400 text-sky-200 hover:text-slate-950 text-[11px] font-mono font-bold transition">Undo</button>
+    <button type="button" onclick="hideToast()" class="text-slate-400 hover:text-white p-1" aria-label="Close notification">
+      <i data-lucide="x" class="w-3.5 h-3.5"></i>
+    </button>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="border-t border-white/10 bg-midnight-950/90 py-6 px-4 sm:px-6 lg:px-8 mt-8">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+      <div class="flex items-center gap-2">
+        <i data-lucide="check-square" class="w-4 h-4 text-sky-400"></i>
+        <span class="font-display font-bold text-slate-200">CADENCE EXECUTION STUDIO</span>
+        <span>· Day 042 Daily UI/UX</span>
+      </div>
+      <div class="flex items-center gap-4">
+        <a href="../day-041-workout-tracker/" class="hover:text-sky-300 transition">&larr; Day 041</a>
+        <a href="../" class="hover:text-sky-300 transition">Master Hub</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. INITIAL SAMPLE TASKS & CONFIGURATION
+    // =========================================================================
+    const SAMPLE_TASKS = [
+      {
+        id: 'tsk-1',
+        title: 'Ship responsive Task Execution Studio & Kanban drag-and-drop',
+        priority: 'p1',
+        tag: 'engineering',
+        durationMins: 45,
+        status: 'today',
+        completed: true,
+        subtasks: [
+          { text: 'Build circular momentum SVG gauge', done: true },
+          { text: 'Verify WCAG AA contrast & keyboard shortcuts', done: true }
+        ]
+      },
+      {
+        id: 'tsk-2',
+        title: 'Audit WCAG 2.1 focus states across dialog modals',
+        priority: 'p1',
+        tag: 'design',
+        durationMins: 25,
+        status: 'today',
+        completed: false,
+        subtasks: [
+          { text: 'Check dialog Escape & backdrop dismissal', done: true },
+          { text: 'Verify aria-live status announcements', done: false },
+          { text: 'Export checklist tokens to Figma', done: false }
+        ]
+      },
+      {
+        id: 'tsk-3',
+        title: 'Finalize Q1 2027 Design Systems RFC architecture draft',
+        priority: 'p2',
+        tag: 'design',
+        durationMins: 45,
+        status: 'today',
+        completed: false,
+        subtasks: [
+          { text: 'Outline semantic color scales', done: false },
+          { text: 'Add fluid clamp() typography table', done: false }
+        ]
+      },
+      {
+        id: 'tsk-4',
+        title: 'Optimize edge cache headers & bundle preload latency',
+        priority: 'p2',
+        tag: 'engineering',
+        durationMins: 30,
+        status: 'today',
+        completed: false,
+        subtasks: []
+      },
+      {
+        id: 'tsk-5',
+        title: 'Publish weekly product changelog highlights to community',
+        priority: 'p3',
+        tag: 'growth',
+        durationMins: 15,
+        status: 'today',
+        completed: false,
+        subtasks: []
+      },
+      {
+        id: 'tsk-6',
+        title: '45-minute evening zone-2 run & hydration stretch',
+        priority: 'p2',
+        tag: 'personal',
+        durationMins: 45,
+        status: 'backlog',
+        completed: false,
+        subtasks: []
+      },
+      {
+        id: 'tsk-7',
+        title: 'Prototype zero-dependency markdown parser benchmark',
+        priority: 'p3',
+        tag: 'engineering',
+        durationMins: 60,
+        status: 'backlog',
+        completed: false,
+        subtasks: [
+          { text: 'Write inline regex unit cases', done: false }
+        ]
+      }
+    ];
+
+    const STORAGE_KEY = 'cadence_day042_tasks_v1';
+
+    const PRIORITY_META = {
+      p1: { label: 'P1 Urgent', rank: 1, cls: 'bg-rose-500/20 text-rose-300 border-rose-400/40' },
+      p2: { label: 'P2 High',   rank: 2, cls: 'bg-amber-400/15 text-amber-300 border-amber-400/35' },
+      p3: { label: 'P3 Normal', rank: 3, cls: 'bg-sky-400/15 text-sky-300 border-sky-400/30' }
+    };
+
+    const TAG_COLORS = {
+      engineering: 'text-cyan-300 bg-cyan-400/10 border-cyan-400/25',
+      design:      'text-violet-300 bg-violet-400/10 border-violet-400/25',
+      growth:      'text-emerald-300 bg-emerald-400/10 border-emerald-400/25',
+      personal:    'text-amber-200 bg-amber-400/10 border-amber-400/25'
+    };
+
+    // =========================================================================
+    // 2. STATE
+    // =========================================================================
+    const STATE = {
+      tasks: [],
+      layout: 'list',         // 'list' | 'board'
+      smartFilter: 'today',   // 'today' | 'all' | 'p1' | 'backlog' | 'completed'
+      tagFilter: 'all',
+      sortOrder: 'manual',    // 'manual' | 'priority' | 'duration'
+      searchQuery: '',
+      expandedTaskIds: new Set(['tsk-2']),
+      focusedTaskId: 'tsk-2',
+      pomoTotalSecs: 25 * 60,
+      pomoRemSecs: 25 * 60,
+      pomoRunning: false,
+      draggedTaskId: null,
+      undoSnapshot: null,
+      soundEnabled: false
+    };
+
+    function loadTasks() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            STATE.tasks = parsed;
+            return;
+          }
+        }
+      } catch {}
+      STATE.tasks = JSON.parse(JSON.stringify(SAMPLE_TASKS));
+    }
+
+    function saveTasks() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(STATE.tasks));
+      } catch {}
+    }
+
+    function resetSampleTasks() {
+      playTone('chime');
+      STATE.undoSnapshot = JSON.parse(JSON.stringify(STATE.tasks));
+      STATE.tasks = JSON.parse(JSON.stringify(SAMPLE_TASKS));
+      saveTasks();
+      renderAll();
+      showToast('Restored default daily execution queue.', true);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // =========================================================================
+    // 3. WEB AUDIO SYNTHESIS
+    // =========================================================================
+    let audioCtx = null;
+    function playTone(type = 'pop') {
+      if (!STATE.soundEnabled) return;
+      try {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (!audioCtx) return;
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+
+        if (type === 'pop') {
+          const o = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          o.type = 'sine';
+          o.frequency.setValueAtTime(520, now);
+          o.frequency.exponentialRampToValueAtTime(860, now + 0.06);
+          g.gain.setValueAtTime(0.06, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+          o.connect(g); g.connect(audioCtx.destination);
+          o.start(now); o.stop(now + 0.07);
+        } else if (type === 'chime') {
+          [587.33, 783.99, 1046.5].forEach((f, i) => {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = 'triangle';
+            o.frequency.setValueAtTime(f, now + i * 0.07);
+            g.gain.setValueAtTime(0.07, now + i * 0.07);
+            g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.07 + 0.2);
+            o.connect(g); g.connect(audioCtx.destination);
+            o.start(now + i * 0.07); o.stop(now + i * 0.07 + 0.2);
+          });
+        }
+      } catch {}
+    }
+
+    function toggleSound() {
+      STATE.soundEnabled = !STATE.soundEnabled;
+      const btn = document.getElementById('sfxBtn');
+      const icon = document.getElementById('sfxIcon');
+      btn.setAttribute('aria-pressed', String(STATE.soundEnabled));
+      if (STATE.soundEnabled) {
+        icon.setAttribute('data-lucide', 'volume-2');
+        btn.classList.add('text-sky-300', 'border-sky-400/40');
+        playTone('pop');
+      } else {
+        icon.setAttribute('data-lucide', 'volume-x');
+        btn.classList.remove('text-sky-300', 'border-sky-400/40');
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 4. FILTERING & SORTING
+    // =========================================================================
+    function getFilteredTasks() {
+      const q = STATE.searchQuery.trim().toLowerCase();
+      let list = STATE.tasks.filter(t => {
+        if (STATE.layout === 'list') {
+          if (STATE.smartFilter === 'today' && t.status !== 'today' && !t.completed) return false;
+          if (STATE.smartFilter === 'p1' && (t.priority !== 'p1' || t.completed)) return false;
+          if (STATE.smartFilter === 'backlog' && (t.status !== 'backlog' || t.completed)) return false;
+          if (STATE.smartFilter === 'completed' && !t.completed) return false;
+        }
+        if (STATE.tagFilter !== 'all' && t.tag !== STATE.tagFilter) return false;
+        if (!q) return true;
+        const subText = (t.subtasks || []).map(s => s.text).join(' ');
+        return `${t.title} ${t.tag} ${subText}`.toLowerCase().includes(q);
+      });
+
+      if (STATE.sortOrder === 'priority') {
+        list = [...list].sort((a, b) => PRIORITY_META[a.priority].rank - PRIORITY_META[b.priority].rank);
+      } else if (STATE.sortOrder === 'duration') {
+        list = [...list].sort((a, b) => a.durationMins - b.durationMins);
+      }
+      return list;
+    }
+
+    // =========================================================================
+    // 5. RENDERERS
+    // =========================================================================
+    function renderSidebar() {
+      // Daily Momentum (tasks in Today or Done today)
+      const activeScope = STATE.tasks.filter(t => t.status === 'today' || t.completed);
+      const doneCount = activeScope.filter(t => t.completed).length;
+      const totalCount = activeScope.length;
+      const pct = totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0;
+      const remMins = activeScope.filter(t => !t.completed).reduce((s, t) => s + t.durationMins, 0);
+
+      const circ = 169.6;
+      document.getElementById('dailyProgressCircle').style.strokeDashoffset = (circ * (1 - pct / 100)).toFixed(1);
+      document.getElementById('dailyPctText').textContent = `${pct}%`;
+      document.getElementById('dailyDoneRatio').textContent = `${doneCount} / ${totalCount} Done`;
+      document.getElementById('dailyRemainingTime').textContent = remMins >= 60
+        ? `${Math.floor(remMins / 60)}h ${remMins % 60}m remaining`
+        : `${remMins}m remaining`;
+
+      // Smart Lists
+      const smartItems = [
+        { id: 'today', label: 'Today Focus', icon: 'flame', count: STATE.tasks.filter(t => t.status === 'today' || t.completed).length },
+        { id: 'all', label: 'All Tasks', icon: 'layers', count: STATE.tasks.length },
+        { id: 'p1', label: 'Urgent (!P1)', icon: 'zap', count: STATE.tasks.filter(t => t.priority === 'p1' && !t.completed).length },
+        { id: 'backlog', label: 'Backlog', icon: 'inbox', count: STATE.tasks.filter(t => t.status === 'backlog' && !t.completed).length },
+        { id: 'completed', label: 'Completed', icon: 'check', count: STATE.tasks.filter(t => t.completed).length }
+      ];
+
+      document.getElementById('smartFilterNav').innerHTML = smartItems.map(item => {
+        const active = STATE.smartFilter === item.id;
+        return `
+          <button
+            type="button"
+            onclick="setSmartFilter('${item.id}')"
+            class="w-full px-3 py-2 rounded-xl flex items-center justify-between text-xs transition border ${
+              active
+                ? 'bg-sky-400/15 text-white border-sky-400/40 font-semibold'
+                : 'bg-transparent hover:bg-white/5 text-slate-300 border-transparent'
+            }"
+          >
+            <div class="flex items-center gap-2.5">
+              <i data-lucide="${item.icon}" class="w-3.5 h-3.5 ${active ? 'text-sky-400' : 'text-slate-400'}"></i>
+              <span>${item.label}</span>
+            </div>
+            <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-white/5 text-slate-400 tabular-nums">${item.count}</span>
+          </button>
+        `;
+      }).join('');
+
+      // Tag Chips
+      const tags = ['all', 'engineering', 'design', 'growth', 'personal'];
+      document.getElementById('tagFilterList').innerHTML = tags.map(tag => {
+        const active = STATE.tagFilter === tag;
+        return `
+          <button
+            type="button"
+            onclick="setTagFilter('${tag}')"
+            class="px-2.5 py-1 rounded-lg text-[11px] font-mono transition border ${
+              active
+                ? 'bg-sky-400 text-slate-950 border-sky-400 font-bold'
+                : 'bg-white/5 hover:bg-white/10 text-slate-300 border-white/10'
+            }"
+          >
+            ${tag === 'all' ? 'All Tags' : '#' + tag}
+          </button>
+        `;
+      }).join('');
+
+      // Focused Task inside Pomodoro Pod
+      const focused = STATE.tasks.find(t => t.id === STATE.focusedTaskId);
+      document.getElementById('pomoTaskTitle').textContent = focused
+        ? focused.title
+        : 'Select “Focus” on any task';
+    }
+
+    function renderListView(items) {
+      if (items.length === 0) {
+        return `
+          <div class="cadence-card rounded-3xl p-12 text-center">
+            <div class="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-sky-400 mx-auto mb-3">
+              <i data-lucide="sparkles" class="w-6 h-6"></i>
+            </div>
+            <h3 class="font-display font-bold text-white text-base">Clear horizon!</h3>
+            <p class="text-xs text-slate-400 mt-1">No tasks match this view right now. Capture a new task above or switch filters.</p>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="space-y-2.5">
+          ${items.map(t => {
+            const pMeta = PRIORITY_META[t.priority] || PRIORITY_META.p2;
+            const tCls = TAG_COLORS[t.tag] || 'text-slate-300 bg-white/5 border-white/10';
+            const expanded = STATE.expandedTaskIds.has(t.id);
+            const subDone = (t.subtasks || []).filter(s => s.done).length;
+            const subTotal = (t.subtasks || []).length;
+            const isPomoTarget = STATE.focusedTaskId === t.id;
+
+            return `
+              <article
+                draggable="true"
+                ondragstart="handleTaskDragStart(event, '${t.id}')"
+                ondragover="handleListDragOver(event)"
+                ondragleave="handleDragLeave(event)"
+                ondrop="handleListDrop(event, '${t.id}')"
+                ondragend="handleDragEnd(event)"
+                class="cadence-card rounded-2xl border transition ${
+                  t.completed ? 'opacity-60 border-white/5' : isPomoTarget ? 'border-violet-400/50 shadow-lg shadow-violet-500/10' : 'border-white/10 hover:border-sky-400/35'
+                }"
+              >
+                <div class="p-3.5 sm:p-4 flex items-start gap-3">
+                  <span class="hidden sm:flex pt-1 text-slate-600 cursor-grab active:cursor-grabbing" title="Drag to reorder">
+                    <i data-lucide="grip-vertical" class="w-4 h-4"></i>
+                  </span>
+
+                  <!-- Completion Checkbox -->
+                  <button
+                    type="button"
+                    onclick="toggleTaskComplete('${t.id}')"
+                    aria-pressed="${t.completed}"
+                    aria-label="Mark ${escapeHtml(t.title)} complete"
+                    class="w-5 h-5 mt-0.5 rounded-md border flex items-center justify-center shrink-0 transition ${
+                      t.completed
+                        ? 'bg-emerald-400 border-emerald-400 text-slate-950'
+                        : 'bg-white/5 border-white/25 hover:border-sky-400'
+                    }"
+                  >
+                    ${t.completed ? '<i data-lucide="check" class="w-3.5 h-3.5 stroke-[3]"></i>' : ''}
+                  </button>
+
+                  <!-- Title + Metadata -->
+                  <div class="flex-1 min-w-0 space-y-1.5">
+                    <div class="flex items-start justify-between gap-2">
+                      <h3 class="text-xs sm:text-sm font-semibold leading-snug ${t.completed ? 'line-through text-slate-400' : 'text-white'}">
+                        ${escapeHtml(t.title)}
+                      </h3>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-1.5 text-[10px] font-mono">
+                      <span class="px-2 py-0.5 rounded border ${pMeta.cls}">${pMeta.label}</span>
+                      <span class="px-2 py-0.5 rounded border ${tCls}">#${escapeHtml(t.tag)}</span>
+                      <span class="px-2 py-0.5 rounded bg-white/5 text-slate-300 border border-white/10 tabular-nums">⏱ ${t.durationMins}m</span>
+                      ${subTotal > 0 ? `<span class="px-2 py-0.5 rounded bg-white/5 text-slate-300 border border-white/10 tabular-nums">✓ ${subDone}/${subTotal} steps</span>` : ''}
+                    </div>
+                  </div>
+
+                  <!-- Right Actions -->
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onclick="focusTaskInPomo('${t.id}')"
+                      title="Focus this task in Pomodoro timer"
+                      class="px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold border transition flex items-center gap-1 ${
+                        isPomoTarget
+                          ? 'bg-violet-500 text-white border-violet-400'
+                          : 'bg-white/5 hover:bg-violet-500/20 text-slate-300 hover:text-violet-200 border-white/10'
+                      }"
+                    >
+                      <i data-lucide="play" class="w-3 h-3"></i>
+                      <span class="hidden sm:inline">Focus</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onclick="toggleTaskExpand('${t.id}')"
+                      aria-expanded="${expanded}"
+                      title="Toggle subtasks"
+                      class="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white transition"
+                    >
+                      <i data-lucide="${expanded ? 'chevron-down' : 'chevron-right'}" class="w-4 h-4"></i>
+                    </button>
+
+                    <button
+                      type="button"
+                      onclick="deleteTask('${t.id}')"
+                      title="Delete task"
+                      class="p-1.5 rounded-lg bg-white/5 hover:bg-rose-500/20 text-slate-400 hover:text-rose-300 transition"
+                    >
+                      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                  </div>
+                </div>
+
+                ${expanded ? `
+                  <div class="px-4 sm:px-11 pb-4 pt-2 border-t border-white/5 space-y-2">
+                    <div class="space-y-1.5">
+                      ${(t.subtasks || []).map((st, sIdx) => `
+                        <label class="flex items-center gap-2.5 text-xs cursor-pointer group">
+                          <input
+                            type="checkbox"
+                            ${st.done ? 'checked' : ''}
+                            onchange="toggleSubtask('${t.id}', ${sIdx})"
+                            class="accent-sky-400 rounded"
+                          >
+                          <span class="${st.done ? 'line-through text-slate-500' : 'text-slate-300 group-hover:text-white'}">${escapeHtml(st.text)}</span>
+                        </label>
+                      `).join('')}
+                    </div>
+
+                    <form onsubmit="addSubtask(event, '${t.id}')" class="flex items-center gap-2 pt-1">
+                      <input
+                        type="text"
+                        required
+                        maxlength="80"
+                        placeholder="+ Add subtask step..."
+                        class="flex-1 bg-midnight-950/90 border border-white/10 focus:border-sky-400 rounded-lg px-2.5 py-1 text-xs text-white placeholder-slate-500 focus:outline-none"
+                      >
+                      <button type="submit" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-sky-400 hover:text-slate-950 text-[11px] font-mono font-bold transition">Add</button>
+                    </form>
+                  </div>
+                ` : ''}
+              </article>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function renderBoardView(items) {
+      const cols = [
+        { id: 'backlog', title: 'Backlog', accent: 'border-slate-500/40', dot: 'bg-slate-400' },
+        { id: 'today',   title: 'Today Focus', accent: 'border-sky-400/40', dot: 'bg-sky-400' },
+        { id: 'done',    title: 'Completed', accent: 'border-emerald-400/40', dot: 'bg-emerald-400' }
+      ];
+
+      return `
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
+          ${cols.map(col => {
+            const colTasks = items.filter(t => {
+              if (col.id === 'done') return t.completed;
+              if (col.id === 'today') return !t.completed && t.status === 'today';
+              return !t.completed && t.status === 'backlog';
+            });
+
+            return `
+              <div
+                ondragover="handleListDragOver(event)"
+                ondragleave="handleDragLeave(event)"
+                ondrop="handleBoardDrop(event, '${col.id}')"
+                class="cadence-card rounded-3xl p-4 border ${col.accent} min-h-[340px] space-y-3"
+              >
+                <div class="flex items-center justify-between pb-2 border-b border-white/10">
+                  <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full ${col.dot}"></span>
+                    <h3 class="font-display font-bold text-sm text-white">${col.title}</h3>
+                  </div>
+                  <span class="font-mono text-[11px] px-2 py-0.5 rounded bg-white/5 text-slate-400 tabular-nums">${colTasks.length}</span>
+                </div>
+
+                <div class="space-y-2.5">
+                  ${colTasks.map(t => {
+                    const pMeta = PRIORITY_META[t.priority] || PRIORITY_META.p2;
+                    return `
+                      <div
+                        draggable="true"
+                        ondragstart="handleTaskDragStart(event, '${t.id}')"
+                        ondragend="handleDragEnd(event)"
+                        class="bg-midnight-950/90 border border-white/10 hover:border-sky-400/40 rounded-2xl p-3.5 cursor-grab active:cursor-grabbing space-y-2.5 transition"
+                      >
+                        <div class="flex items-start justify-between gap-2">
+                          <span class="text-[10px] font-mono px-2 py-0.5 rounded border ${pMeta.cls}">${pMeta.label}</span>
+                          <button type="button" onclick="toggleTaskComplete('${t.id}')" class="text-slate-400 hover:text-emerald-400" title="Toggle done">
+                            <i data-lucide="check-square" class="w-4 h-4 ${t.completed ? 'text-emerald-400' : ''}"></i>
+                          </button>
+                        </div>
+                        <p class="text-xs font-semibold text-white leading-snug ${t.completed ? 'line-through text-slate-400' : ''}">${escapeHtml(t.title)}</p>
+                        <div class="flex items-center justify-between text-[10px] font-mono text-slate-400 pt-1 border-t border-white/5">
+                          <span>#${escapeHtml(t.tag)}</span>
+                          <span>⏱ ${t.durationMins}m</span>
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                  ${colTasks.length === 0 ? `<p class="text-[11px] font-mono text-slate-500 text-center py-8 border border-dashed border-white/10 rounded-2xl">Drop task here</p>` : ''}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function renderStage() {
+      const headings = {
+        today: "Today's Execution",
+        all: 'All Captured Tasks',
+        p1: 'Urgent Priority (!P1)',
+        backlog: 'Backlog Queue',
+        completed: 'Completed Tasks'
+      };
+      document.getElementById('activeViewHeading').textContent =
+        STATE.layout === 'board' ? 'Kanban Execution Board' : headings[STATE.smartFilter];
+
+      const visible = getFilteredTasks();
+      document.getElementById('visibleTasksCount').textContent = `${visible.length} task${visible.length === 1 ? '' : 's'}`;
+
+      const stage = document.getElementById('tasksStage');
+      stage.innerHTML = STATE.layout === 'list' ? renderListView(visible) : renderBoardView(visible);
+    }
+
+    function renderAll() {
+      renderSidebar();
+      renderStage();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 6. TASK MUTATION & NATURAL QUICK-ADD PARSER
+    // =========================================================================
+    function handleAddTask(e) {
+      e.preventDefault();
+      const input = document.getElementById('quickTaskInput');
+      let raw = input.value.trim();
+      if (!raw) return;
+
+      let priority = document.getElementById('quickPriority').value;
+      let tag = document.getElementById('quickTag').value;
+      let durationMins = parseInt(document.getElementById('quickDuration').value, 10) || 25;
+      const bucket = document.getElementById('quickBucket').value;
+
+      // Smart inline tokens: !p1/!p2/!p3, #engineering/#design/#growth/#personal, @15m/@30m/@45m/@60m
+      raw = raw.replace(/!(p[1-3])\b/gi, (_, p) => { priority = p.toLowerCase(); return ''; });
+      raw = raw.replace(/#(engineering|design|growth|personal)\b/gi, (_, t) => { tag = t.toLowerCase(); return ''; });
+      raw = raw.replace(/@(\d{1,3})m\b/gi, (_, m) => { durationMins = Math.max(5, Math.min(240, parseInt(m, 10))); return ''; });
+      const title = raw.replace(/\s+/g, ' ').trim();
+      if (!title) return;
+
+      STATE.undoSnapshot = JSON.parse(JSON.stringify(STATE.tasks));
+      const newTask = {
+        id: `tsk-${Date.now()}`,
+        title,
+        priority,
+        tag,
+        durationMins,
+        status: bucket,
+        completed: false,
+        subtasks: []
+      };
+
+      STATE.tasks.unshift(newTask);
+      saveTasks();
+      input.value = '';
+      playTone('chime');
+      renderAll();
+      showToast(`Added "${title}" (${priority.toUpperCase()} · ${durationMins}m).`, true);
+    }
+
+    function toggleTaskComplete(id) {
+      const t = STATE.tasks.find(x => x.id === id);
+      if (!t) return;
+      t.completed = !t.completed;
+      if (t.completed) {
+        if (t.status !== 'backlog') t.status = 'today';
+        playTone('chime');
+        const todayAll = STATE.tasks.filter(x => x.status === 'today' || x.completed);
+        if (todayAll.length > 0 && todayAll.every(x => x.completed) && typeof confetti === 'function') {
+          confetti({ particleCount: 95, spread: 75, origin: { y: 0.6 }, colors: ['#38bdf8', '#a78bfa', '#34d399'] });
+          showToast('100% Daily Tasks Completed! Outstanding focus.', false);
+        }
+      } else {
+        t.status = 'today';
+        playTone('pop');
+      }
+      saveTasks();
+      renderAll();
+    }
+
+    function toggleTaskExpand(id) {
+      playTone('pop');
+      if (STATE.expandedTaskIds.has(id)) STATE.expandedTaskIds.delete(id);
+      else STATE.expandedTaskIds.add(id);
+      renderStage();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function toggleSubtask(taskId, sIdx) {
+      const t = STATE.tasks.find(x => x.id === taskId);
+      if (!t || !t.subtasks[sIdx]) return;
+      playTone('pop');
+      t.subtasks[sIdx].done = !t.subtasks[sIdx].done;
+      saveTasks();
+      renderAll();
+    }
+
+    function addSubtask(e, taskId) {
+      e.preventDefault();
+      const t = STATE.tasks.find(x => x.id === taskId);
+      if (!t) return;
+      const inp = e.target.querySelector('input');
+      const txt = inp.value.trim();
+      if (!txt) return;
+      playTone('pop');
+      t.subtasks.push({ text: txt, done: false });
+      saveTasks();
+      renderAll();
+    }
+
+    function deleteTask(id) {
+      const target = STATE.tasks.find(x => x.id === id);
+      if (!target) return;
+      STATE.undoSnapshot = JSON.parse(JSON.stringify(STATE.tasks));
+      STATE.tasks = STATE.tasks.filter(x => x.id !== id);
+      saveTasks();
+      playTone('pop');
+      renderAll();
+      showToast(`Deleted "${target.title}".`, true);
+    }
+
+    function clearCompletedTasks() {
+      const completedCount = STATE.tasks.filter(t => t.completed).length;
+      if (completedCount === 0) {
+        showToast('No completed tasks to clear.', false);
+        return;
+      }
+      STATE.undoSnapshot = JSON.parse(JSON.stringify(STATE.tasks));
+      STATE.tasks = STATE.tasks.filter(t => !t.completed);
+      saveTasks();
+      playTone('pop');
+      renderAll();
+      showToast(`Archived ${completedCount} completed task${completedCount === 1 ? '' : 's'}.`, true);
+    }
+
+    // =========================================================================
+    // 7. DRAG AND DROP (REORDER IN LIST & MOVE COLUMNS IN BOARD)
+    // =========================================================================
+    function handleTaskDragStart(e, id) {
+      STATE.draggedTaskId = id;
+      e.dataTransfer.setData('text/plain', id);
+      e.dataTransfer.effectAllowed = 'move';
+    }
+
+    function handleListDragOver(e) {
+      e.preventDefault();
+      e.currentTarget.classList.add('drag-over-target');
+    }
+
+    function handleDragLeave(e) {
+      e.currentTarget.classList.remove('drag-over-target');
+    }
+
+    function handleDragEnd() {
+      document.querySelectorAll('.drag-over-target').forEach(el => el.classList.remove('drag-over-target'));
+    }
+
+    function handleListDrop(e, targetId) {
+      e.preventDefault();
+      handleDragEnd();
+      const draggedId = e.dataTransfer.getData('text/plain') || STATE.draggedTaskId;
+      if (!draggedId || draggedId === targetId) return;
+
+      const fromIdx = STATE.tasks.findIndex(t => t.id === draggedId);
+      const toIdx = STATE.tasks.findIndex(t => t.id === targetId);
+      if (fromIdx === -1 || toIdx === -1) return;
+
+      const [moved] = STATE.tasks.splice(fromIdx, 1);
+      STATE.tasks.splice(toIdx, 0, moved);
+      STATE.sortOrder = 'manual';
+      document.getElementById('sortOrderSelect').value = 'manual';
+      saveTasks();
+      playTone('pop');
+      renderAll();
+    }
+
+    function handleBoardDrop(e, targetCol) {
+      e.preventDefault();
+      handleDragEnd();
+      const draggedId = e.dataTransfer.getData('text/plain') || STATE.draggedTaskId;
+      const t = STATE.tasks.find(x => x.id === draggedId);
+      if (!t) return;
+
+      STATE.undoSnapshot = JSON.parse(JSON.stringify(STATE.tasks));
+      if (targetCol === 'done') {
+        t.completed = true;
+      } else {
+        t.completed = false;
+        t.status = targetCol;
+      }
+      saveTasks();
+      playTone('chime');
+      renderAll();
+      showToast(`Moved "${t.title}" to ${targetCol === 'done' ? 'Completed' : targetCol === 'today' ? 'Today Focus' : 'Backlog'}.`, true);
+    }
+
+    // =========================================================================
+    // 8. POMODORO FOCUS TIMER POD
+    // =========================================================================
+    function focusTaskInPomo(id) {
+      const t = STATE.tasks.find(x => x.id === id);
+      if (!t) return;
+      STATE.focusedTaskId = id;
+      const mins = Math.min(60, Math.max(5, t.durationMins || 25));
+      resetPomodoro(mins);
+      STATE.pomoRunning = true;
+      document.getElementById('pomoToggleBtn').textContent = 'Pause';
+      renderSidebar();
+      renderStage();
+      if (window.lucide) lucide.createIcons();
+      showToast(`Locked Pomodoro (${mins}m) onto "${t.title}".`, false);
+    }
+
+    function togglePomodoro() {
+      playTone('pop');
+      STATE.pomoRunning = !STATE.pomoRunning;
+      document.getElementById('pomoToggleBtn').textContent = STATE.pomoRunning ? 'Pause' : 'Start';
+    }
+
+    function resetPomodoro(mins = 25) {
+      playTone('pop');
+      STATE.pomoRunning = false;
+      STATE.pomoTotalSecs = mins * 60;
+      STATE.pomoRemSecs = mins * 60;
+      document.getElementById('pomoModeLabel').textContent = mins <= 10 ? `${mins}m Break` : `${mins}m Sprint`;
+      document.getElementById('pomoToggleBtn').textContent = 'Start';
+      updatePomoDisplay();
+    }
+
+    function updatePomoDisplay() {
+      const m = Math.floor(STATE.pomoRemSecs / 60);
+      const s = STATE.pomoRemSecs % 60;
+      document.getElementById('pomoClock').textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    setInterval(() => {
+      if (STATE.pomoRunning && STATE.pomoRemSecs > 0) {
+        STATE.pomoRemSecs -= 1;
+        updatePomoDisplay();
+        if (STATE.pomoRemSecs <= 0) {
+          STATE.pomoRunning = false;
+          document.getElementById('pomoToggleBtn').textContent = 'Start';
+          playTone('chime');
+          showToast('Focus sprint complete! Take a short breather.', false);
+        }
+      }
+    }, 1000);
+
+    // =========================================================================
+    // 9. NAVIGATION, SEARCH, TOAST & SHORTCUTS
+    // =========================================================================
+    function setViewLayout(layout) {
+      playTone('pop');
+      STATE.layout = layout;
+      document.getElementById('layoutTab-list').className = layout === 'list'
+        ? 'px-2.5 sm:px-3 py-1 rounded-lg bg-sky-400 text-slate-950 font-bold shadow transition flex items-center gap-1.5'
+        : 'px-2.5 sm:px-3 py-1 rounded-lg text-slate-400 hover:text-white transition flex items-center gap-1.5';
+      document.getElementById('layoutTab-board').className = layout === 'board'
+        ? 'px-2.5 sm:px-3 py-1 rounded-lg bg-sky-400 text-slate-950 font-bold shadow transition flex items-center gap-1.5'
+        : 'px-2.5 sm:px-3 py-1 rounded-lg text-slate-400 hover:text-white transition flex items-center gap-1.5';
+      renderAll();
+    }
+
+    function setSmartFilter(id) {
+      playTone('pop');
+      STATE.smartFilter = id;
+      if (STATE.layout === 'board') setViewLayout('list');
+      else renderAll();
+      toggleMobileSidebar(false);
+    }
+
+    function setTagFilter(tag) {
+      playTone('pop');
+      STATE.tagFilter = tag;
+      renderAll();
+      toggleMobileSidebar(false);
+    }
+
+    function setSortOrder(order) {
+      playTone('pop');
+      STATE.sortOrder = order;
+      renderStage();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function toggleMobileSidebar(open) {
+      const sb = document.getElementById('leftSidebar');
+      const bd = document.getElementById('mobileBackdrop');
+      if (open) {
+        sb.classList.remove('-translate-x-full');
+        bd.classList.remove('hidden');
+      } else {
+        sb.classList.add('-translate-x-full');
+        bd.classList.add('hidden');
+      }
+    }
+
+    let toastTimer = null;
+    function showToast(msg, canUndo = false) {
+      clearTimeout(toastTimer);
+      document.getElementById('toastText').textContent = msg;
+      const undoBtn = document.getElementById('toastUndoBtn');
+      if (canUndo && STATE.undoSnapshot) undoBtn.classList.remove('hidden');
+      else undoBtn.classList.add('hidden');
+      document.getElementById('toastBar').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+      toastTimer = setTimeout(hideToast, 5500);
+    }
+
+    function hideToast() {
+      document.getElementById('toastBar').classList.add('hidden');
+    }
+
+    function undoLastAction() {
+      if (!STATE.undoSnapshot) return;
+      STATE.tasks = STATE.undoSnapshot;
+      STATE.undoSnapshot = null;
+      saveTasks();
+      playTone('chime');
+      hideToast();
+      renderAll();
+    }
+
+    function syncSearchInputs(val) {
+      STATE.searchQuery = val;
+      const d = document.getElementById('taskSearchInput');
+      const m = document.getElementById('mobileTaskSearchInput');
+      if (d && d.value !== val) d.value = val;
+      if (m && m.value !== val) m.value = val;
+      renderStage();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    document.getElementById('taskSearchInput').addEventListener('input', (e) => syncSearchInputs(e.target.value));
+    document.getElementById('mobileTaskSearchInput').addEventListener('input', (e) => syncSearchInputs(e.target.value));
+
+    document.addEventListener('keydown', (e) => {
+      const tag = document.activeElement?.tagName;
+      const isEditing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+      if (e.key === '/' && !isEditing) {
+        e.preventDefault();
+        const s = document.getElementById('taskSearchInput');
+        if (s) s.focus();
+      } else if (e.key.toLowerCase() === 'n' && !isEditing && !e.ctrlKey && !e.metaKey) {
+        e.preventDefault();
+        document.getElementById('quickTaskInput').focus();
+      }
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+      loadTasks();
+      renderAll();
+      updatePomoDisplay();
+    });
+  </script>
+</body>
+</html>
