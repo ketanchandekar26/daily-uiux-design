@@ -1,0 +1,1305 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Osteria Nocturne | Food &amp; Craft Beverage Menu Studio</title>
+  <meta name="description" content="Day 043 of Daily UI/UX Challenge: Osteria Nocturne Fine Dining Menu &amp; Table Ordering Studio featuring dietary &amp; allergen filtering, sommelier beverage pairings, custom dish modifiers modal, chef's 5-course tasting experience, slide-out table order drawer with gratuity &amp; split-bill calculator, and kitchen ticket dispatch.">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Canvas Confetti CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            nocturne: {
+              950: '#090807',
+              900: '#12100e',
+              850: '#1a1714',
+              800: '#24201b',
+            },
+            champagne: {
+              200: '#fef08a',
+              300: '#fde047',
+              400: '#eab308',
+              500: '#ca8a04',
+            }
+          },
+          fontFamily: {
+            serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,600&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #090807;
+      color: #f6f3ee;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bistro-card {
+      background: rgba(20, 17, 14, 0.84);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(254, 240, 138, 0.09);
+    }
+
+    .candle-ambient {
+      background-image:
+        radial-gradient(circle at 18% 10%, rgba(234, 179, 8, 0.11), transparent 44%),
+        radial-gradient(circle at 84% 16%, rgba(225, 29, 72, 0.09), transparent 40%),
+        radial-gradient(circle at 50% 90%, rgba(52, 211, 153, 0.06), transparent 46%);
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #090807;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #2d2720;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #eab308;
+    }
+  </style>
+</head>
+<body class="min-h-screen candle-ambient flex flex-col selection:bg-amber-400 selection:text-stone-950 overflow-x-hidden">
+
+  <!-- TOP SERVICE & ORDER HEADER -->
+  <header class="sticky top-0 z-40 bistro-card border-b border-amber-400/15">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand + Hub Return -->
+      <div class="flex items-center gap-3">
+        <a href="../" class="flex items-center gap-2.5 group focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 rounded-xl p-1" title="Back to Daily UI/UX Hub">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-300 via-amber-500 to-rose-600 flex items-center justify-center shadow-lg shadow-amber-500/20 group-hover:scale-105 transition-transform">
+            <i data-lucide="utensils" class="w-4 h-4 text-stone-950 stroke-[2.4]"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="font-serif font-bold text-xl tracking-wide text-amber-50">OSTERIA NOCTURNE</span>
+              <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-400/15 text-amber-300 border border-amber-400/30">DAY 043</span>
+            </div>
+            <p class="text-[11px] text-stone-400 leading-none">Table #07 · Tasting Menu &amp; Bar</p>
+          </div>
+        </a>
+      </div>
+
+      <!-- Menu Search Input -->
+      <div class="relative flex-1 max-w-xs hidden md:block">
+        <i data-lucide="search" class="w-3.5 h-3.5 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+        <input
+          id="menuSearchInput"
+          type="search"
+          placeholder="Search truffle, yuzu, vegan... ( / )"
+          aria-label="Search food and beverage menu"
+          class="w-full bg-nocturne-950/90 border border-white/10 focus:border-amber-400 rounded-xl pl-9 pr-3 py-1.5 text-xs text-white placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-amber-400/25 transition"
+        >
+      </div>
+
+      <!-- Right Action Bar: Currency, Sound, Table Order Drawer -->
+      <div class="flex items-center gap-2">
+        <div class="inline-flex rounded-xl bg-nocturne-950 p-1 border border-white/10 text-[11px] font-mono" role="group" aria-label="Currency selector">
+          <button type="button" onclick="setCurrency('USD')" id="curBtn-USD" class="px-2 py-1 rounded-lg bg-amber-400 text-stone-950 font-bold transition">$</button>
+          <button type="button" onclick="setCurrency('EUR')" id="curBtn-EUR" class="px-2 py-1 rounded-lg text-stone-400 hover:text-white transition">€</button>
+          <button type="button" onclick="setCurrency('GBP')" id="curBtn-GBP" class="px-2 py-1 rounded-lg text-stone-400 hover:text-white transition">£</button>
+        </div>
+
+        <button
+          type="button"
+          id="sfxBtn"
+          onclick="toggleSound()"
+          aria-pressed="false"
+          title="Toggle tactile table audio cues"
+          class="hidden sm:flex p-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-stone-400 hover:text-white transition"
+        >
+          <i data-lucide="volume-x" id="sfxIcon" class="w-4 h-4"></i>
+        </button>
+
+        <button
+          type="button"
+          onclick="toggleOrderDrawer(true)"
+          class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-300 to-amber-500 hover:from-amber-200 hover:to-amber-400 text-stone-950 font-extrabold text-xs shadow-lg shadow-amber-500/20 flex items-center gap-2 transition active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+        >
+          <i data-lucide="shopping-bag" class="w-4 h-4 stroke-[2.3]"></i>
+          <span>Table Order</span>
+          <span id="orderBadgeCount" class="px-1.5 py-0.5 rounded-full bg-stone-950 text-amber-300 font-mono text-[10px] font-bold tabular-nums">2</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Category Course Rail -->
+    <div class="border-t border-white/5 bg-nocturne-950/50">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex items-center justify-between gap-4 overflow-x-auto no-scrollbar">
+        <nav id="courseTabsNav" class="flex items-center gap-1.5" role="tablist" aria-label="Menu course categories"></nav>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-7 flex-1 space-y-8">
+
+    <!-- CHEF'S 5-COURSE SOMMELIER TASTING BANNER -->
+    <section aria-label="Chef Tasting Experience" class="bistro-card rounded-3xl p-6 sm:p-8 border border-amber-400/25 relative overflow-hidden">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div class="max-w-2xl space-y-3">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-300 text-[11px] font-mono font-bold">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> WINTER 2026 CHEF'S TASTING EXPERIENCE
+          </div>
+          <h1 class="font-serif font-bold text-3xl sm:text-5xl text-white tracking-tight leading-[1.06]">
+            Fire, Koji &amp; Coastal <span class="italic text-amber-300 font-semibold">Nocturne Menu</span>
+          </h1>
+          <p class="text-xs sm:text-sm text-stone-300 leading-relaxed">
+            Seasonal open-hearth dining paired with botanical elixirs and small-batch cellar pours. Filter transparently by allergen safety or tap any dish to customize kitchen temperature, truffle upgrades, and pairing notes.
+          </p>
+
+          <button
+            type="button"
+            onclick="toggleTastingPreview()"
+            id="tastingPreviewBtn"
+            aria-expanded="false"
+            class="text-xs font-mono text-amber-300 hover:text-amber-200 inline-flex items-center gap-1.5 transition"
+          >
+            <span>Inspect 5-Course Sommelier Progression</span>
+            <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+          </button>
+
+          <div id="tastingRoadmap" class="hidden pt-2 grid grid-cols-1 sm:grid-cols-5 gap-2 text-[11px] font-mono">
+            <div class="bg-nocturne-950/80 border border-white/10 rounded-xl p-2.5"><strong class="text-amber-300 block">01 Crudo</strong>Yuzu Hamachi</div>
+            <div class="bg-nocturne-950/80 border border-white/10 rounded-xl p-2.5"><strong class="text-amber-300 block">02 Pasta</strong>Truffle Agnolotti</div>
+            <div class="bg-nocturne-950/80 border border-white/10 rounded-xl p-2.5"><strong class="text-amber-300 block">03 Hearth</strong>Miso Black Cod</div>
+            <div class="bg-nocturne-950/80 border border-white/10 rounded-xl p-2.5"><strong class="text-amber-300 block">04 Roast</strong>A5 Wagyu Striploin</div>
+            <div class="bg-nocturne-950/80 border border-white/10 rounded-xl p-2.5"><strong class="text-amber-300 block">05 Sweet</strong>Smoked Fig Tart</div>
+          </div>
+        </div>
+
+        <div class="lg:w-72 bg-nocturne-950/85 border border-amber-400/25 rounded-2xl p-5 space-y-3 shrink-0">
+          <div class="flex items-baseline justify-between">
+            <span class="text-xs font-mono text-stone-400">TASTING FLIGHT</span>
+            <strong id="tastingPriceText" class="font-serif font-bold text-3xl text-amber-300 tabular-nums">$115.00</strong>
+          </div>
+          <p class="text-[11px] text-stone-400 leading-relaxed">Per guest · Includes house sourdough service &amp; digestif pour.</p>
+          <button
+            type="button"
+            onclick="addTastingFlight()"
+            class="w-full py-2.5 px-4 rounded-xl bg-amber-400 hover:bg-amber-300 text-stone-950 font-extrabold text-xs transition flex items-center justify-center gap-1.5"
+          >
+            <i data-lucide="plus" class="w-4 h-4"></i> Add 2-Guest Flight
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- DIETARY & ALLERGEN FILTER BAR -->
+    <section aria-label="Dietary filters" class="space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2" id="dietaryFilterBar"></div>
+        <span id="menuMatchCounter" class="text-xs font-mono text-stone-400 tabular-nums">12 selections</span>
+      </div>
+
+      <!-- Mobile Search Fallback -->
+      <div class="relative md:hidden">
+        <i data-lucide="search" class="w-3.5 h-3.5 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+        <input
+          id="mobileMenuSearchInput"
+          type="search"
+          placeholder="Search menu items..."
+          aria-label="Search menu mobile"
+          class="w-full bg-nocturne-950/90 border border-white/10 focus:border-amber-400 rounded-xl pl-9 pr-3 py-2 text-xs text-white focus:outline-none"
+        >
+      </div>
+    </section>
+
+    <!-- DYNAMIC MENU GRID -->
+    <section id="menuGridStage" aria-live="polite" class="min-h-[340px]"></section>
+
+  </main>
+
+  <!-- CUSTOMIZE DISH / BEVERAGE MODIFIERS MODAL -->
+  <dialog
+    id="dishModal"
+    aria-labelledby="dishModalTitle"
+    class="bg-transparent backdrop:bg-black/80 backdrop:backdrop-blur-sm p-3 sm:p-4 max-w-lg w-full m-auto rounded-3xl border-0"
+  >
+    <div class="bistro-card border border-amber-400/30 rounded-3xl p-5 sm:p-7 text-stone-100 shadow-2xl space-y-5">
+      <div class="flex items-start justify-between gap-3 pb-3 border-b border-white/10">
+        <div>
+          <span id="modalDishCourse" class="text-[10px] font-mono uppercase tracking-wider text-amber-300 font-bold">Small Plates</span>
+          <h2 id="dishModalTitle" class="font-serif font-bold text-2xl text-white leading-tight mt-0.5">Dish Title</h2>
+          <p id="modalDishDesc" class="text-xs text-stone-400 mt-1 leading-relaxed"></p>
+        </div>
+        <button type="button" onclick="closeDishModal()" class="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-stone-400 hover:text-white shrink-0" aria-label="Close customization dialog">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Allergen & Pairing Strip -->
+      <div class="bg-nocturne-950/80 rounded-2xl p-3 border border-white/10 text-xs space-y-1.5">
+        <div class="flex items-center gap-2 text-emerald-300">
+          <i data-lucide="wine" class="w-3.5 h-3.5 shrink-0"></i>
+          <span id="modalDishPairing" class="text-[11px]">Pairs with Smoked Yuzu Old Fashioned</span>
+        </div>
+        <div id="modalAllergenLine" class="flex items-center gap-2 text-amber-200/90 text-[11px] font-mono"></div>
+      </div>
+
+      <!-- Style / Prep Choice -->
+      <div id="modalStyleSection" class="space-y-2">
+        <span class="block text-[11px] font-mono uppercase tracking-wider text-stone-400">Preparation / Pour Preference</span>
+        <div id="modalStyleChoices" class="grid grid-cols-2 gap-2"></div>
+      </div>
+
+      <!-- Optional Upgrades / Modifiers -->
+      <div id="modalExtrasSection" class="space-y-2">
+        <span class="block text-[11px] font-mono uppercase tracking-wider text-stone-400">Chef Enhancements</span>
+        <div id="modalExtrasList" class="space-y-1.5"></div>
+      </div>
+
+      <!-- Kitchen Note -->
+      <div>
+        <label for="modalDishNote" class="block text-[11px] font-mono uppercase tracking-wider text-stone-400 mb-1">Allergy / Kitchen Note</label>
+        <input id="modalDishNote" type="text" maxlength="100" placeholder="e.g. No sesame seeds, sauce on side..." class="w-full bg-nocturne-950 border border-white/10 focus:border-amber-400 rounded-xl px-3 py-2 text-xs text-white placeholder-stone-500 focus:outline-none">
+      </div>
+
+      <!-- Footer Quantity + Add -->
+      <div class="flex items-center justify-between gap-3 pt-3 border-t border-white/10">
+        <div class="inline-flex items-center gap-2 bg-nocturne-950 border border-white/10 rounded-xl p-1">
+          <button type="button" onclick="stepModalQty(-1)" aria-label="Decrease quantity" class="w-7 h-7 rounded-lg bg-white/5 hover:bg-white/10 text-white font-bold">-</button>
+          <span id="modalQtyDisplay" class="font-mono text-sm font-bold text-amber-300 px-2 tabular-nums">1</span>
+          <button type="button" onclick="stepModalQty(1)" aria-label="Increase quantity" class="w-7 h-7 rounded-lg bg-white/5 hover:bg-white/10 text-white font-bold">+</button>
+        </div>
+
+        <button
+          type="button"
+          onclick="confirmDishToOrder()"
+          class="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-amber-300 to-amber-500 hover:from-amber-200 hover:to-amber-400 text-stone-950 font-extrabold text-xs uppercase tracking-wider shadow-lg shadow-amber-500/20 transition"
+        >
+          Add to Order · <span id="modalComputedPrice">$24.00</span>
+        </button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- SLIDE-OUT TABLE ORDER & SPLIT BILL DRAWER -->
+  <div id="drawerBackdrop" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 transition-opacity duration-300 opacity-0 pointer-events-none" onclick="toggleOrderDrawer(false)"></div>
+
+  <aside
+    id="orderDrawer"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="drawerHeading"
+    class="fixed top-0 right-0 bottom-0 w-full max-w-md bg-nocturne-950 border-l border-amber-400/20 z-50 p-6 flex flex-col justify-between shadow-2xl transition-transform duration-300 transform translate-x-full overflow-y-auto"
+  >
+    <div class="space-y-5">
+      <div class="flex items-center justify-between pb-4 border-b border-white/10">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-amber-400/15 text-amber-300 flex items-center justify-center">
+            <i data-lucide="receipt" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h2 id="drawerHeading" class="font-serif font-bold text-lg text-white">Table #07 Order</h2>
+            <p class="text-[11px] font-mono text-stone-400">Dine-In · Immediate Course Firing</p>
+          </div>
+        </div>
+        <button type="button" onclick="toggleOrderDrawer(false)" class="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-stone-400 hover:text-white" aria-label="Close table order drawer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Line Items -->
+      <div id="orderItemsList" class="space-y-2.5"></div>
+
+      <!-- Hospitality Gratuity Selector -->
+      <div class="bg-nocturne-900/90 border border-white/10 rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between text-xs font-mono">
+          <span class="text-stone-400">Hospitality Gratuity</span>
+          <span id="tipAmountText" class="text-amber-300 font-bold tabular-nums">$0.00</span>
+        </div>
+        <div class="grid grid-cols-4 gap-1.5 text-xs font-mono">
+          <button type="button" onclick="setTipRate(0.15)" id="tipBtn-15" class="py-1.5 rounded-lg border transition">15%</button>
+          <button type="button" onclick="setTipRate(0.18)" id="tipBtn-18" class="py-1.5 rounded-lg border transition">18%</button>
+          <button type="button" onclick="setTipRate(0.22)" id="tipBtn-22" class="py-1.5 rounded-lg border transition">22%</button>
+          <button type="button" onclick="setTipRate(0)" id="tipBtn-0" class="py-1.5 rounded-lg border transition">None</button>
+        </div>
+
+        <!-- Split Bill Equally Across Guests -->
+        <div class="pt-3 border-t border-white/10 flex items-center justify-between text-xs">
+          <span class="text-stone-300 flex items-center gap-1.5"><i data-lucide="users" class="w-3.5 h-3.5 text-amber-400"></i> Split Bill</span>
+          <div class="flex items-center gap-2 font-mono">
+            <button type="button" onclick="adjustSplitGuests(-1)" aria-label="Fewer guests" class="w-6 h-6 rounded-md bg-white/5 hover:bg-white/15 text-white font-bold">-</button>
+            <span id="splitGuestsVal" class="text-amber-300 font-bold tabular-nums">2 guests</span>
+            <button type="button" onclick="adjustSplitGuests(1)" aria-label="More guests" class="w-6 h-6 rounded-md bg-white/5 hover:bg-white/15 text-white font-bold">+</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Drawer Totals & Kitchen Send -->
+    <div class="pt-5 mt-5 border-t border-white/10 space-y-3">
+      <div class="space-y-1.5 text-xs font-mono">
+        <div class="flex justify-between text-stone-400">
+          <span>Subtotal</span>
+          <span id="orderSubtotalText" class="tabular-nums">$0.00</span>
+        </div>
+        <div class="flex justify-between text-stone-400">
+          <span>Hospitality Tax (8%)</span>
+          <span id="orderTaxText" class="tabular-nums">$0.00</span>
+        </div>
+        <div class="flex justify-between text-white font-bold text-base pt-2 border-t border-white/10">
+          <span>Total Due</span>
+          <span id="orderGrandTotalText" class="text-amber-300 font-serif font-bold text-2xl tabular-nums">$0.00</span>
+        </div>
+        <div class="flex justify-between text-emerald-300 text-xs">
+          <span>Each Guest Share</span>
+          <strong id="orderPerGuestText" class="tabular-nums">$0.00 / guest</strong>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        onclick="fireKitchenOrder()"
+        class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-amber-300 to-amber-500 hover:from-amber-200 hover:to-amber-400 text-stone-950 font-extrabold text-xs uppercase tracking-wider shadow-xl shadow-amber-500/20 transition flex items-center justify-center gap-2"
+      >
+        <i data-lucide="flame" class="w-4 h-4"></i>
+        <span>Send Order to Kitchen</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- TOAST FEEDBACK -->
+  <div id="toastBar" role="status" aria-live="polite" class="hidden fixed bottom-5 left-5 z-50 bistro-card border border-amber-400/40 rounded-2xl px-4 py-3 shadow-2xl flex items-center gap-3 max-w-sm">
+    <i data-lucide="sparkles" class="w-4 h-4 text-amber-400 shrink-0"></i>
+    <span id="toastText" class="text-xs font-medium text-white flex-1"></span>
+    <button type="button" onclick="hideToast()" class="text-stone-400 hover:text-white p-1" aria-label="Close notification">
+      <i data-lucide="x" class="w-3.5 h-3.5"></i>
+    </button>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="border-t border-white/10 bg-nocturne-950/90 py-6 px-4 sm:px-6 lg:px-8 mt-8">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-stone-400">
+      <div class="flex items-center gap-2">
+        <i data-lucide="utensils" class="w-4 h-4 text-amber-400"></i>
+        <span class="font-serif font-bold text-stone-200">OSTERIA NOCTURNE MENU STUDIO</span>
+        <span>· Day 043 Daily UI/UX</span>
+      </div>
+      <div class="flex items-center gap-4">
+        <a href="../day-042-todo-list/" class="hover:text-amber-300 transition">&larr; Day 042</a>
+        <a href="../" class="hover:text-amber-300 transition">Master Hub</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. MENU ITEMS & CURRENCIES
+    // =========================================================================
+    const CURRENCIES = {
+      USD: { symbol: '$', rate: 1 },
+      EUR: { symbol: '€', rate: 0.92 },
+      GBP: { symbol: '£', rate: 0.79 }
+    };
+
+    const COURSES = [
+      { id: 'all', label: 'All Courses', icon: 'sparkles' },
+      { id: 'small', label: 'Small Plates', icon: 'utensils' },
+      { id: 'mains', label: 'Wood-Fired Mains', icon: 'flame' },
+      { id: 'cocktails', label: 'Craft Cocktails', icon: 'wine' },
+      { id: 'zeroproof', label: 'Zero-Proof & Tea', icon: 'coffee' },
+      { id: 'dessert', label: 'Desserts', icon: 'award' }
+    ];
+
+    const DIET_FILTERS = [
+      { id: 'vegan', label: 'Plant-Based (V)' },
+      { id: 'gf', label: 'Gluten-Free (GF)' },
+      { id: 'nutfree', label: 'Nut-Free' },
+      { id: 'signature', label: "Chef's Signature" }
+    ];
+
+    const MENU_ITEMS = [
+      {
+        id: 'm-1',
+        course: 'small',
+        name: 'Yuzu-Cured Hokkaido Hamachi Crudo',
+        desc: 'Pressed winter yellowtail ribbons, white soy ponzu, crisp jalapeno rings, radish, and cold-pressed chive blossom oil.',
+        baseUsd: 22,
+        prepMins: 8,
+        spice: 1,
+        tags: ['gf', 'nutfree', 'signature'],
+        allergens: 'Contains Fish, Soy',
+        pairing: 'Bergamot Jasmine Spritz (Zero-Proof)',
+        styles: ['Traditional Chilled', 'Extra Ponzu Drizzle'],
+        extras: [
+          { name: 'Kaluga Caviar Spoon (+10g)', addUsd: 18 },
+          { name: 'Gluten-Free Rice Crackers', addUsd: 4 }
+        ],
+        accent: '#fbbf24'
+      },
+      {
+        id: 'm-2',
+        course: 'small',
+        name: 'Charred Heirloom Maitake & White Polenta',
+        desc: 'Coal-roasted mushroom clusters glaze-brushed with black garlic tare over stone-ground heirloom cornmeal.',
+        baseUsd: 19,
+        prepMins: 12,
+        spice: 0,
+        tags: ['vegan', 'gf', 'nutfree'],
+        allergens: 'Allergen-Free (Top 8 Free)',
+        pairing: 'Smoked Cherrywood Old Fashioned',
+        styles: ['Vegan Olive Emulsion', 'Aged Parmigiano Finish'],
+        extras: [
+          { name: 'Shaved Black Perigord Truffle', addUsd: 14 },
+          { name: 'Charred Country Sourdough', addUsd: 5 }
+        ],
+        accent: '#34d399'
+      },
+      {
+        id: 'm-3',
+        course: 'small',
+        name: 'Hand-Cut Wagyu Tartare & Bone Marrow Brioche',
+        desc: 'Prime ribeye cap minced to order, fermented chili crisp shallots, cured egg yolk jam, and grilled milk bread.',
+        baseUsd: 26,
+        prepMins: 10,
+        spice: 2,
+        tags: ['nutfree', 'signature'],
+        allergens: 'Contains Egg, Gluten, Dairy',
+        pairing: 'Barolo Nebbiolo Pour (Reserve)',
+        styles: ['House Chili Crisp (Mild-Med)', 'Extra Fiery Calabrian'],
+        extras: [
+          { name: 'Additional Bone Marrow Brioche', addUsd: 7 },
+          { name: 'Substitute Endive Cups (GF)', addUsd: 2 }
+        ],
+        accent: '#fb7185'
+      },
+      {
+        id: 'm-4',
+        course: 'mains',
+        name: 'Black Truffle & Smoked Ricotta Agnolotti',
+        desc: 'Delicate hand-pinched pasta pillows bathed in roasted mushroom consommé, cultured brown butter, and thyme oil.',
+        baseUsd: 34,
+        prepMins: 15,
+        spice: 0,
+        tags: ['nutfree', 'signature'],
+        allergens: 'Contains Gluten, Dairy, Egg',
+        pairing: 'Chablis Premier Cru Chardonnay',
+        styles: ['Full Tasting Plate', 'Shareable Side Portion (-$6)'],
+        extras: [
+          { name: 'Double Shaved Winter Truffle', addUsd: 18 },
+          { name: 'Pan-Seared Hokkaido Scallops (3)', addUsd: 19 }
+        ],
+        accent: '#fde047'
+      },
+      {
+        id: 'm-5',
+        course: 'mains',
+        name: 'Hearth-Seared Miyazaki A5 Wagyu Striploin',
+        desc: '150g Japanese marbled cut blistered over Japanese binchotan charcoal, black garlic jus, roasted Cipollini onions.',
+        baseUsd: 68,
+        prepMins: 18,
+        spice: 0,
+        tags: ['gf', 'nutfree', 'signature'],
+        allergens: 'Contains Soy (Tamari)',
+        pairing: 'Smoked Cherrywood Old Fashioned',
+        styles: ['Medium Rare (Chef Rec.)', 'Medium'],
+        extras: [
+          { name: 'Confit Fingerling Potatoes', addUsd: 9 },
+          { name: 'Sauce Au Poivre Side', addUsd: 5 }
+        ],
+        accent: '#e11d48'
+      },
+      {
+        id: 'm-6',
+        course: 'mains',
+        name: 'Saffron & Roasted Squash Silk Risotto',
+        desc: 'Aged Acquerello rice simmered slowly in ember-charred butternut broth with crispy sage and toasted pepitas.',
+        baseUsd: 29,
+        prepMins: 20,
+        spice: 0,
+        tags: ['vegan', 'gf', 'nutfree'],
+        allergens: 'Allergen-Free (Top 8 Free)',
+        pairing: 'Golden Oolong & Ginger Shrub',
+        styles: ['Pure Vegan Silk Finish', 'Add Stracciatella Burrata'],
+        extras: [
+          { name: 'Grilled King Oyster Medallions', addUsd: 11 },
+          { name: 'Shaved Black Truffle', addUsd: 14 }
+        ],
+        accent: '#f59e0b'
+      },
+      {
+        id: 'm-7',
+        course: 'cocktails',
+        name: 'Smoked Cherrywood & Yuzu Old Fashioned',
+        desc: 'Japanese single malt whisky, aged kokuto black sugar, bitter orange bitters, smoked tableside over cherrywood.',
+        baseUsd: 19,
+        prepMins: 5,
+        spice: 0,
+        tags: ['vegan', 'gf', 'nutfree', 'signature'],
+        allergens: '21+ Craft Cocktail',
+        pairing: 'Miyazaki A5 Wagyu or Maitake Plates',
+        styles: ['King Ice Cube', 'Neat Up (Chilled Nick & Nora)'],
+        extras: [
+          { name: 'Japanese Yamazaki 12yr Upgrade', addUsd: 16 }
+        ],
+        accent: '#ea580c'
+      },
+      {
+        id: 'm-8',
+        course: 'cocktails',
+        name: 'Midnight Fig & Black Sesame Espresso Martini',
+        desc: 'Toasted black sesame vodka, single-origin Ethiopian cold espresso, roasted fig reduction, sea salt foam.',
+        baseUsd: 18,
+        prepMins: 4,
+        spice: 0,
+        tags: ['vegan', 'gf', 'nutfree'],
+        allergens: 'Contains Sesame · 21+',
+        pairing: 'Salted Dark Chocolate & Fig Tart',
+        styles: ['Standard Caffeinated', 'Decaf Single-Origin Espresso'],
+        extras: [
+          { name: 'Add Amaro Digestif Float', addUsd: 5 }
+        ],
+        accent: '#a78bfa'
+      },
+      {
+        id: 'm-9',
+        course: 'zeroproof',
+        name: 'Bergamot Jasmine & Sparkling Pear Elixir',
+        desc: 'Cold-steeped high-mountain jasmine pearl tea, Calabrian bergamot zest, crisp Anjou pear shrub, dry micro-bubbles.',
+        baseUsd: 14,
+        prepMins: 3,
+        spice: 0,
+        tags: ['vegan', 'gf', 'nutfree'],
+        allergens: 'Zero-Proof Botanical (0.0% ABV)',
+        pairing: 'Hokkaido Hamachi Crudo',
+        styles: ['Chilled Wine Flute', 'Over Pebble Ice'],
+        extras: [
+          { name: 'Fresh Ginger Press Kick', addUsd: 2 }
+        ],
+        accent: '#34d399'
+      },
+      {
+        id: 'm-10',
+        course: 'zeroproof',
+        name: 'Smoked Hibiscus, Pink Peppercorn & Ginger Tonic',
+        desc: 'Sun-dried hibiscus petal infusion, crushed pink peppercorn spice, raw ginger distillate, quinine tonic.',
+        baseUsd: 13,
+        prepMins: 3,
+        spice: 1,
+        tags: ['vegan', 'gf', 'nutfree'],
+        allergens: 'Zero-Proof Botanical (0.0% ABV)',
+        pairing: 'Wagyu Tartare or Charred Maitake',
+        styles: ['Crisp Dry Balance', 'Light Agave Sweet'],
+        extras: [],
+        accent: '#f43f5e'
+      },
+      {
+        id: 'm-11',
+        course: 'dessert',
+        name: '72% Valrhona Chocolate & Smoked Fig Ganache Tart',
+        desc: 'Buckwheat cacao sablé shell, ember-kissed Mission fig compote, olive oil sea salt ice cream.',
+        baseUsd: 16,
+        prepMins: 7,
+        spice: 0,
+        tags: ['vegan', 'gf', 'nutfree', 'signature'],
+        allergens: '100% Plant-Based & Gluten-Free',
+        pairing: 'Black Sesame Espresso Martini',
+        styles: ['With Olive Oil Gelato', 'Espresso Sabayon Finish'],
+        extras: [
+          { name: 'Single Espresso Side Shot', addUsd: 4 }
+        ],
+        accent: '#fbbf24'
+      },
+      {
+        id: 'm-12',
+        course: 'dessert',
+        name: 'Yuzu Sabayon Mille-Feuille & Roasted Pistachio',
+        desc: 'Caramelized puff pastry shards layered with bright Japanese citrus curd and roasted Sicilian pistachio praline.',
+        baseUsd: 17,
+        prepMins: 8,
+        spice: 0,
+        tags: ['signature'],
+        allergens: 'Contains Gluten, Dairy, Egg, Tree Nuts',
+        pairing: 'Bergamot Jasmine Spritz',
+        styles: ['Classic Chilled Cream', 'Extra Yuzu Curd'],
+        extras: [],
+        accent: '#fde047'
+      }
+    ];
+
+    // =========================================================================
+    // 2. APPLICATION STATE
+    // =========================================================================
+    const STATE = {
+      currency: 'USD',
+      activeCourse: 'all',
+      dietFilters: new Set(),
+      searchQuery: '',
+      modalItemId: null,
+      modalSelectedStyleIdx: 0,
+      modalSelectedExtras: new Set(),
+      modalQty: 1,
+      tipRate: 0.18,
+      splitGuests: 2,
+      order: [
+        { uid: 'ord-init-1', id: 'm-1', name: 'Yuzu-Cured Hokkaido Hamachi Crudo', style: 'Traditional Chilled', extras: [], note: '', unitUsd: 22, qty: 1 },
+        { uid: 'ord-init-2', id: 'm-7', name: 'Smoked Cherrywood & Yuzu Old Fashioned', style: 'King Ice Cube', extras: [], note: '', unitUsd: 19, qty: 1 }
+      ],
+      soundEnabled: false
+    };
+
+    // =========================================================================
+    // 3. HELPERS
+    // =========================================================================
+    function formatMoney(usdAmount) {
+      const cfg = CURRENCIES[STATE.currency] || CURRENCIES.USD;
+      const converted = usdAmount * cfg.rate;
+      return `${cfg.symbol}${converted.toFixed(2)}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // =========================================================================
+    // 4. WEB AUDIO CHIME
+    // =========================================================================
+    let audioCtx = null;
+    function playChime(type = 'tap') {
+      if (!STATE.soundEnabled) return;
+      try {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (!audioCtx) return;
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+
+        if (type === 'tap') {
+          const o = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          o.type = 'sine';
+          o.frequency.setValueAtTime(600, now);
+          o.frequency.exponentialRampToValueAtTime(340, now + 0.04);
+          g.gain.setValueAtTime(0.04, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+          o.connect(g); g.connect(audioCtx.destination);
+          o.start(now); o.stop(now + 0.04);
+        } else if (type === 'kitchen') {
+          [587.33, 880, 1174.66].forEach((f, idx) => {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = 'triangle';
+            o.frequency.setValueAtTime(f, now + idx * 0.09);
+            g.gain.setValueAtTime(0.07, now + idx * 0.09);
+            g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.3);
+            o.connect(g); g.connect(audioCtx.destination);
+            o.start(now + idx * 0.09); o.stop(now + idx * 0.09 + 0.3);
+          });
+        }
+      } catch {}
+    }
+
+    function toggleSound() {
+      STATE.soundEnabled = !STATE.soundEnabled;
+      const btn = document.getElementById('sfxBtn');
+      const icon = document.getElementById('sfxIcon');
+      btn.setAttribute('aria-pressed', String(STATE.soundEnabled));
+      if (STATE.soundEnabled) {
+        icon.setAttribute('data-lucide', 'volume-2');
+        btn.classList.add('text-amber-300', 'border-amber-400/40');
+        playChime('tap');
+      } else {
+        icon.setAttribute('data-lucide', 'volume-x');
+        btn.classList.remove('text-amber-300', 'border-amber-400/40');
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 5. RENDER MENU, COURSES & FILTERS
+    // =========================================================================
+    function renderCourseTabs() {
+      document.getElementById('courseTabsNav').innerHTML = COURSES.map(c => {
+        const active = STATE.activeCourse === c.id;
+        return `
+          <button
+            type="button"
+            role="tab"
+            aria-selected="${active}"
+            onclick="setCourse('${c.id}')"
+            class="px-3 py-1.5 rounded-xl text-xs font-medium flex items-center gap-1.5 shrink-0 transition border ${
+              active
+                ? 'bg-amber-400/20 text-amber-200 border-amber-400/45 font-bold'
+                : 'bg-white/5 hover:bg-white/10 text-stone-300 border-white/5'
+            }"
+          >
+            <i data-lucide="${c.icon}" class="w-3.5 h-3.5 ${active ? 'text-amber-300' : 'text-stone-400'}"></i>
+            <span>${c.label}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderDietaryFilters() {
+      document.getElementById('dietaryFilterBar').innerHTML = DIET_FILTERS.map(f => {
+        const active = STATE.dietFilters.has(f.id);
+        return `
+          <button
+            type="button"
+            onclick="toggleDietFilter('${f.id}')"
+            aria-pressed="${active}"
+            class="px-3 py-1 rounded-full text-[11px] font-mono transition border ${
+              active
+                ? 'bg-emerald-400/20 text-emerald-200 border-emerald-400/50 font-bold'
+                : 'bg-white/5 hover:bg-white/10 text-stone-300 border-white/10'
+            }"
+          >
+            ${active ? '✓ ' : ''}${f.label}
+          </button>
+        `;
+      }).join('') + (STATE.dietFilters.size > 0
+        ? `<button type="button" onclick="clearDietFilters()" class="text-[11px] font-mono text-amber-300 hover:underline ml-1">Clear</button>`
+        : '');
+    }
+
+    function buildDishIconSvg(item) {
+      const isDrink = item.course === 'cocktails' || item.course === 'zeroproof';
+      if (isDrink) {
+        return `
+          <svg viewBox="0 0 64 64" class="w-12 h-12 shrink-0" aria-hidden="true">
+            <rect x="18" y="14" width="28" height="36" rx="6" fill="rgba(255,255,255,0.04)" stroke="${item.accent}" stroke-width="1.8" />
+            <rect x="21" y="26" width="22" height="21" rx="3" fill="${item.accent}" opacity="0.35" />
+            <circle cx="32" cy="34" r="5" fill="${item.accent}" opacity="0.65" />
+            <line x1="39" y1="8" x2="33" y2="28" stroke="#fde047" stroke-width="1.6" stroke-linecap="round" />
+          </svg>
+        `;
+      }
+      return `
+        <svg viewBox="0 0 64 64" class="w-12 h-12 shrink-0" aria-hidden="true">
+          <circle cx="32" cy="32" r="26" fill="rgba(255,255,255,0.03)" stroke="rgba(254,240,138,0.22)" stroke-width="1.4" />
+          <circle cx="32" cy="32" r="18" fill="${item.accent}" opacity="0.24" stroke="${item.accent}" stroke-width="1.5" />
+          <path d="M25 27 Q32 21 39 29 Q32 35 25 27 Z" fill="#34d399" opacity="0.85" />
+        </svg>
+      `;
+    }
+
+    function getFilteredMenu() {
+      const q = STATE.searchQuery.trim().toLowerCase();
+      return MENU_ITEMS.filter(item => {
+        if (STATE.activeCourse !== 'all' && item.course !== STATE.activeCourse) return false;
+        for (const f of STATE.dietFilters) {
+          if (!item.tags.includes(f)) return false;
+        }
+        if (!q) return true;
+        return `${item.name} ${item.desc} ${item.allergens} ${item.pairing}`.toLowerCase().includes(q);
+      });
+    }
+
+    function renderMenuGrid() {
+      const stage = document.getElementById('menuGridStage');
+      const items = getFilteredMenu();
+      document.getElementById('menuMatchCounter').textContent = `${items.length} selection${items.length === 1 ? '' : 's'}`;
+      document.getElementById('tastingPriceText').textContent = formatMoney(115);
+
+      if (items.length === 0) {
+        stage.innerHTML = `
+          <div class="bistro-card rounded-3xl p-12 text-center">
+            <h3 class="font-serif font-bold text-xl text-white">No dishes match current dietary filters</h3>
+            <p class="text-xs text-stone-400 mt-1 mb-4">Relax allergen/diet chips or switch back to All Courses.</p>
+            <button type="button" onclick="resetMenuFilters()" class="px-4 py-2 rounded-xl bg-amber-400 text-stone-950 font-bold text-xs">Show Full Menu</button>
+          </div>
+        `;
+        return;
+      }
+
+      stage.innerHTML = `
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          ${items.map(item => {
+            const spicyHtml = item.spice > 0 ? `<span class="text-[10px] font-mono text-rose-400" title="Spice level">${'🌶'.repeat(item.spice)}</span>` : '';
+            const badgesHtml = item.tags.map(t => {
+              if (t === 'vegan') return `<span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-emerald-400/15 text-emerald-300 border border-emerald-400/30">V</span>`;
+              if (t === 'gf') return `<span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-cyan-400/15 text-cyan-300 border border-cyan-400/30">GF</span>`;
+              if (t === 'signature') return `<span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-amber-400/15 text-amber-300 border border-amber-400/30">CHEF</span>`;
+              return '';
+            }).join('');
+
+            return `
+              <article
+                onclick="openDishModal('${item.id}')"
+                tabindex="0"
+                onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openDishModal('${item.id}');}"
+                role="button"
+                aria-label="Customize ${escapeHtml(item.name)}"
+                class="bistro-card rounded-3xl p-5 hover:border-amber-400/45 transition cursor-pointer flex flex-col justify-between gap-4 group focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+              >
+                <div class="space-y-3">
+                  <div class="flex items-start justify-between gap-3">
+                    ${buildDishIconSvg(item)}
+                    <div class="text-right">
+                      <span class="font-serif font-bold text-2xl text-amber-300 tabular-nums block">${formatMoney(item.baseUsd)}</span>
+                      <span class="text-[10px] font-mono text-stone-400">${item.prepMins}m prep</span>
+                    </div>
+                  </div>
+
+                  <div>
+                    <div class="flex flex-wrap items-center gap-1.5 mb-1.5">${badgesHtml}${spicyHtml}</div>
+                    <h2 class="font-serif font-bold text-xl text-white group-hover:text-amber-200 transition leading-snug">${escapeHtml(item.name)}</h2>
+                    <p class="text-xs text-stone-300/90 leading-relaxed mt-1.5">${escapeHtml(item.desc)}</p>
+                  </div>
+                </div>
+
+                <div class="pt-3 border-t border-white/10 space-y-2.5">
+                  <div class="flex items-center justify-between text-[11px] text-stone-400">
+                    <span class="truncate pr-2"><strong class="text-emerald-300 font-medium">Pairing:</strong> ${escapeHtml(item.pairing)}</span>
+                  </div>
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-[10px] font-mono text-stone-500 truncate">${escapeHtml(item.allergens)}</span>
+                    <button
+                      type="button"
+                      onclick="event.stopPropagation(); quickAddItem('${item.id}')"
+                      class="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-amber-400 hover:text-stone-950 border border-white/10 hover:border-amber-400 text-[11px] font-mono font-bold text-amber-200 transition shrink-0"
+                    >
+                      + Quick Add
+                    </button>
+                  </div>
+                </div>
+              </article>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 6. DISH CUSTOMIZATION MODAL
+    // =========================================================================
+    function openDishModal(id) {
+      playChime('tap');
+      const item = MENU_ITEMS.find(x => x.id === id);
+      if (!item) return;
+
+      STATE.modalItemId = id;
+      STATE.modalSelectedStyleIdx = 0;
+      STATE.modalSelectedExtras = new Set();
+      STATE.modalQty = 1;
+
+      const courseLabel = COURSES.find(c => c.id === item.course)?.label || 'Menu';
+      document.getElementById('modalDishCourse').textContent = courseLabel;
+      document.getElementById('dishModalTitle').textContent = item.name;
+      document.getElementById('modalDishDesc').textContent = item.desc;
+      document.getElementById('modalDishPairing').textContent = `Sommelier Pairing: ${item.pairing}`;
+      document.getElementById('modalAllergenLine').innerHTML = `<i data-lucide="shield-alert" class="w-3.5 h-3.5 shrink-0"></i> ${escapeHtml(item.allergens)}`;
+      document.getElementById('modalDishNote').value = '';
+
+      renderDishModalControls();
+      document.getElementById('dishModal').showModal();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeDishModal() {
+      document.getElementById('dishModal').close();
+    }
+
+    function renderDishModalControls() {
+      const item = MENU_ITEMS.find(x => x.id === STATE.modalItemId);
+      if (!item) return;
+
+      document.getElementById('modalStyleChoices').innerHTML = item.styles.map((st, idx) => {
+        const active = STATE.modalSelectedStyleIdx === idx;
+        return `
+          <button
+            type="button"
+            onclick="selectModalStyle(${idx})"
+            class="px-3 py-2 rounded-xl text-xs text-left border transition ${
+              active
+                ? 'bg-amber-400/20 text-amber-200 border-amber-400 font-bold'
+                : 'bg-nocturne-950/70 hover:bg-white/5 text-stone-300 border-white/10'
+            }"
+          >
+            ${escapeHtml(st)}
+          </button>
+        `;
+      }).join('');
+
+      const extrasSection = document.getElementById('modalExtrasSection');
+      if (item.extras.length === 0) {
+        extrasSection.classList.add('hidden');
+      } else {
+        extrasSection.classList.remove('hidden');
+        document.getElementById('modalExtrasList').innerHTML = item.extras.map((ex, idx) => {
+          const checked = STATE.modalSelectedExtras.has(idx);
+          return `
+            <button
+              type="button"
+              onclick="toggleModalExtra(${idx})"
+              class="w-full px-3 py-2 rounded-xl flex items-center justify-between text-xs border transition ${
+                checked ? 'bg-emerald-400/15 border-emerald-400/45 text-emerald-200' : 'bg-nocturne-950/70 border-white/10 text-stone-300'
+              }"
+            >
+              <span>${checked ? '✓ ' : '+ '}${escapeHtml(ex.name)}</span>
+              <span class="font-mono font-bold tabular-nums">+${formatMoney(ex.addUsd)}</span>
+            </button>
+          `;
+        }).join('');
+      }
+
+      let unitUsd = item.baseUsd;
+      if (item.styles[STATE.modalSelectedStyleIdx]?.includes('(-$6)')) unitUsd -= 6;
+      STATE.modalSelectedExtras.forEach(eIdx => {
+        if (item.extras[eIdx]) unitUsd += item.extras[eIdx].addUsd;
+      });
+
+      document.getElementById('modalQtyDisplay').textContent = STATE.modalQty;
+      document.getElementById('modalComputedPrice').textContent = formatMoney(unitUsd * STATE.modalQty);
+    }
+
+    function selectModalStyle(idx) {
+      playChime('tap');
+      STATE.modalSelectedStyleIdx = idx;
+      renderDishModalControls();
+    }
+
+    function toggleModalExtra(idx) {
+      playChime('tap');
+      if (STATE.modalSelectedExtras.has(idx)) STATE.modalSelectedExtras.delete(idx);
+      else STATE.modalSelectedExtras.add(idx);
+      renderDishModalControls();
+    }
+
+    function stepModalQty(delta) {
+      playChime('tap');
+      STATE.modalQty = Math.max(1, Math.min(10, STATE.modalQty + delta));
+      renderDishModalControls();
+    }
+
+    function confirmDishToOrder() {
+      const item = MENU_ITEMS.find(x => x.id === STATE.modalItemId);
+      if (!item) return;
+
+      let unitUsd = item.baseUsd;
+      const chosenStyle = item.styles[STATE.modalSelectedStyleIdx] || 'Standard';
+      if (chosenStyle.includes('(-$6)')) unitUsd -= 6;
+
+      const chosenExtras = [];
+      STATE.modalSelectedExtras.forEach(eIdx => {
+        if (item.extras[eIdx]) {
+          unitUsd += item.extras[eIdx].addUsd;
+          chosenExtras.push(item.extras[eIdx].name);
+        }
+      });
+
+      STATE.order.push({
+        uid: `ord-${Date.now()}-${Math.floor(Math.random() * 999)}`,
+        id: item.id,
+        name: item.name,
+        style: chosenStyle,
+        extras: chosenExtras,
+        note: document.getElementById('modalDishNote').value.trim(),
+        unitUsd,
+        qty: STATE.modalQty
+      });
+
+      closeDishModal();
+      playChime('kitchen');
+      renderOrderDrawer();
+      showToast(`Added ${STATE.modalQty}× ${item.name} to Table #07 order.`);
+    }
+
+    function quickAddItem(id) {
+      const item = MENU_ITEMS.find(x => x.id === id);
+      if (!item) return;
+      playChime('kitchen');
+      const existing = STATE.order.find(o => o.id === id && o.style === item.styles[0] && o.extras.length === 0 && !o.note);
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        STATE.order.push({
+          uid: `ord-${Date.now()}`,
+          id: item.id,
+          name: item.name,
+          style: item.styles[0] || 'Standard',
+          extras: [],
+          note: '',
+          unitUsd: item.baseUsd,
+          qty: 1
+        });
+      }
+      renderOrderDrawer();
+      showToast(`Added "${item.name}" to Table #07 order.`);
+    }
+
+    function addTastingFlight() {
+      playChime('kitchen');
+      STATE.order.push({
+        uid: `ord-tasting-${Date.now()}`,
+        id: 'tasting-5',
+        name: '5-Course Nocturne Sommelier Tasting',
+        style: 'Full Course Progression',
+        extras: ['House Sourdough & Digestif Included'],
+        note: '',
+        unitUsd: 115,
+        qty: 2
+      });
+      renderOrderDrawer();
+      toggleOrderDrawer(true);
+      showToast('Added 2-Guest 5-Course Sommelier Tasting Flight!');
+    }
+
+    function toggleTastingPreview() {
+      playChime('tap');
+      const map = document.getElementById('tastingRoadmap');
+      const btn = document.getElementById('tastingPreviewBtn');
+      const isHidden = map.classList.toggle('hidden');
+      btn.setAttribute('aria-expanded', String(!isHidden));
+    }
+
+    // =========================================================================
+    // 7. ORDER DRAWER & SPLIT-BILL CALCULATOR
+    // =========================================================================
+    function renderOrderDrawer() {
+      const totalItems = STATE.order.reduce((acc, o) => acc + o.qty, 0);
+      document.getElementById('orderBadgeCount').textContent = totalItems;
+
+      const listEl = document.getElementById('orderItemsList');
+      if (STATE.order.length === 0) {
+        listEl.innerHTML = `<div class="p-6 text-center rounded-2xl bg-nocturne-900/70 border border-white/5 text-xs text-stone-400">Your table tray is empty. Select a dish or tasting flight to begin.</div>`;
+      } else {
+        listEl.innerHTML = STATE.order.map((o, idx) => `
+          <div class="bg-nocturne-900/80 border border-white/10 rounded-2xl p-3.5 space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="text-xs font-bold text-white">${escapeHtml(o.name)}</h3>
+                <p class="text-[11px] font-mono text-amber-200/80">${escapeHtml(o.style)}</p>
+                ${o.extras.length > 0 ? `<p class="text-[10px] text-emerald-300">+ ${o.extras.map(escapeHtml).join(', ')}</p>` : ''}
+                ${o.note ? `<p class="text-[10px] italic text-stone-400">Note: "${escapeHtml(o.note)}"</p>` : ''}
+              </div>
+              <span class="font-mono text-xs font-bold text-amber-300 tabular-nums shrink-0">${formatMoney(o.unitUsd * o.qty)}</span>
+            </div>
+
+            <div class="flex items-center justify-between pt-1 border-t border-white/5 text-xs">
+              <div class="inline-flex items-center gap-1.5 font-mono">
+                <button type="button" onclick="stepOrderQty(${idx}, -1)" class="w-6 h-6 rounded bg-white/5 hover:bg-white/15 text-white font-bold">-</button>
+                <span class="px-1.5 text-stone-200 tabular-nums">${o.qty}</span>
+                <button type="button" onclick="stepOrderQty(${idx}, 1)" class="w-6 h-6 rounded bg-white/5 hover:bg-white/15 text-white font-bold">+</button>
+              </div>
+              <button type="button" onclick="removeOrderItem(${idx})" class="text-[11px] font-mono text-stone-400 hover:text-rose-400">Remove</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      const subtotalUsd = STATE.order.reduce((acc, o) => acc + o.unitUsd * o.qty, 0);
+      const tipUsd = subtotalUsd * STATE.tipRate;
+      const taxUsd = subtotalUsd * 0.08;
+      const grandTotalUsd = subtotalUsd + tipUsd + taxUsd;
+      const perGuestUsd = grandTotalUsd / Math.max(1, STATE.splitGuests);
+
+      document.getElementById('tipAmountText').textContent = formatMoney(tipUsd);
+      document.getElementById('orderSubtotalText').textContent = formatMoney(subtotalUsd);
+      document.getElementById('orderTaxText').textContent = formatMoney(taxUsd);
+      document.getElementById('orderGrandTotalText').textContent = formatMoney(grandTotalUsd);
+      document.getElementById('orderPerGuestText').textContent = `${formatMoney(perGuestUsd)} / guest`;
+      document.getElementById('splitGuestsVal').textContent = `${STATE.splitGuests} guest${STATE.splitGuests === 1 ? '' : 's'}`;
+
+      [15, 18, 22, 0].forEach(pct => {
+        const btn = document.getElementById(`tipBtn-${pct}`);
+        if (!btn) return;
+        const active = Math.round(STATE.tipRate * 100) === pct;
+        btn.className = active
+          ? 'py-1.5 rounded-lg border bg-amber-400 text-stone-950 border-amber-400 font-bold transition'
+          : 'py-1.5 rounded-lg border bg-white/5 hover:bg-white/10 text-stone-300 border-white/10 transition';
+      });
+    }
+
+    function toggleOrderDrawer(open) {
+      playChime('tap');
+      const bd = document.getElementById('drawerBackdrop');
+      const dr = document.getElementById('orderDrawer');
+      if (open) {
+        bd.classList.remove('opacity-0', 'pointer-events-none');
+        dr.classList.remove('translate-x-full');
+      } else {
+        bd.classList.add('opacity-0', 'pointer-events-none');
+        dr.classList.add('translate-x-full');
+      }
+    }
+
+    function stepOrderQty(idx, delta) {
+      if (!STATE.order[idx]) return;
+      playChime('tap');
+      STATE.order[idx].qty += delta;
+      if (STATE.order[idx].qty <= 0) STATE.order.splice(idx, 1);
+      renderOrderDrawer();
+    }
+
+    function removeOrderItem(idx) {
+      playChime('tap');
+      STATE.order.splice(idx, 1);
+      renderOrderDrawer();
+    }
+
+    function setTipRate(r) {
+      playChime('tap');
+      STATE.tipRate = r;
+      renderOrderDrawer();
+    }
+
+    function adjustSplitGuests(delta) {
+      playChime('tap');
+      STATE.splitGuests = Math.max(1, Math.min(12, STATE.splitGuests + delta));
+      renderOrderDrawer();
+    }
+
+    function fireKitchenOrder() {
+      if (STATE.order.length === 0) {
+        showToast('Add at least one course before firing to kitchen.');
+        return;
+      }
+      playChime('kitchen');
+      const ticket = Math.floor(100 + Math.random() * 899);
+      toggleOrderDrawer(false);
+      if (typeof confetti === 'function') {
+        confetti({ particleCount: 90, spread: 70, origin: { y: 0.65 }, colors: ['#eab308', '#fde047', '#34d399'] });
+      }
+      showToast(`Ticket #KTC-${ticket} fired to Hearth Kitchen! Prep underway for Table #07.`);
+    }
+
+    // =========================================================================
+    // 8. FILTER & CURRENCY CONTROLS + BOOTSTRAP
+    // =========================================================================
+    function setCourse(id) {
+      playChime('tap');
+      STATE.activeCourse = id;
+      renderCourseTabs();
+      renderMenuGrid();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function toggleDietFilter(id) {
+      playChime('tap');
+      if (STATE.dietFilters.has(id)) STATE.dietFilters.delete(id);
+      else STATE.dietFilters.add(id);
+      renderDietaryFilters();
+      renderMenuGrid();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function clearDietFilters() {
+      playChime('tap');
+      STATE.dietFilters.clear();
+      renderDietaryFilters();
+      renderMenuGrid();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function resetMenuFilters() {
+      STATE.activeCourse = 'all';
+      STATE.dietFilters.clear();
+      syncSearchInputs('');
+      renderCourseTabs();
+      renderDietaryFilters();
+      renderMenuGrid();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function setCurrency(cur) {
+      playChime('tap');
+      STATE.currency = cur;
+      ['USD', 'EUR', 'GBP'].forEach(c => {
+        const btn = document.getElementById(`curBtn-${c}`);
+        btn.className = c === cur
+          ? 'px-2 py-1 rounded-lg bg-amber-400 text-stone-950 font-bold transition'
+          : 'px-2 py-1 rounded-lg text-stone-400 hover:text-white transition';
+      });
+      renderMenuGrid();
+      renderOrderDrawer();
+      if (document.getElementById('dishModal').open) renderDishModalControls();
+    }
+
+    function syncSearchInputs(val) {
+      STATE.searchQuery = val;
+      const d = document.getElementById('menuSearchInput');
+      const m = document.getElementById('mobileMenuSearchInput');
+      if (d && d.value !== val) d.value = val;
+      if (m && m.value !== val) m.value = val;
+      renderMenuGrid();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    document.getElementById('menuSearchInput').addEventListener('input', (e) => syncSearchInputs(e.target.value));
+    document.getElementById('mobileMenuSearchInput').addEventListener('input', (e) => syncSearchInputs(e.target.value));
+
+    document.getElementById('dishModal').addEventListener('click', (e) => {
+      if (e.target.id === 'dishModal') closeDishModal();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      const tag = document.activeElement?.tagName;
+      const isEditing = tag === 'INPUT' || tag === 'TEXTAREA';
+      if (e.key === '/' && !isEditing && !document.getElementById('dishModal').open) {
+        e.preventDefault();
+        const s = document.getElementById('menuSearchInput');
+        if (s) s.focus();
+      } else if (e.key === 'Escape') {
+        const dr = document.getElementById('orderDrawer');
+        if (dr && !dr.classList.contains('translate-x-full')) {
+          toggleOrderDrawer(false);
+        }
+      }
+    });
+
+    let toastTimer = null;
+    function showToast(msg) {
+      clearTimeout(toastTimer);
+      document.getElementById('toastText').textContent = msg;
+      document.getElementById('toastBar').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+      toastTimer = setTimeout(hideToast, 5000);
+    }
+
+    function hideToast() {
+      document.getElementById('toastBar').classList.add('hidden');
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      renderCourseTabs();
+      renderDietaryFilters();
+      renderMenuGrid();
+      renderOrderDrawer();
+      if (window.lucide) lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
