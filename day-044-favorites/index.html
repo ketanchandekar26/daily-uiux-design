@@ -1,0 +1,1313 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Curio Archive | Favorites &amp; Curated Collection Studio</title>
+  <meta name="description" content="Day 044 of Daily UI/UX Challenge: Curio Visual Bookmark &amp; Favorites Curation Studio featuring custom collections, Grid/Compact List views, tactile heart &amp; pin toggles, batch multi-select Markdown export, quick bookmark composer, inspector notes, and localStorage persistence.">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            atelier: {
+              950: '#06070d',
+              900: '#0c0f1b',
+              850: '#121627',
+              800: '#1a2038',
+            }
+          },
+          fontFamily: {
+            display: ['"Space Grotesk"', 'sans-serif'],
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap');
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #06070d;
+      color: #f4f4f8;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .curio-glass {
+      background: rgba(13, 16, 29, 0.84);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .rose-nebula {
+      background-image:
+        radial-gradient(circle at 18% 10%, rgba(244, 63, 94, 0.13), transparent 42%),
+        radial-gradient(circle at 82% 14%, rgba(168, 85, 247, 0.12), transparent 42%),
+        radial-gradient(circle at 50% 90%, rgba(56, 189, 248, 0.07), transparent 46%);
+    }
+
+    @keyframes heartPop {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.32); }
+      100% { transform: scale(1); }
+    }
+    .heart-pop {
+      animation: heartPop 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #06070d;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e253d;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #f43f5e;
+    }
+  </style>
+</head>
+<body class="min-h-screen rose-nebula flex flex-col selection:bg-rose-500 selection:text-white overflow-x-hidden">
+
+  <!-- TOP COMMAND HEADER -->
+  <header class="sticky top-0 z-40 curio-glass border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button
+          type="button"
+          onclick="toggleMobileSidebar(true)"
+          aria-label="Open collections drawer"
+          class="lg:hidden p-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300"
+        >
+          <i data-lucide="panel-left" class="w-4 h-4"></i>
+        </button>
+
+        <a href="../" class="flex items-center gap-2.5 group focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 rounded-xl p-1" title="Back to Daily UI/UX Hub">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-rose-500 via-fuchsia-500 to-violet-500 flex items-center justify-center shadow-lg shadow-rose-500/20 group-hover:scale-105 transition-transform">
+            <i data-lucide="heart" class="w-4 h-4 text-white fill-white stroke-[2.2]"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="font-display font-bold text-base tracking-tight text-white">CURIO ARCHIVE</span>
+              <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-400/30">DAY 044</span>
+            </div>
+            <p class="text-[11px] text-slate-400 leading-none">Favorites &amp; Curation Studio</p>
+          </div>
+        </a>
+      </div>
+
+      <!-- Search Filter -->
+      <div class="relative flex-1 max-w-sm hidden md:block">
+        <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+        <input
+          id="favSearchInput"
+          type="search"
+          placeholder="Search saved artifacts, domains, tags... ( / )"
+          aria-label="Search saved favorites"
+          class="w-full bg-atelier-950/90 border border-white/10 focus:border-rose-400 rounded-xl pl-9 pr-3 py-1.5 text-xs text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-rose-400/25 transition"
+        >
+      </div>
+
+      <!-- View Switcher, Select Mode, Audio & Save New CTA -->
+      <div class="flex items-center gap-2">
+        <div class="inline-flex rounded-xl bg-atelier-950 p-1 border border-white/10 text-xs font-medium" role="tablist" aria-label="View layout">
+          <button type="button" role="tab" onclick="setViewMode('grid')" id="viewBtn-grid" class="px-2.5 py-1 rounded-lg bg-rose-500 text-white font-bold shadow transition flex items-center gap-1">
+            <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
+          </button>
+          <button type="button" role="tab" onclick="setViewMode('list')" id="viewBtn-list" class="px-2.5 py-1 rounded-lg text-slate-400 hover:text-white transition flex items-center gap-1">
+            <i data-lucide="list" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+
+        <button
+          type="button"
+          id="selectModeBtn"
+          onclick="toggleSelectMode()"
+          aria-pressed="false"
+          class="hidden sm:flex px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-mono text-slate-300 transition"
+        >
+          Select
+        </button>
+
+        <button
+          type="button"
+          id="sfxBtn"
+          onclick="toggleSound()"
+          aria-pressed="false"
+          title="Toggle tactile audio feedback"
+          class="hidden sm:flex p-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-400 hover:text-white transition"
+        >
+          <i data-lucide="volume-x" id="sfxIcon" class="w-4 h-4"></i>
+        </button>
+
+        <button
+          type="button"
+          onclick="openAddModal()"
+          class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-rose-500 to-fuchsia-500 hover:from-rose-400 hover:to-fuchsia-400 text-white font-bold text-xs shadow-lg shadow-rose-500/25 flex items-center gap-1.5 transition active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-300"
+        >
+          <i data-lucide="plus" class="w-4 h-4 stroke-[2.5]"></i>
+          <span class="hidden sm:inline">Save Favorite</span>
+          <span class="sm:hidden">Save</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 flex gap-6 relative">
+
+    <div id="mobileBackdrop" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-40 hidden lg:hidden" onclick="toggleMobileSidebar(false)"></div>
+
+    <!-- LEFT COLLECTIONS SIDEBAR -->
+    <aside
+      id="leftSidebar"
+      class="fixed lg:static inset-y-0 left-0 w-72 shrink-0 z-50 lg:z-auto transform -translate-x-full lg:translate-x-0 transition-transform duration-300 curio-glass lg:rounded-3xl p-4 sm:p-5 flex flex-col gap-5 overflow-y-auto max-h-screen lg:max-h-[calc(100vh-110px)]"
+      aria-label="Favorite collections"
+    >
+      <div class="flex items-center justify-between lg:hidden pb-2 border-b border-white/10">
+        <span class="font-display font-bold text-sm text-white">Collections</span>
+        <button type="button" onclick="toggleMobileSidebar(false)" class="p-1.5 rounded-lg bg-white/5 text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Mobile Search -->
+      <div class="relative md:hidden">
+        <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+        <input
+          id="mobileFavSearchInput"
+          type="search"
+          placeholder="Search saved artifacts..."
+          aria-label="Search favorites mobile"
+          class="w-full bg-atelier-950/90 border border-white/10 focus:border-rose-400 rounded-xl pl-9 pr-3 py-1.5 text-xs text-white focus:outline-none"
+        >
+      </div>
+
+      <!-- Summary Counters -->
+      <section class="bg-atelier-950/80 rounded-2xl p-4 border border-white/10 flex items-center justify-between">
+        <div>
+          <span class="text-[10px] font-mono uppercase tracking-wider text-rose-300 font-bold block">Library Vault</span>
+          <strong id="sidebarTotalCount" class="font-display text-2xl text-white tabular-nums">12 Saved</strong>
+        </div>
+        <div class="text-right font-mono text-[11px] text-slate-400">
+          <span id="sidebarPinnedCount" class="block text-amber-300">2 Pinned</span>
+          <span id="sidebarCollCount">4 Boards</span>
+        </div>
+      </section>
+
+      <!-- Smart Views + Collections List -->
+      <section class="space-y-2">
+        <div class="flex items-center justify-between px-1">
+          <h2 class="text-[11px] font-mono uppercase tracking-wider text-slate-400 font-bold">Smart Boards</h2>
+        </div>
+        <div id="smartCollectionsNav" class="space-y-1"></div>
+      </section>
+
+      <section class="pt-4 border-t border-white/10 space-y-2">
+        <div class="flex items-center justify-between px-1">
+          <h2 class="text-[11px] font-mono uppercase tracking-wider text-slate-400 font-bold">Custom Collections</h2>
+          <button type="button" onclick="openNewCollectionPrompt()" class="text-[11px] font-mono text-rose-300 hover:underline flex items-center gap-0.5">+ New</button>
+        </div>
+        <div id="customCollectionsNav" class="space-y-1"></div>
+
+        <!-- Inline New Collection Form -->
+        <form id="newCollectionForm" onsubmit="createCustomCollection(event)" class="hidden pt-2 flex items-center gap-1.5">
+          <input id="newCollectionNameInput" type="text" required maxlength="24" placeholder="Board name..." class="flex-1 bg-atelier-950 border border-white/15 focus:border-rose-400 rounded-lg px-2.5 py-1 text-xs text-white focus:outline-none">
+          <button type="submit" class="px-2.5 py-1 rounded-lg bg-rose-500 text-white text-xs font-bold">Add</button>
+        </form>
+      </section>
+
+      <div class="mt-auto pt-4 border-t border-white/10 space-y-2">
+        <button
+          type="button"
+          onclick="exportFavoritesMarkdown()"
+          class="w-full py-2 px-3 rounded-xl bg-white/5 hover:bg-rose-500/15 border border-white/10 hover:border-rose-400/35 text-[11px] font-mono font-bold text-rose-200 transition flex items-center justify-center gap-1.5"
+        >
+          <i data-lucide="copy" class="w-3.5 h-3.5"></i> Export Board to Markdown
+        </button>
+        <button
+          type="button"
+          onclick="resetCuratedDefaults()"
+          class="w-full py-2 px-3 rounded-xl bg-white/[0.02] hover:bg-white/[0.07] border border-white/10 text-[11px] font-mono text-slate-400 hover:text-white transition"
+        >
+          Restore Curated Archive
+        </button>
+      </div>
+    </aside>
+
+    <!-- MAIN FAVORITES CANVAS -->
+    <main class="flex-1 space-y-5 min-w-0">
+
+      <!-- Toolbar: Heading + Batch Actions Bar (when select mode) + Sort -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 id="activeBoardTitle" class="font-display font-bold text-2xl text-white">All Saved Favorites</h1>
+          <p id="activeBoardSubtitle" class="text-xs text-slate-400 mt-0.5">Curated visual systems, typography specimens, shaders &amp; tooling</p>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <select id="sortOrderSelect" onchange="setSortOrder(this.value)" aria-label="Sort favorites" class="bg-atelier-950 border border-white/10 rounded-xl px-3 py-1.5 text-xs font-mono text-slate-200 focus:outline-none">
+            <option value="pinned">Pinned First</option>
+            <option value="recent">Recently Saved</option>
+            <option value="rating">Highest Rated</option>
+            <option value="alpha">A → Z</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Contextual Batch Selection Toolbar -->
+      <div id="batchToolbar" class="hidden curio-glass rounded-2xl px-4 py-3 border border-rose-400/40 flex flex-wrap items-center justify-between gap-3">
+        <span id="batchCountLabel" class="text-xs font-mono font-bold text-rose-300 tabular-nums">0 selected</span>
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="batchMoveTarget" aria-label="Move selected to collection" class="bg-atelier-950 border border-white/15 rounded-lg px-2.5 py-1 text-xs font-mono text-white focus:outline-none"></select>
+          <button type="button" onclick="applyBatchMove()" class="px-3 py-1 rounded-lg bg-rose-500 hover:bg-rose-400 text-white text-xs font-bold transition">Move</button>
+          <button type="button" onclick="exportSelectedMarkdown()" class="px-3 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-mono text-slate-200">Copy Selected MD</button>
+          <button type="button" onclick="batchRemoveFavorites()" class="px-3 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/35 text-rose-300 text-xs font-mono">Remove</button>
+        </div>
+      </div>
+
+      <!-- Dynamic Artifacts Grid / List -->
+      <section id="favoritesStage" aria-live="polite" class="min-h-[340px]"></section>
+
+    </main>
+  </div>
+
+  <!-- ARTIFACT INSPECTOR MODAL -->
+  <dialog
+    id="inspectorModal"
+    aria-labelledby="inspTitle"
+    class="bg-transparent backdrop:bg-black/80 backdrop:backdrop-blur-sm p-3 sm:p-4 max-w-xl w-full m-auto rounded-3xl border-0"
+  >
+    <div class="curio-glass border border-white/15 rounded-3xl p-5 sm:p-7 text-slate-100 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span id="inspCollectionBadge" class="text-[10px] font-mono uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-400/30 font-bold">UI Inspiration</span>
+          <h2 id="inspTitle" class="font-display font-bold text-xl sm:text-2xl text-white mt-2 leading-tight">Artifact Title</h2>
+          <p id="inspDomain" class="text-xs font-mono text-slate-400 mt-1">curated.design/artifact</p>
+        </div>
+        <button type="button" onclick="closeInspector()" class="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white" aria-label="Close inspector">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div id="inspArtworkPreview" class="h-36 rounded-2xl overflow-hidden border border-white/10 flex items-center justify-center bg-atelier-950"></div>
+
+      <p id="inspDesc" class="text-xs sm:text-sm text-slate-300 leading-relaxed"></p>
+
+      <!-- Collection Reassignment + Personal Inspiration Notes -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-white/10">
+        <div>
+          <label for="inspCollectionSelect" class="block text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1">Assigned Collection</label>
+          <select id="inspCollectionSelect" onchange="reassignInspectedCollection(this.value)" class="w-full bg-atelier-950 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none"></select>
+        </div>
+        <div>
+          <span class="block text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1">Personal Rating</span>
+          <div id="inspStarPicker" class="flex items-center gap-1 pt-1"></div>
+        </div>
+      </div>
+
+      <div>
+        <label for="inspNotesInput" class="block text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1">Design Notes &amp; Takeaways</label>
+        <textarea id="inspNotesInput" rows="2" oninput="saveInspectedNotes(this.value)" placeholder="Capture why you saved this piece..." class="w-full bg-atelier-950 border border-white/10 focus:border-rose-400 rounded-xl px-3 py-2 text-xs text-white focus:outline-none resize-none"></textarea>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 pt-2 border-t border-white/10">
+        <button type="button" onclick="copyInspectedShareLink()" class="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-mono text-slate-200 flex items-center gap-1.5">
+          <i data-lucide="share-2" class="w-3.5 h-3.5"></i> Copy Link
+        </button>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="unfavoriteFromInspector()" class="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 text-xs font-bold">Unfavorite</button>
+          <button type="button" onclick="closeInspector()" class="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-bold">Done</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- SAVE NEW FAVORITE COMPOSER MODAL -->
+  <dialog
+    id="addFavModal"
+    aria-labelledby="addFavTitle"
+    class="bg-transparent backdrop:bg-black/80 backdrop:backdrop-blur-sm p-4 max-w-md w-full m-auto rounded-3xl border-0"
+  >
+    <form onsubmit="submitNewFavorite(event)" class="curio-glass border border-white/15 rounded-3xl p-6 text-slate-100 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-white/10">
+        <h2 id="addFavTitle" class="font-display font-bold text-lg text-white">Save New Favorite</h2>
+        <button type="button" onclick="document.getElementById('addFavModal').close()" class="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div>
+        <label for="newFavTitle" class="block text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1">Artifact Title *</label>
+        <input id="newFavTitle" type="text" required maxlength="70" placeholder="e.g. Stripe Linear Mesh Shader Guide" class="w-full bg-atelier-950 border border-white/10 focus:border-rose-400 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none">
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label for="newFavDomain" class="block text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1">Source Domain *</label>
+          <input id="newFavDomain" type="text" required maxlength="50" placeholder="e.g. stripe.dev/design" class="w-full bg-atelier-950 border border-white/10 focus:border-rose-400 rounded-xl px-3.5 py-2 text-xs font-mono text-white focus:outline-none">
+        </div>
+        <div>
+          <label for="newFavCollection" class="block text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1">Collection Board</label>
+          <select id="newFavCollection" class="w-full bg-atelier-950 border border-white/10 focus:border-rose-400 rounded-xl px-3 py-2 text-xs text-white focus:outline-none"></select>
+        </div>
+      </div>
+
+      <div>
+        <label for="newFavDesc" class="block text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1">Description / Key Takeaway</label>
+        <textarea id="newFavDesc" rows="2" maxlength="160" placeholder="Why is this worth saving?" class="w-full bg-atelier-950 border border-white/10 focus:border-rose-400 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none resize-none"></textarea>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="document.getElementById('addFavModal').close()" class="px-4 py-2 rounded-xl bg-white/5 text-xs text-slate-300 font-semibold">Cancel</button>
+        <button type="submit" class="px-5 py-2 rounded-xl bg-gradient-to-r from-rose-500 to-fuchsia-500 text-white text-xs font-bold">Save to Archive</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- TOAST WITH UNDO -->
+  <div id="toastBar" role="status" aria-live="polite" class="hidden fixed bottom-5 right-5 z-50 curio-glass border border-rose-400/40 rounded-2xl px-4 py-3 shadow-2xl flex items-center gap-3 max-w-sm">
+    <i data-lucide="heart" class="w-4 h-4 text-rose-400 fill-rose-400 shrink-0"></i>
+    <span id="toastText" class="text-xs font-medium text-white flex-1"></span>
+    <button type="button" id="toastUndoBtn" onclick="undoLastAction()" class="hidden px-2.5 py-1 rounded-lg bg-rose-500/25 hover:bg-rose-500 text-rose-200 hover:text-white text-[11px] font-mono font-bold transition">Undo</button>
+    <button type="button" onclick="hideToast()" class="text-slate-400 hover:text-white p-1" aria-label="Close notification">
+      <i data-lucide="x" class="w-3.5 h-3.5"></i>
+    </button>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="border-t border-white/10 bg-atelier-950/90 py-6 px-4 sm:px-6 lg:px-8 mt-8">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+      <div class="flex items-center gap-2">
+        <i data-lucide="heart" class="w-4 h-4 text-rose-400 fill-rose-400"></i>
+        <span class="font-display font-bold text-slate-200">CURIO FAVORITES STUDIO</span>
+        <span>· Day 044 Daily UI/UX</span>
+      </div>
+      <div class="flex items-center gap-4">
+        <a href="../day-043-food-menu/" class="hover:text-rose-300 transition">&larr; Day 043</a>
+        <a href="../" class="hover:text-rose-300 transition">Master Hub</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. DEFAULT COLLECTIONS & CURATED FAVORITE ARTIFACTS
+    // =========================================================================
+    const DEFAULT_COLLECTIONS = [
+      { id: 'ui', label: 'UI Inspiration', color: '#f43f5e' },
+      { id: 'type', label: 'Typography & Grids', color: '#38bdf8' },
+      { id: 'motion', label: 'Shaders & Motion', color: '#a855f7' },
+      { id: 'tools', label: 'Developer Tools', color: '#34d399' }
+    ];
+
+    const SAMPLE_FAVORITES = [
+      {
+        id: 'fav-1',
+        title: 'Obsidian Command Palette & Micro-Latency Specs',
+        domain: 'linear.app/method',
+        collection: 'ui',
+        desc: 'Benchmark keyboard-first navigation architecture, optimistic UI states, and subdued semantic focus outlines.',
+        notes: 'Apply crisp 1px rgba hairline dividers and Instant Search `/` across future tools.',
+        rating: 5,
+        pinned: true,
+        pattern: 'grid',
+        colors: ['#f43f5e', '#fb923c'],
+        savedAt: 1733600012
+      },
+      {
+        id: 'fav-2',
+        title: 'Fluid Optical Scale with Modern clamp() Math',
+        domain: 'utopia.fyi/type',
+        collection: 'type',
+        desc: 'Proportional viewport-interpolated typography system keeping H1–H4 hierarchy harmonious from 320px to 1920px.',
+        notes: 'Great reference for Day 035 editorial typography.',
+        rating: 5,
+        pinned: true,
+        pattern: 'type',
+        colors: ['#38bdf8', '#818cf8'],
+        savedAt: 1733600011
+      },
+      {
+        id: 'fav-3',
+        title: 'Mesh Conic Gradient & Spring Physics Cards',
+        domain: 'rauno.me/craft',
+        collection: 'motion',
+        desc: 'Subtle pointer-tracked radial specular glints and organic cubic-bezier curves tailored for dark surfaces.',
+        notes: '',
+        rating: 5,
+        pinned: false,
+        pattern: 'waves',
+        colors: ['#a855f7', '#ec4899'],
+        savedAt: 1733600010
+      },
+      {
+        id: 'fav-4',
+        title: 'WCAG 2.1 AA Focus Ring Contrast Matrix',
+        domain: 'webaim.org/contrast',
+        collection: 'tools',
+        desc: 'Interactive palette luminance checker verifying non-text 3:1 focus boundaries on dark backgrounds.',
+        notes: 'Bookmarked for weekly accessibility audits.',
+        rating: 5,
+        pinned: false,
+        pattern: 'bars',
+        colors: ['#34d399', '#22d3ee'],
+        savedAt: 1733600009
+      },
+      {
+        id: 'fav-5',
+        title: 'Tactile Financial Bento & Tabular Precision',
+        domain: 'stripe.com/radar',
+        collection: 'ui',
+        desc: 'Compact data-density layout using tabular numerals, emerald uplift tokens, and zero visual noise.',
+        notes: '',
+        rating: 4,
+        pinned: false,
+        pattern: 'grid',
+        colors: ['#22d3ee', '#3b82f6'],
+        savedAt: 1733600008
+      },
+      {
+        id: 'fav-6',
+        title: 'Editorial Modular Grids & Footnote Rhythm',
+        domain: 'stripe.press/books',
+        collection: 'type',
+        desc: 'Classic asymmetric column proportions combining Fraunces headlines with airy vertical breathing space.',
+        notes: '',
+        rating: 5,
+        pinned: false,
+        pattern: 'type',
+        colors: ['#fbbf24', '#f43f5e'],
+        savedAt: 1733600007
+      },
+      {
+        id: 'fav-7',
+        title: 'Zero-Asset Web Audio Oscillator Cues Guide',
+        domain: 'developer.mozilla.org/webaudio',
+        collection: 'tools',
+        desc: 'Synthesizing delicate mechanical clicks, warm bells, and pink noise buffers directly in vanilla JavaScript.',
+        notes: 'Used cleanly across Days 036–043 with mute toggle.',
+        rating: 5,
+        pinned: false,
+        pattern: 'waves',
+        colors: ['#34d399', '#a3e635'],
+        savedAt: 1733600006
+      },
+      {
+        id: 'fav-8',
+        title: 'Layered Glassmorphism & Depth Elevation Tokens',
+        domain: 'raycast.com/blog',
+        collection: 'ui',
+        desc: 'Crafting translucent modal panels over dark ambient backdrops without washing out readable copy.',
+        notes: '',
+        rating: 4,
+        pinned: false,
+        pattern: 'bars',
+        colors: ['#f43f5e', '#a855f7'],
+        savedAt: 1733600005
+      },
+      {
+        id: 'fav-9',
+        title: 'SVG Path Morphing & Scroll-Linked Timelines',
+        domain: 'tympanus.net/codrops',
+        collection: 'motion',
+        desc: 'GPU-composited SVG stroke animations respecting prefers-reduced-motion accessibility queries.',
+        notes: '',
+        rating: 4,
+        pinned: false,
+        pattern: 'waves',
+        colors: ['#8b5cf6', '#38bdf8'],
+        savedAt: 1733600004
+      }
+    ];
+
+    const STORAGE_KEY = 'curio_day044_state_v1';
+
+    // =========================================================================
+    // 2. STATE
+    // =========================================================================
+    const STATE = {
+      collections: [],
+      items: [],
+      activeFilter: 'all', // 'all' | 'pinned' | collection.id
+      viewMode: 'grid',    // 'grid' | 'list'
+      sortOrder: 'pinned', // 'pinned' | 'recent' | 'rating' | 'alpha'
+      searchQuery: '',
+      selectMode: false,
+      selectedIds: new Set(),
+      inspectedId: null,
+      undoSnapshot: null,
+      soundEnabled: false
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.items) && Array.isArray(parsed.collections)) {
+            STATE.collections = parsed.collections;
+            STATE.items = parsed.items;
+            return;
+          }
+        }
+      } catch {}
+      STATE.collections = JSON.parse(JSON.stringify(DEFAULT_COLLECTIONS));
+      STATE.items = JSON.parse(JSON.stringify(SAMPLE_FAVORITES));
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          collections: STATE.collections,
+          items: STATE.items
+        }));
+      } catch {}
+    }
+
+    function resetCuratedDefaults() {
+      playCue('chime');
+      STATE.undoSnapshot = JSON.parse(JSON.stringify({ collections: STATE.collections, items: STATE.items }));
+      STATE.collections = JSON.parse(JSON.stringify(DEFAULT_COLLECTIONS));
+      STATE.items = JSON.parse(JSON.stringify(SAMPLE_FAVORITES));
+      STATE.activeFilter = 'all';
+      STATE.selectedIds.clear();
+      saveState();
+      renderAll();
+      showToast('Restored curated Curio archive.', true);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // =========================================================================
+    // 3. WEB AUDIO CUES
+    // =========================================================================
+    let audioCtx = null;
+    function playCue(type = 'tap') {
+      if (!STATE.soundEnabled) return;
+      try {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (!audioCtx) return;
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+
+        if (type === 'tap') {
+          const o = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          o.type = 'sine';
+          o.frequency.setValueAtTime(560, now);
+          o.frequency.exponentialRampToValueAtTime(340, now + 0.04);
+          g.gain.setValueAtTime(0.05, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+          o.connect(g); g.connect(audioCtx.destination);
+          o.start(now); o.stop(now + 0.04);
+        } else if (type === 'chime') {
+          [523.25, 659.25, 880].forEach((f, idx) => {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = 'triangle';
+            o.frequency.setValueAtTime(f, now + idx * 0.06);
+            g.gain.setValueAtTime(0.06, now + idx * 0.06);
+            g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.06 + 0.18);
+            o.connect(g); g.connect(audioCtx.destination);
+            o.start(now + idx * 0.06); o.stop(now + idx * 0.06 + 0.18);
+          });
+        }
+      } catch {}
+    }
+
+    function toggleSound() {
+      STATE.soundEnabled = !STATE.soundEnabled;
+      const btn = document.getElementById('sfxBtn');
+      const icon = document.getElementById('sfxIcon');
+      btn.setAttribute('aria-pressed', String(STATE.soundEnabled));
+      if (STATE.soundEnabled) {
+        icon.setAttribute('data-lucide', 'volume-2');
+        btn.classList.add('text-rose-300', 'border-rose-400/40');
+        playCue('tap');
+      } else {
+        icon.setAttribute('data-lucide', 'volume-x');
+        btn.classList.remove('text-rose-300', 'border-rose-400/40');
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 4. SVG ARTWORK SPECIMEN GENERATOR
+    // =========================================================================
+    function renderArtifactArtwork(item, compact = false) {
+      const [c1, c2] = item.colors || ['#f43f5e', '#a855f7'];
+      const hCls = compact ? 'h-full w-full' : 'h-32 w-full';
+
+      if (item.pattern === 'type') {
+        return `
+          <svg viewBox="0 0 240 120" class="${hCls} bg-atelier-950" aria-hidden="true">
+            <rect width="240" height="120" fill="${c1}" fill-opacity="0.08" />
+            <text x="24" y="76" fill="${c1}" font-family="Space Grotesk, sans-serif" font-size="52" font-weight="700" opacity="0.85">Aa</text>
+            <line x1="110" y1="36" x2="215" y2="36" stroke="${c2}" stroke-width="4" stroke-linecap="round" opacity="0.65" />
+            <line x1="110" y1="54" x2="195" y2="54" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round" opacity="0.4" />
+            <line x1="110" y1="70" x2="175" y2="70" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round" opacity="0.3" />
+          </svg>
+        `;
+      }
+      if (item.pattern === 'waves') {
+        return `
+          <svg viewBox="0 0 240 120" class="${hCls} bg-atelier-950" aria-hidden="true">
+            <rect width="240" height="120" fill="${c2}" fill-opacity="0.07" />
+            <path d="M0 78 Q60 22 120 65 T240 42" fill="none" stroke="${c1}" stroke-width="3" />
+            <path d="M0 95 Q75 45 145 80 T240 60" fill="none" stroke="${c2}" stroke-width="2" opacity="0.7" />
+            <circle cx="120" cy="65" r="5" fill="#ffffff" stroke="${c1}" stroke-width="2.5" />
+          </svg>
+        `;
+      }
+      if (item.pattern === 'bars') {
+        return `
+          <svg viewBox="0 0 240 120" class="${hCls} bg-atelier-950" aria-hidden="true">
+            <rect width="240" height="120" fill="${c1}" fill-opacity="0.06" />
+            <rect x="30" y="62" width="24" height="36" rx="6" fill="${c1}" opacity="0.75" />
+            <rect x="66" y="42" width="24" height="56" rx="6" fill="${c2}" opacity="0.85" />
+            <rect x="102" y="26" width="24" height="72" rx="6" fill="${c1}" opacity="0.95" />
+            <rect x="138" y="48" width="24" height="50" rx="6" fill="${c2}" opacity="0.65" />
+            <rect x="174" y="34" width="24" height="64" rx="6" fill="${c1}" opacity="0.8" />
+          </svg>
+        `;
+      }
+      // Default geometric grid card
+      return `
+        <svg viewBox="0 0 240 120" class="${hCls} bg-atelier-950" aria-hidden="true">
+          <rect width="240" height="120" fill="${c1}" fill-opacity="0.07" />
+          <rect x="24" y="20" width="90" height="80" rx="10" fill="${c1}" fill-opacity="0.22" stroke="${c1}" stroke-opacity="0.5" />
+          <rect x="126" y="20" width="90" height="36" rx="8" fill="${c2}" fill-opacity="0.25" stroke="${c2}" stroke-opacity="0.5" />
+          <rect x="126" y="64" width="90" height="36" rx="8" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.15)" />
+        </svg>
+      `;
+    }
+
+    // =========================================================================
+    // 5. FILTERING, SORTING & SIDEBAR RENDERER
+    // =========================================================================
+    function getFilteredItems() {
+      const q = STATE.searchQuery.trim().toLowerCase();
+      let list = STATE.items.filter(item => {
+        if (STATE.activeFilter === 'pinned' && !item.pinned) return false;
+        if (STATE.activeFilter !== 'all' && STATE.activeFilter !== 'pinned' && item.collection !== STATE.activeFilter) return false;
+        if (!q) return true;
+        return `${item.title} ${item.domain} ${item.desc} ${item.notes || ''}`.toLowerCase().includes(q);
+      });
+
+      if (STATE.sortOrder === 'pinned') {
+        list = [...list].sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || b.savedAt - a.savedAt);
+      } else if (STATE.sortOrder === 'recent') {
+        list = [...list].sort((a, b) => b.savedAt - a.savedAt);
+      } else if (STATE.sortOrder === 'rating') {
+        list = [...list].sort((a, b) => b.rating - a.rating || b.savedAt - a.savedAt);
+      } else {
+        list = [...list].sort((a, b) => a.title.localeCompare(b.title));
+      }
+      return list;
+    }
+
+    function renderSidebar() {
+      const pinnedCount = STATE.items.filter(i => i.pinned).length;
+      document.getElementById('sidebarTotalCount').textContent = `${STATE.items.length} Saved`;
+      document.getElementById('sidebarPinnedCount').textContent = `${pinnedCount} Pinned`;
+      document.getElementById('sidebarCollCount').textContent = `${STATE.collections.length} Boards`;
+
+      const smarts = [
+        { id: 'all', label: 'All Saved Favorites', icon: 'heart', count: STATE.items.length },
+        { id: 'pinned', label: 'Pinned Highlights', icon: 'pin', count: pinnedCount }
+      ];
+
+      document.getElementById('smartCollectionsNav').innerHTML = smarts.map(s => {
+        const active = STATE.activeFilter === s.id;
+        return `
+          <button
+            type="button"
+            onclick="setFilter('${s.id}')"
+            class="w-full px-3 py-2 rounded-xl flex items-center justify-between text-xs transition border ${
+              active
+                ? 'bg-rose-500/15 text-white border-rose-400/40 font-semibold'
+                : 'bg-transparent hover:bg-white/5 text-slate-300 border-transparent'
+            }"
+          >
+            <div class="flex items-center gap-2.5">
+              <i data-lucide="${s.icon}" class="w-3.5 h-3.5 ${active ? 'text-rose-400' : 'text-slate-400'}"></i>
+              <span>${s.label}</span>
+            </div>
+            <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-white/5 text-slate-400 tabular-nums">${s.count}</span>
+          </button>
+        `;
+      }).join('');
+
+      document.getElementById('customCollectionsNav').innerHTML = STATE.collections.map(col => {
+        const count = STATE.items.filter(i => i.collection === col.id).length;
+        const active = STATE.activeFilter === col.id;
+        return `
+          <button
+            type="button"
+            onclick="setFilter('${col.id}')"
+            class="w-full px-3 py-2 rounded-xl flex items-center justify-between text-xs transition border ${
+              active
+                ? 'bg-rose-500/15 text-white border-rose-400/40 font-semibold'
+                : 'bg-transparent hover:bg-white/5 text-slate-300 border-transparent'
+            }"
+          >
+            <div class="flex items-center gap-2.5 truncate">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background: ${col.color};"></span>
+              <span class="truncate">${escapeHtml(col.label)}</span>
+            </div>
+            <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-white/5 text-slate-400 tabular-nums">${count}</span>
+          </button>
+        `;
+      }).join('');
+
+      // Sync batch move dropdown
+      const batchSel = document.getElementById('batchMoveTarget');
+      if (batchSel) {
+        batchSel.innerHTML = STATE.collections.map(c => `<option value="${c.id}">${escapeHtml(c.label)}</option>`).join('');
+      }
+    }
+
+    function renderStage() {
+      const colObj = STATE.collections.find(c => c.id === STATE.activeFilter);
+      document.getElementById('activeBoardTitle').textContent =
+        STATE.activeFilter === 'all' ? 'All Saved Favorites'
+        : STATE.activeFilter === 'pinned' ? 'Pinned Highlights'
+        : (colObj ? colObj.label : 'Favorites');
+
+      // Batch toolbar visibility
+      const batchBar = document.getElementById('batchToolbar');
+      if (STATE.selectMode) {
+        batchBar.classList.remove('hidden');
+        document.getElementById('batchCountLabel').textContent = `${STATE.selectedIds.size} selected`;
+      } else {
+        batchBar.classList.add('hidden');
+      }
+
+      const items = getFilteredItems();
+      const stage = document.getElementById('favoritesStage');
+
+      if (items.length === 0) {
+        stage.innerHTML = `
+          <div class="curio-glass rounded-3xl p-12 text-center">
+            <h3 class="font-display font-bold text-white text-base">No saved artifacts in this view</h3>
+            <p class="text-xs text-slate-400 mt-1 mb-4">Save a new favorite bookmark or switch back to All Saved Favorites.</p>
+            <button type="button" onclick="setFilter('all')" class="px-4 py-2 rounded-xl bg-rose-500 text-white font-bold text-xs">Show All Saved</button>
+          </div>
+        `;
+        return;
+      }
+
+      if (STATE.viewMode === 'grid') {
+        stage.innerHTML = `
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            ${items.map(item => {
+              const col = STATE.collections.find(c => c.id === item.collection) || { label: 'Saved', color: '#f43f5e' };
+              const isSelected = STATE.selectedIds.has(item.id);
+              return `
+                <article
+                  onclick="${STATE.selectMode ? `toggleSelectItem('${item.id}')` : `openInspector('${item.id}')`}"
+                  tabindex="0"
+                  onkeydown="if(event.key==='Enter'){${STATE.selectMode ? `toggleSelectItem('${item.id}')` : `openInspector('${item.id}')`};}"
+                  role="button"
+                  aria-label="Inspect ${escapeHtml(item.title)}"
+                  class="curio-glass rounded-3xl overflow-hidden border transition cursor-pointer flex flex-col justify-between group focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 ${
+                    isSelected ? 'border-rose-400 ring-2 ring-rose-400/35' : 'border-white/10 hover:border-rose-400/40'
+                  }"
+                >
+                  <div>
+                    <!-- Vector Artwork Header -->
+                    <div class="relative overflow-hidden border-b border-white/10">
+                      ${renderArtifactArtwork(item, false)}
+
+                      <!-- Top Corner Actions -->
+                      <div class="absolute top-3 left-3 flex items-center gap-1.5">
+                        ${STATE.selectMode ? `
+                          <span class="w-5 h-5 rounded-md border flex items-center justify-center ${isSelected ? 'bg-rose-500 border-rose-400 text-white' : 'bg-black/60 border-white/40'}">
+                            ${isSelected ? '<i data-lucide="check" class="w-3.5 h-3.5 stroke-[3]"></i>' : ''}
+                          </span>
+                        ` : ''}
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-black/65 backdrop-blur-md text-white border border-white/15 flex items-center gap-1">
+                          <span class="w-1.5 h-1.5 rounded-full" style="background: ${col.color};"></span>
+                          ${escapeHtml(col.label)}
+                        </span>
+                      </div>
+
+                      <div class="absolute top-3 right-3 flex items-center gap-1">
+                        <button
+                          type="button"
+                          onclick="event.stopPropagation(); togglePin('${item.id}')"
+                          aria-pressed="${item.pinned}"
+                          title="${item.pinned ? 'Unpin highlight' : 'Pin highlight'}"
+                          class="p-1.5 rounded-xl bg-black/60 hover:bg-black/80 backdrop-blur-md border border-white/10 transition ${item.pinned ? 'text-amber-300' : 'text-slate-300 hover:text-white'}"
+                        >
+                          <i data-lucide="pin" class="w-3.5 h-3.5"></i>
+                        </button>
+                        <button
+                          type="button"
+                          onclick="event.stopPropagation(); removeFavorite('${item.id}')"
+                          title="Remove from favorites"
+                          class="p-1.5 rounded-xl bg-black/60 hover:bg-rose-500/30 backdrop-blur-md border border-white/10 text-rose-400 transition"
+                        >
+                          <i data-lucide="heart" class="w-3.5 h-3.5 fill-rose-500"></i>
+                        </button>
+                      </div>
+                    </div>
+
+                    <div class="p-5 space-y-2">
+                      <span class="text-[11px] font-mono text-slate-400 block truncate">${escapeHtml(item.domain)}</span>
+                      <h3 class="font-display font-bold text-base text-white group-hover:text-rose-200 transition leading-snug line-clamp-2">${escapeHtml(item.title)}</h3>
+                      <p class="text-xs text-slate-300/90 leading-relaxed line-clamp-2">${escapeHtml(item.desc)}</p>
+                    </div>
+                  </div>
+
+                  <div class="px-5 py-3 border-t border-white/5 flex items-center justify-between text-[11px] font-mono text-slate-400">
+                    <span class="text-amber-300">${'★'.repeat(item.rating)}${'☆'.repeat(5 - item.rating)}</span>
+                    <span>${item.notes ? '📝 Note saved' : 'Click to inspect'}</span>
+                  </div>
+                </article>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } else {
+        // Compact List Layout
+        stage.innerHTML = `
+          <div class="space-y-2.5">
+            ${items.map(item => {
+              const col = STATE.collections.find(c => c.id === item.collection) || { label: 'Saved', color: '#f43f5e' };
+              const isSelected = STATE.selectedIds.has(item.id);
+              return `
+                <article
+                  onclick="${STATE.selectMode ? `toggleSelectItem('${item.id}')` : `openInspector('${item.id}')`}"
+                  tabindex="0"
+                  onkeydown="if(event.key==='Enter'){${STATE.selectMode ? `toggleSelectItem('${item.id}')` : `openInspector('${item.id}')`};}"
+                  class="curio-glass rounded-2xl p-3.5 border transition cursor-pointer flex items-center justify-between gap-4 ${
+                    isSelected ? 'border-rose-400 ring-2 ring-rose-400/30' : 'border-white/10 hover:border-rose-400/40'
+                  }"
+                >
+                  <div class="flex items-center gap-3.5 min-w-0">
+                    <div class="w-16 h-12 rounded-xl overflow-hidden border border-white/10 shrink-0 hidden sm:block">
+                      ${renderArtifactArtwork(item, true)}
+                    </div>
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-2">
+                        <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-slate-300 flex items-center gap-1">
+                          <span class="w-1.5 h-1.5 rounded-full" style="background: ${col.color};"></span>
+                          ${escapeHtml(col.label)}
+                        </span>
+                        <span class="text-[11px] font-mono text-slate-400 truncate">${escapeHtml(item.domain)}</span>
+                      </div>
+                      <h3 class="font-display font-bold text-sm text-white truncate mt-1">${escapeHtml(item.title)}</h3>
+                    </div>
+                  </div>
+
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onclick="event.stopPropagation(); togglePin('${item.id}')" class="p-2 rounded-xl bg-white/5 hover:bg-white/10 ${item.pinned ? 'text-amber-300' : 'text-slate-400'}" title="Toggle pin">
+                      <i data-lucide="pin" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <button type="button" onclick="event.stopPropagation(); removeFavorite('${item.id}')" class="p-2 rounded-xl bg-white/5 hover:bg-rose-500/20 text-rose-400" title="Remove favorite">
+                      <i data-lucide="heart" class="w-3.5 h-3.5 fill-rose-500"></i>
+                    </button>
+                  </div>
+                </article>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+    }
+
+    function renderAll() {
+      renderSidebar();
+      renderStage();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 6. ACTIONS & INSPECTOR MODAL
+    // =========================================================================
+    function setFilter(f) {
+      playCue('tap');
+      STATE.activeFilter = f;
+      renderAll();
+      toggleMobileSidebar(false);
+    }
+
+    function setViewMode(mode) {
+      playCue('tap');
+      STATE.viewMode = mode;
+      document.getElementById('viewBtn-grid').className = mode === 'grid'
+        ? 'px-2.5 py-1 rounded-lg bg-rose-500 text-white font-bold shadow transition flex items-center gap-1'
+        : 'px-2.5 py-1 rounded-lg text-slate-400 hover:text-white transition flex items-center gap-1';
+      document.getElementById('viewBtn-list').className = mode === 'list'
+        ? 'px-2.5 py-1 rounded-lg bg-rose-500 text-white font-bold shadow transition flex items-center gap-1'
+        : 'px-2.5 py-1 rounded-lg text-slate-400 hover:text-white transition flex items-center gap-1';
+      renderStage();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function setSortOrder(order) {
+      playCue('tap');
+      STATE.sortOrder = order;
+      renderStage();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function togglePin(id) {
+      const item = STATE.items.find(i => i.id === id);
+      if (!item) return;
+      playCue('tap');
+      item.pinned = !item.pinned;
+      saveState();
+      renderAll();
+    }
+
+    function removeFavorite(id) {
+      const target = STATE.items.find(i => i.id === id);
+      if (!target) return;
+      STATE.undoSnapshot = JSON.parse(JSON.stringify({ collections: STATE.collections, items: STATE.items }));
+      STATE.items = STATE.items.filter(i => i.id !== id);
+      STATE.selectedIds.delete(id);
+      saveState();
+      playCue('tap');
+      renderAll();
+      showToast(`Removed "${target.title}" from favorites.`, true);
+    }
+
+    // Batch Select
+    function toggleSelectMode() {
+      playCue('tap');
+      STATE.selectMode = !STATE.selectMode;
+      STATE.selectedIds.clear();
+      const btn = document.getElementById('selectModeBtn');
+      btn.setAttribute('aria-pressed', String(STATE.selectMode));
+      btn.className = STATE.selectMode
+        ? 'hidden sm:flex px-3 py-1.5 rounded-xl bg-rose-500 text-white font-bold text-xs font-mono transition'
+        : 'hidden sm:flex px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-mono text-slate-300 transition';
+      renderStage();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function toggleSelectItem(id) {
+      playCue('tap');
+      if (STATE.selectedIds.has(id)) STATE.selectedIds.delete(id);
+      else STATE.selectedIds.add(id);
+      renderStage();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function applyBatchMove() {
+      if (STATE.selectedIds.size === 0) return;
+      const targetCol = document.getElementById('batchMoveTarget').value;
+      STATE.undoSnapshot = JSON.parse(JSON.stringify({ collections: STATE.collections, items: STATE.items }));
+      STATE.items.forEach(item => {
+        if (STATE.selectedIds.has(item.id)) item.collection = targetCol;
+      });
+      const movedCount = STATE.selectedIds.size;
+      STATE.selectedIds.clear();
+      saveState();
+      playCue('chime');
+      renderAll();
+      showToast(`Moved ${movedCount} item${movedCount === 1 ? '' : 's'} cleanly.`, true);
+    }
+
+    function batchRemoveFavorites() {
+      if (STATE.selectedIds.size === 0) return;
+      STATE.undoSnapshot = JSON.parse(JSON.stringify({ collections: STATE.collections, items: STATE.items }));
+      const count = STATE.selectedIds.size;
+      STATE.items = STATE.items.filter(i => !STATE.selectedIds.has(i.id));
+      STATE.selectedIds.clear();
+      saveState();
+      playCue('tap');
+      renderAll();
+      showToast(`Removed ${count} selected favorite${count === 1 ? '' : 's'}.`, true);
+    }
+
+    function exportMarkdownList(list, label) {
+      if (list.length === 0) {
+        showToast('Nothing selected to export.', false);
+        return;
+      }
+      const md = `## ${label}\n` + list.map(i => `- [${i.title}](https://${i.domain}) — ${i.desc}`).join('\n');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(md).catch(() => {});
+      }
+      playCue('chime');
+      showToast(`Copied ${list.length} items as Markdown links to clipboard!`, false);
+    }
+
+    function exportFavoritesMarkdown() {
+      const items = getFilteredItems();
+      const label = document.getElementById('activeBoardTitle').textContent;
+      exportMarkdownList(items, label);
+    }
+
+    function exportSelectedMarkdown() {
+      const items = STATE.items.filter(i => STATE.selectedIds.has(i.id));
+      exportMarkdownList(items, 'Selected Curio Favorites');
+    }
+
+    // Custom Collections
+    function openNewCollectionPrompt() {
+      playCue('tap');
+      const form = document.getElementById('newCollectionForm');
+      form.classList.toggle('hidden');
+      if (!form.classList.contains('hidden')) {
+        document.getElementById('newCollectionNameInput').focus();
+      }
+    }
+
+    function createCustomCollection(e) {
+      e.preventDefault();
+      const inp = document.getElementById('newCollectionNameInput');
+      const name = inp.value.trim();
+      if (!name) return;
+      const palette = ['#fbbf24', '#22d3ee', '#a855f7', '#fb7185', '#34d399'];
+      const color = palette[STATE.collections.length % palette.length];
+      const id = `col-${Date.now()}`;
+      STATE.collections.push({ id, label: name, color });
+      inp.value = '';
+      document.getElementById('newCollectionForm').classList.add('hidden');
+      saveState();
+      playCue('chime');
+      setFilter(id);
+      showToast(`Created "${name}" collection board.`, false);
+    }
+
+    // Inspector Modal
+    function openInspector(id) {
+      playCue('tap');
+      const item = STATE.items.find(i => i.id === id);
+      if (!item) return;
+      STATE.inspectedId = id;
+
+      const col = STATE.collections.find(c => c.id === item.collection) || { label: 'Saved' };
+      document.getElementById('inspCollectionBadge').textContent = col.label;
+      document.getElementById('inspTitle').textContent = item.title;
+      document.getElementById('inspDomain').textContent = item.domain;
+      document.getElementById('inspDesc').textContent = item.desc;
+      document.getElementById('inspArtworkPreview').innerHTML = renderArtifactArtwork(item, true);
+      document.getElementById('inspNotesInput').value = item.notes || '';
+
+      const sel = document.getElementById('inspCollectionSelect');
+      sel.innerHTML = STATE.collections.map(c =>
+        `<option value="${c.id}" ${c.id === item.collection ? 'selected' : ''}>${escapeHtml(c.label)}</option>`
+      ).join('');
+
+      renderInspStarPicker(item.rating);
+      document.getElementById('inspectorModal').showModal();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderInspStarPicker(rating) {
+      document.getElementById('inspStarPicker').innerHTML = [1, 2, 3, 4, 5].map(n => `
+        <button type="button" onclick="setInspectedRating(${n})" aria-label="Rate ${n} stars" class="text-lg leading-none ${n <= rating ? 'text-amber-300' : 'text-slate-600 hover:text-slate-400'}">★</button>
+      `).join('');
+    }
+
+    function setInspectedRating(n) {
+      const item = STATE.items.find(i => i.id === STATE.inspectedId);
+      if (!item) return;
+      playCue('tap');
+      item.rating = n;
+      saveState();
+      renderInspStarPicker(n);
+      renderStage();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function reassignInspectedCollection(colId) {
+      const item = STATE.items.find(i => i.id === STATE.inspectedId);
+      if (!item) return;
+      playCue('tap');
+      item.collection = colId;
+      saveState();
+      const col = STATE.collections.find(c => c.id === colId);
+      if (col) document.getElementById('inspCollectionBadge').textContent = col.label;
+      renderAll();
+    }
+
+    function saveInspectedNotes(val) {
+      const item = STATE.items.find(i => i.id === STATE.inspectedId);
+      if (!item) return;
+      item.notes = val;
+      saveState();
+      renderStage();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function copyInspectedShareLink() {
+      const item = STATE.items.find(i => i.id === STATE.inspectedId);
+      if (!item) return;
+      playCue('chime');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(`https://${item.domain}`).catch(() => {});
+      }
+      showToast(`Copied https://${item.domain} to clipboard.`, false);
+    }
+
+    function unfavoriteFromInspector() {
+      const id = STATE.inspectedId;
+      closeInspector();
+      removeFavorite(id);
+    }
+
+    function closeInspector() {
+      document.getElementById('inspectorModal').close();
+    }
+
+    // Add New Favorite Modal
+    function openAddModal() {
+      playCue('tap');
+      const sel = document.getElementById('newFavCollection');
+      sel.innerHTML = STATE.collections.map(c =>
+        `<option value="${c.id}" ${c.id === STATE.activeFilter ? 'selected' : ''}>${escapeHtml(c.label)}</option>`
+      ).join('');
+      document.getElementById('addFavModal').showModal();
+      setTimeout(() => document.getElementById('newFavTitle').focus(), 40);
+    }
+
+    function submitNewFavorite(e) {
+      e.preventDefault();
+      const title = document.getElementById('newFavTitle').value.trim();
+      const domain = document.getElementById('newFavDomain').value.trim().replace(/^https?:\/\//i, '');
+      const collection = document.getElementById('newFavCollection').value;
+      const desc = document.getElementById('newFavDesc').value.trim() || 'Saved design artifact added directly to Curio archive.';
+      if (!title || !domain) return;
+
+      const patterns = ['grid', 'type', 'waves', 'bars'];
+      const colObj = STATE.collections.find(c => c.id === collection);
+      STATE.undoSnapshot = JSON.parse(JSON.stringify({ collections: STATE.collections, items: STATE.items }));
+
+      STATE.items.unshift({
+        id: `fav-${Date.now()}`,
+        title,
+        domain,
+        collection,
+        desc,
+        notes: '',
+        rating: 5,
+        pinned: false,
+        pattern: patterns[STATE.items.length % patterns.length],
+        colors: [colObj?.color || '#f43f5e', '#38bdf8'],
+        savedAt: Math.floor(Date.now() / 1000)
+      });
+
+      saveState();
+      e.target.reset();
+      document.getElementById('addFavModal').close();
+      playCue('chime');
+      renderAll();
+      showToast(`Saved "${title}" to favorites!`, true);
+    }
+
+    // =========================================================================
+    // 7. SIDEBAR MOBILE DRAWER, SEARCH, TOAST & BOOTSTRAP
+    // =========================================================================
+    function toggleMobileSidebar(open) {
+      const sb = document.getElementById('leftSidebar');
+      const bd = document.getElementById('mobileBackdrop');
+      if (open) {
+        sb.classList.remove('-translate-x-full');
+        bd.classList.remove('hidden');
+      } else {
+        sb.classList.add('-translate-x-full');
+        bd.classList.add('hidden');
+      }
+    }
+
+    let toastTimer = null;
+    function showToast(msg, canUndo = false) {
+      clearTimeout(toastTimer);
+      document.getElementById('toastText').textContent = msg;
+      const undoBtn = document.getElementById('toastUndoBtn');
+      if (canUndo && STATE.undoSnapshot) undoBtn.classList.remove('hidden');
+      else undoBtn.classList.add('hidden');
+      document.getElementById('toastBar').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+      toastTimer = setTimeout(hideToast, 5500);
+    }
+
+    function hideToast() {
+      document.getElementById('toastBar').classList.add('hidden');
+    }
+
+    function undoLastAction() {
+      if (!STATE.undoSnapshot) return;
+      STATE.collections = STATE.undoSnapshot.collections;
+      STATE.items = STATE.undoSnapshot.items;
+      STATE.undoSnapshot = null;
+      saveState();
+      playCue('chime');
+      hideToast();
+      renderAll();
+    }
+
+    function syncSearchInputs(val) {
+      STATE.searchQuery = val;
+      const d = document.getElementById('favSearchInput');
+      const m = document.getElementById('mobileFavSearchInput');
+      if (d && d.value !== val) d.value = val;
+      if (m && m.value !== val) m.value = val;
+      renderStage();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    document.getElementById('favSearchInput').addEventListener('input', (e) => syncSearchInputs(e.target.value));
+    document.getElementById('mobileFavSearchInput').addEventListener('input', (e) => syncSearchInputs(e.target.value));
+
+    ['inspectorModal', 'addFavModal'].forEach(id => {
+      const dlg = document.getElementById(id);
+      dlg.addEventListener('click', (e) => {
+        if (e.target === dlg) dlg.close();
+      });
+    });
+
+    document.addEventListener('keydown', (e) => {
+      const tag = document.activeElement?.tagName;
+      const isEditing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+      const anyModal = document.getElementById('inspectorModal').open || document.getElementById('addFavModal').open;
+      if (e.key === '/' && !isEditing && !anyModal) {
+        e.preventDefault();
+        const s = document.getElementById('favSearchInput');
+        if (s) s.focus();
+      }
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
