@@ -62,7 +62,8 @@ Every daily challenge is executed under four core engineering pillars:
 | **041** | **Workout Tracker & Performance Telemetry Studio** | Fitness / Health | [Day 041 Prototype](./day-041-workout-tracker/index.html) | ✅ Completed |
 | **042** | **To-Do List & Daily Execution Studio** | Productivity / Tasks | [Day 042 Prototype](./day-042-todo-list/index.html) | ✅ Completed |
 | **043** | **Food & Craft Beverage Menu Studio** | Hospitality / Culinary | [Day 043 Prototype](./day-043-food-menu/index.html) | ✅ Completed |
-| **044** | Favorites & Curated Collection Studio | Discovery / Curation | *Upcoming* | ⏳ Queued |
+| **044** | **Favorites & Curated Collection Studio** | Discovery / Curation | [Day 044 Prototype](./day-044-favorites/index.html) | ✅ Completed |
+| **045** | Info Card & Interactive Bento Matrix Studio | UI Systems / Cards | *Upcoming* | ⏳ Queued |
 
 ---
 

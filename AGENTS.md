@@ -14,12 +14,18 @@ As an expert UI/UX Designer and Frontend UX Engineer mentor on this project, you
    - Update the root `README.md` roadmap table, marking the day's status as `✅ Completed`.
    - Update root `index.html` to direct to the newest active day.
 
-3. **Mandatory Automatic Git & GitHub Pages Publishing**:
-   - Immediately execute the publishing sequence:
+3. **Mandatory Automatic Git, Issue & Pull Request Publishing**:
+   - Create a tracking GitHub Issue for the challenge day (`gh issue create`), branch off `main` (`git checkout -b feat/day-XXX-<slug>`), commit changes, push the branch, open a Pull Request referencing `Closes #<issue_number>` (`gh pr create`), add a structured engineering/WCAG self-review comment (`gh pr review --comment`), and merge cleanly into `main` (`gh pr merge --merge --delete-branch`):
      ```powershell
+     gh issue create --title "feat(day-XXX): <challenge title>" --body "..."
+     git checkout -b feat/day-XXX-<slug>
      git add .
      git commit -m "feat(day-XXX): <challenge title> - interactive prototype & UX documentation"
-     git push origin main
+     git push -u origin feat/day-XXX-<slug>
+     gh pr create --title "feat(day-XXX): <challenge title>" --body "Closes #<issue_number> ..."
+     gh pr review --comment --body "..."
+     gh pr merge --merge --delete-branch
+     git checkout main ; git pull origin main
      ```
    - Verify the GitHub Pages deployment status:
      ```powershell
