@@ -1,0 +1,1429 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Day 046 &mdash; Invoice &amp; Billing Receipt Studio</title>
+  <meta name="description" content="Day 046 of Daily UI/UX & Frontend Challenge: Production-grade Invoice & Billing Receipt Studio with interactive line-item ledger, multi-currency formatting, A4/Receipt view switch, instant payment reconciliation, print stylesheet, and JSON/TXT export." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --brand: #10b981;
+      --brand-dark: #059669;
+      --brand-soft: rgba(16, 185, 129, 0.12);
+      --brand-border: rgba(16, 185, 129, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      background-color: #060911;
+      color: #f8fafc;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-image:
+        radial-gradient(circle at 12% 8%, var(--brand-soft), transparent 38%),
+        radial-gradient(circle at 88% 85%, rgba(59, 130, 246, 0.08), transparent 42%),
+        radial-gradient(rgba(148, 163, 184, 0.10) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 24px 24px;
+      min-height: 100vh;
+    }
+
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .brand-text { color: var(--brand); }
+    .brand-bg { background-color: var(--brand); }
+    .brand-soft-bg { background-color: var(--brand-soft); }
+    .brand-border { border-color: var(--brand-border); }
+
+    .paper-sheet {
+      background: #ffffff;
+      color: #0f172a;
+      box-shadow: 0 28px 65px -20px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(255, 255, 255, 0.14);
+      transition: max-width 240ms cubic-bezier(0.22, 1, 0.36, 1), border-radius 240ms ease;
+    }
+
+    .receipt-serrated {
+      background-image: radial-gradient(circle at 8px 0, #060911 5px, transparent 5.5px);
+      background-size: 16px 10px;
+      background-repeat: repeat-x;
+    }
+
+    .stamp-badge {
+      transform: rotate(-6deg);
+      border-width: 2px;
+      letter-spacing: 0.12em;
+    }
+
+    *:focus-visible {
+      outline: 2px solid var(--brand);
+      outline-offset: 2px;
+    }
+
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      opacity: 0.6;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #070a12; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.24); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.42); }
+
+    @media print {
+      body {
+        background: #ffffff !important;
+        background-image: none !important;
+        color: #0f172a !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      .no-print { display: none !important; }
+      .print-container {
+        display: block !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        max-width: 100% !important;
+      }
+      .paper-sheet {
+        box-shadow: none !important;
+        border: none !important;
+        max-width: 100% !important;
+        width: 100% !important;
+        border-radius: 0 !important;
+        margin: 0 !important;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-emerald-500/30 selection:text-white">
+  <a href="#invoice-document" class="no-print sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-slate-900 focus:text-white focus:border focus:border-emerald-400">
+    Skip to Live Invoice Document
+  </a>
+
+  <!-- Top Navigation & Studio Controls -->
+  <header class="no-print sticky top-0 z-30 border-b border-white/10 bg-[#070a12]/88 backdrop-blur-xl">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <div class="w-10 h-10 rounded-xl brand-soft-bg border brand-border flex items-center justify-center">
+          <i data-lucide="receipt-text" class="w-5 h-5 brand-text" aria-hidden="true"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-mono text-[11px] uppercase tracking-wider px-2 py-0.5 rounded-full brand-soft-bg brand-text border brand-border font-semibold">Day 046</span>
+            <span class="text-xs text-slate-400 hidden sm:inline">Daily UI/UX &amp; Frontend Challenge</span>
+          </div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white mt-0.5">Invoice &amp; Billing Receipt Studio</h1>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <!-- View Mode Toggle -->
+        <div class="inline-flex rounded-xl bg-slate-900/90 p-1 border border-white/10" role="group" aria-label="Document layout mode">
+          <button
+            type="button"
+            id="mode-invoice-btn"
+            aria-pressed="true"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer"
+          >
+            <i data-lucide="file-text" class="w-3.5 h-3.5" aria-hidden="true"></i>
+            <span>Formal Invoice</span>
+          </button>
+          <button
+            type="button"
+            id="mode-receipt-btn"
+            aria-pressed="false"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer"
+          >
+            <i data-lucide="receipt" class="w-3.5 h-3.5" aria-hidden="true"></i>
+            <span>Digital Receipt</span>
+          </button>
+        </div>
+
+        <!-- Sound FX Opt-In -->
+        <button
+          id="sound-toggle"
+          type="button"
+          aria-pressed="false"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-white/10 bg-slate-900/80 text-slate-300 hover:bg-slate-800 transition cursor-pointer"
+          title="Toggle subtle Web Audio tactile UI feedback"
+        >
+          <i data-lucide="volume-x" id="sound-icon" class="w-4 h-4 text-slate-400" aria-hidden="true"></i>
+          <span class="hidden md:inline">Sound</span>
+        </button>
+
+        <!-- Print / Save PDF -->
+        <button
+          id="print-btn"
+          type="button"
+          class="brand-bg text-white inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold shadow-lg hover:brightness-110 transition cursor-pointer"
+        >
+          <i data-lucide="printer" class="w-4 h-4" aria-hidden="true"></i>
+          <span>Print / PDF</span>
+        </button>
+
+        <a
+          href="https://github.com/ketanchandekar26/daily-uiux-design/tree/main/day-046-invoice"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-white/10 bg-white/5 text-slate-200 hover:bg-white/10 transition"
+        >
+          <i data-lucide="github" class="w-4 h-4" aria-hidden="true"></i>
+          <span class="hidden lg:inline">Docs</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="print-container max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
+    <!-- Presets & Quick Bar -->
+    <section aria-label="Invoice Presets and Quick Actions" class="no-print mb-6 rounded-2xl border border-white/10 bg-slate-900/60 backdrop-blur-xl p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+      <div class="flex items-center gap-2 flex-wrap">
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mr-1">Scenario Presets</span>
+        <div id="preset-tabs" role="tablist" aria-label="Billing scenario templates" class="flex items-center gap-1.5 flex-wrap"></div>
+      </div>
+
+      <div class="flex items-center gap-3 flex-wrap justify-between xl:justify-end">
+        <!-- Currency selector -->
+        <div class="flex items-center gap-2">
+          <label for="currency-select" class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Currency</label>
+          <select id="currency-select" class="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-white/15 text-xs font-mono text-slate-100 cursor-pointer">
+            <option value="USD">USD ($)</option>
+            <option value="EUR">EUR (&euro;)</option>
+            <option value="INR">INR (&#8377;)</option>
+            <option value="GBP">GBP (&pound;)</option>
+            <option value="JPY">JPY (&yen;)</option>
+          </select>
+        </div>
+
+        <!-- Brand Swatches -->
+        <div class="flex items-center gap-2">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Ink</span>
+          <div id="brand-swatches" role="group" aria-label="Document brand accent color" class="flex items-center gap-1.5"></div>
+        </div>
+
+        <!-- Export actions -->
+        <div class="flex items-center gap-1.5">
+          <button type="button" id="copy-summary-btn" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium text-slate-200 transition cursor-pointer">
+            <i data-lucide="copy" class="w-3.5 h-3.5" aria-hidden="true"></i>
+            <span>Copy Summary</span>
+          </button>
+          <button type="button" id="export-txt-btn" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium text-slate-200 transition cursor-pointer">
+            <i data-lucide="file-down" class="w-3.5 h-3.5" aria-hidden="true"></i>
+            <span>.TXT</span>
+          </button>
+          <button type="button" id="export-json-btn" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium text-slate-200 transition cursor-pointer">
+            <i data-lucide="braces" class="w-3.5 h-3.5" aria-hidden="true"></i>
+            <span>.JSON</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Left Workbench: Interactive Ledger & Parties Editor -->
+      <section aria-label="Invoice Builder Controls" class="no-print lg:col-span-5 space-y-5">
+        <!-- Metadata & Status Card -->
+        <div class="rounded-2xl border border-white/10 bg-slate-900/65 backdrop-blur-xl p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-white flex items-center gap-2">
+              <i data-lucide="sliders-horizontal" class="w-4 h-4 brand-text" aria-hidden="true"></i>
+              <span>Billing Metadata &amp; State</span>
+            </h2>
+            <button type="button" id="regen-num-btn" class="text-[11px] font-mono brand-text hover:underline cursor-pointer flex items-center gap-1">
+              <i data-lucide="refresh-cw" class="w-3 h-3" aria-hidden="true"></i>
+              <span>New ID</span>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="inv-number" class="block text-[11px] font-medium text-slate-400 mb-1">Invoice Number</label>
+              <input id="inv-number" type="text" class="w-full px-3 py-2 rounded-xl bg-slate-950/90 border border-white/10 text-xs font-mono text-white" />
+            </div>
+            <div>
+              <label for="inv-status" class="block text-[11px] font-medium text-slate-400 mb-1">Lifecycle Status</label>
+              <select id="inv-status" class="w-full px-3 py-2 rounded-xl bg-slate-950/90 border border-white/10 text-xs font-semibold text-white cursor-pointer">
+                <option value="paid">Paid in Full</option>
+                <option value="due">Payment Due</option>
+                <option value="overdue">Overdue / Action Required</option>
+                <option value="draft">Draft Estimate</option>
+              </select>
+            </div>
+            <div>
+              <label for="inv-issued" class="block text-[11px] font-medium text-slate-400 mb-1">Issue Date</label>
+              <input id="inv-issued" type="date" class="w-full px-3 py-2 rounded-xl bg-slate-950/90 border border-white/10 text-xs font-mono text-white" />
+            </div>
+            <div>
+              <label for="inv-due" class="block text-[11px] font-medium text-slate-400 mb-1">Due Date</label>
+              <input id="inv-due" type="date" class="w-full px-3 py-2 rounded-xl bg-slate-950/90 border border-white/10 text-xs font-mono text-white" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Parties Card -->
+        <div class="rounded-2xl border border-white/10 bg-slate-900/65 backdrop-blur-xl p-5 space-y-4">
+          <h2 class="text-sm font-bold text-white flex items-center gap-2">
+            <i data-lucide="building-2" class="w-4 h-4 brand-text" aria-hidden="true"></i>
+            <span>Issuer &amp; Recipient</span>
+          </h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="from-name" class="block text-[11px] font-medium text-slate-400 mb-1">From (Issuer)</label>
+              <input id="from-name" type="text" class="w-full px-3 py-2 rounded-xl bg-slate-950/90 border border-white/10 text-xs text-white" />
+            </div>
+            <div>
+              <label for="from-taxid" class="block text-[11px] font-medium text-slate-400 mb-1">Tax / VAT / GST ID</label>
+              <input id="from-taxid" type="text" class="w-full px-3 py-2 rounded-xl bg-slate-950/90 border border-white/10 text-xs font-mono text-white" />
+            </div>
+            <div>
+              <label for="to-name" class="block text-[11px] font-medium text-slate-400 mb-1">Bill To (Client)</label>
+              <input id="to-name" type="text" class="w-full px-3 py-2 rounded-xl bg-slate-950/90 border border-white/10 text-xs text-white" />
+            </div>
+            <div>
+              <label for="to-email" class="block text-[11px] font-medium text-slate-400 mb-1">Billing Email</label>
+              <input id="to-email" type="email" class="w-full px-3 py-2 rounded-xl bg-slate-950/90 border border-white/10 text-xs text-white" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Line Items Ledger Builder -->
+        <div class="rounded-2xl border border-white/10 bg-slate-900/65 backdrop-blur-xl p-5 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-sm font-bold text-white flex items-center gap-2">
+              <i data-lucide="list-ordered" class="w-4 h-4 brand-text" aria-hidden="true"></i>
+              <span>Line Items (<span id="item-count">0</span>)</span>
+            </h2>
+            <button
+              type="button"
+              id="add-item-btn"
+              class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl brand-soft-bg border brand-border brand-text text-xs font-semibold hover:brightness-110 transition cursor-pointer"
+            >
+              <i data-lucide="plus" class="w-3.5 h-3.5" aria-hidden="true"></i>
+              <span>Add Line Item</span>
+            </button>
+          </div>
+
+          <div id="line-items-editor" class="space-y-3">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+
+        <!-- Tax, Discount & Settlement Controls -->
+        <div class="rounded-2xl border border-white/10 bg-slate-900/65 backdrop-blur-xl p-5 space-y-4">
+          <h2 class="text-sm font-bold text-white flex items-center gap-2">
+            <i data-lucide="calculator" class="w-4 h-4 brand-text" aria-hidden="true"></i>
+            <span>Taxes, Adjustments &amp; Notes</span>
+          </h2>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div>
+              <label for="tax-rate" class="block text-[11px] font-medium text-slate-400 mb-1">Tax Rate (%)</label>
+              <input id="tax-rate" type="number" min="0" max="100" step="0.25" class="w-full px-3 py-2 rounded-xl bg-slate-950/90 border border-white/10 text-xs font-mono text-white" />
+            </div>
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label for="discount-val" class="text-[11px] font-medium text-slate-400">Discount</label>
+                <button type="button" id="discount-type-btn" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/10 text-slate-200 hover:bg-white/20 cursor-pointer" title="Toggle percentage vs fixed discount">%</button>
+              </div>
+              <input id="discount-val" type="number" min="0" step="0.5" class="w-full px-3 py-2 rounded-xl bg-slate-950/90 border border-white/10 text-xs font-mono text-white" />
+            </div>
+            <div>
+              <label for="shipping-fee" class="block text-[11px] font-medium text-slate-400 mb-1">Handling / Fee</label>
+              <input id="shipping-fee" type="number" min="0" step="1" class="w-full px-3 py-2 rounded-xl bg-slate-950/90 border border-white/10 text-xs font-mono text-white" />
+            </div>
+            <div>
+              <label for="amount-paid" class="block text-[11px] font-medium text-slate-400 mb-1">Credit / Paid</label>
+              <input id="amount-paid" type="number" min="0" step="1" class="w-full px-3 py-2 rounded-xl bg-slate-950/90 border border-white/10 text-xs font-mono text-white" />
+            </div>
+          </div>
+
+          <div>
+            <label for="inv-notes" class="block text-[11px] font-medium text-slate-400 mb-1">Terms &amp; Reconciliation Memo</label>
+            <textarea id="inv-notes" rows="2" class="w-full px-3 py-2 rounded-xl bg-slate-950/90 border border-white/10 text-xs text-white resize-none"></textarea>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Live Paper Document & Reconciliation Audit -->
+      <section aria-label="Live Printable Document Preview" class="lg:col-span-7 flex flex-col items-center space-y-5 print-container">
+        <!-- Quick Payment Action Bar (screen only) -->
+        <div id="payment-callout" class="no-print w-full rounded-2xl border border-white/10 bg-slate-900/75 backdrop-blur-xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- Paper Invoice / Receipt Sheet -->
+        <article
+          id="invoice-document"
+          class="paper-sheet w-full overflow-hidden"
+          aria-live="polite"
+        >
+          <!-- Populated dynamically -->
+        </article>
+
+        <!-- Audit Timeline & Accessibility Spec Footer (screen only) -->
+        <section aria-label="Reconciliation Audit Trail" class="no-print w-full rounded-2xl border border-white/10 bg-slate-900/60 backdrop-blur-xl p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
+              <i data-lucide="history" class="w-4 h-4 brand-text" aria-hidden="true"></i>
+              <span>Billing &amp; Audit Activity Log</span>
+            </h2>
+            <span class="font-mono text-[11px] text-slate-400">Live Reconciliation</span>
+          </div>
+          <ul id="audit-log" class="space-y-2 text-xs">
+            <!-- Populated dynamically -->
+          </ul>
+        </section>
+      </section>
+    </div>
+  </main>
+
+  <footer class="no-print max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8 border-t border-white/10 mt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+    <p>Day 046 &mdash; Invoice &amp; Billing Receipt Studio &middot; Zero-Dependency HTML5, Tailwind CSS &amp; Tabular Ledger Engine.</p>
+    <div class="flex items-center gap-4 font-mono">
+      <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-200">M</kbd> Toggle Layout</span>
+      <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-200">P</kbd> Print / PDF</span>
+      <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-200">Esc</kbd> Close Modal</span>
+    </div>
+  </footer>
+
+  <!-- Instant Payment Settlement Modal -->
+  <div id="pay-backdrop" class="no-print fixed inset-0 z-40 bg-black/75 backdrop-blur-sm hidden opacity-0 transition-opacity duration-200" aria-hidden="true"></div>
+  <div
+    id="pay-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="pay-modal-title"
+    class="no-print fixed inset-0 z-50 hidden items-center justify-center p-4"
+  >
+    <div class="w-full max-w-md rounded-2xl bg-[#0b101d] border border-white/15 shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-white/10 flex items-center justify-between">
+        <div>
+          <span class="font-mono text-[11px] uppercase tracking-wider brand-text font-semibold">Instant Settlement</span>
+          <h2 id="pay-modal-title" class="text-base font-bold text-white mt-0.5">Authorize Invoice Payment</h2>
+        </div>
+        <button id="close-pay-btn" type="button" aria-label="Close payment authorization modal" class="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white transition cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i>
+        </button>
+      </div>
+      <div class="p-6 space-y-5" id="pay-modal-body">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Toast Region -->
+  <div id="toast-region" aria-live="polite" aria-atomic="true" class="no-print fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    // ==============================
+    // Constants & Presets
+    // ==============================
+    const CURRENCIES = {
+      USD: { code: 'USD', locale: 'en-US', decimals: 2 },
+      EUR: { code: 'EUR', locale: 'de-DE', decimals: 2 },
+      INR: { code: 'INR', locale: 'en-IN', decimals: 2 },
+      GBP: { code: 'GBP', locale: 'en-GB', decimals: 2 },
+      JPY: { code: 'JPY', locale: 'ja-JP', decimals: 0 }
+    };
+
+    const BRANDS = {
+      emerald: { label: 'Emerald', hex: '#10b981', dark: '#059669', soft: 'rgba(16, 185, 129, 0.12)', border: 'rgba(16, 185, 129, 0.36)' },
+      cobalt:  { label: 'Cobalt',  hex: '#3b82f6', dark: '#2563eb', soft: 'rgba(59, 130, 246, 0.12)',  border: 'rgba(59, 130, 246, 0.36)' },
+      violet:  { label: 'Violet',  hex: '#8b5cf6', dark: '#7c3aed', soft: 'rgba(139, 92, 246, 0.12)',  border: 'rgba(139, 92, 246, 0.36)' },
+      amber:   { label: 'Amber',   hex: '#f59e0b', dark: '#d97706', soft: 'rgba(245, 158, 11, 0.12)',  border: 'rgba(245, 158, 11, 0.36)' },
+      slate:   { label: 'Obsidian',hex: '#0f172a', dark: '#020617', soft: 'rgba(148, 163, 184, 0.14)', border: 'rgba(148, 163, 184, 0.38)' }
+    };
+
+    const PRESETS = {
+      saas: {
+        label: 'SaaS Retainer (Paid)',
+        layoutMode: 'invoice',
+        currency: 'USD',
+        brand: 'emerald',
+        number: 'INV-2026-0461',
+        status: 'paid',
+        issued: '2026-12-01',
+        due: '2026-12-15',
+        fromName: 'Northstar Systems Studio LLC',
+        fromTaxId: 'US-EIN 94-3829104',
+        fromAddr: '548 Market St, Suite 41200, San Francisco, CA',
+        toName: 'Vanguard Edge AI Corp.',
+        toEmail: 'ap@vanguardedge.example',
+        toAddr: '210 Congress Ave, Austin, TX 78701',
+        taxRate: 8.25,
+        discountType: 'percent',
+        discountVal: 5,
+        shippingFee: 0,
+        amountPaid: 7376.43,
+        paymentMethod: 'Stripe Corporate ACH •••• 8821',
+        notes: 'Thank you for your prompt automated ACH settlement. Includes 99.99% enterprise SLA coverage for Q4.',
+        items: [
+          { id: 'i1', desc: 'Design System Architecture & Token Engine', tag: 'Engineering', qty: 24, rate: 165, taxable: true },
+          { id: 'i2', desc: 'WCAG 2.1 AA Interactive Prototype Audit', tag: 'UX Audit', qty: 12, rate: 145, taxable: true },
+          { id: 'i3', desc: 'Dedicated Edge Telemetry Hosting (Q4)', tag: 'Infrastructure', qty: 1, rate: 1450, taxable: false }
+        ]
+      },
+      sprint: {
+        label: 'Design Sprint (Due)',
+        layoutMode: 'invoice',
+        currency: 'EUR',
+        brand: 'cobalt',
+        number: 'INV-2026-0468',
+        status: 'due',
+        issued: '2026-12-05',
+        due: '2026-12-20',
+        fromName: 'Kinetik Product Atelier GmbH',
+        fromTaxId: 'DE-VAT 298441092',
+        fromAddr: 'Torstrasse 114, 10119 Berlin, Germany',
+        toName: 'Nordic Mobility Labs AB',
+        toEmail: 'finance@nordicmobility.example',
+        toAddr: 'Kungsgatan 44, 111 35 Stockholm, Sweden',
+        taxRate: 19,
+        discountType: 'fixed',
+        discountVal: 250,
+        shippingFee: 0,
+        amountPaid: 1500,
+        paymentMethod: 'SEPA Instant Wire • IBAN •••• 3910',
+        notes: 'Net-15 terms apply. Initial deposit of EUR 1,500 credited toward milestone delivery.',
+        items: [
+          { id: 's1', desc: 'Bento Component Matrix & Motion Prototyping', tag: 'UI Systems', qty: 1, rate: 3400, taxable: true },
+          { id: 's2', desc: 'Multi-Currency Billing Flow Usability Study', tag: 'Research', qty: 8, rate: 140, taxable: true }
+        ]
+      },
+      advisory: {
+        label: 'Cloud Advisory (Overdue)',
+        layoutMode: 'invoice',
+        currency: 'INR',
+        brand: 'amber',
+        number: 'INV-2026-0412',
+        status: 'overdue',
+        issued: '2026-11-12',
+        due: '2026-11-27',
+        fromName: 'Aether Cloud Advisory Pvt. Ltd.',
+        fromTaxId: 'GSTIN 27AABCA8941K1Z5',
+        fromAddr: 'Bandra Kurla Complex, Mumbai 400051, IN',
+        toName: 'Meridian FinServe Ltd.',
+        toEmail: 'accounts@meridianfin.example',
+        toAddr: 'Cyber Hub Tower B, Gurugram 122002, IN',
+        taxRate: 18,
+        discountType: 'percent',
+        discountVal: 0,
+        shippingFee: 2500,
+        amountPaid: 0,
+        paymentMethod: 'UPI Corporate / NEFT Mandate',
+        notes: 'Gentle reminder: invoice passed Net-15 window. Immediate settlement via instant NEFT or corporate card keeps SLA active.',
+        items: [
+          { id: 'a1', desc: 'Distributed Ledger Latency Tuning & Failover', tag: 'Cloud Ops', qty: 16, rate: 4500, taxable: true },
+          { id: 'a2', desc: 'PCI-DSS Telemetry Pipeline Hardening', tag: 'Security', qty: 1, rate: 38000, taxable: true }
+        ]
+      },
+      receipt: {
+        label: 'API Usage Receipt',
+        layoutMode: 'receipt',
+        currency: 'GBP',
+        brand: 'violet',
+        number: 'RCPT-90841',
+        status: 'paid',
+        issued: '2026-12-10',
+        due: '2026-12-10',
+        fromName: 'PulseGrid Compute API Ltd.',
+        fromTaxId: 'UK-VAT GB884012944',
+        fromAddr: '18 Finsbury Square, London EC2A 1AH, UK',
+        toName: 'Studio Foundry Interactive',
+        toEmail: 'billing@studiofoundry.example',
+        toAddr: '42 Shoreditch High St, London E1 6JJ, UK',
+        taxRate: 20,
+        discountType: 'fixed',
+        discountVal: 15,
+        shippingFee: 0,
+        amountPaid: 297.00,
+        paymentMethod: 'Visa Corporate •••• 4242',
+        notes: 'Auto-charged via saved corporate card. Zero balance remaining.',
+        items: [
+          { id: 'r1', desc: 'Edge Inference Compute (12.4M tokens)', tag: 'Metered', qty: 1, rate: 185, taxable: true },
+          { id: 'r2', desc: 'Real-Time Webhook Replay Retention (30d)', tag: 'Add-on', qty: 2, rate: 37.5, taxable: true }
+        ]
+      }
+    };
+
+    // ==============================
+    // Application State
+    // ==============================
+    const state = {
+      activePreset: 'saas',
+      layoutMode: 'invoice',
+      currency: 'USD',
+      brand: 'emerald',
+      soundEnabled: false,
+      modalOpen: false,
+      selectedPayMethod: 'card',
+      lastFocusedEl: null,
+      invoice: structuredClone(PRESETS.saas),
+      auditLog: [
+        { time: 'Dec 10 · 07:35', text: 'Studio initialized with SaaS Retainer template', tone: 'neutral' },
+        { time: 'Dec 08 · 14:12', text: 'Automated ACH settlement cleared ($7,376.43)', tone: 'success' }
+      ]
+    };
+
+    // ==============================
+    // Helpers
+    // ==============================
+    function escapeHTML(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function formatMoney(amount) {
+      const cfg = CURRENCIES[state.currency] || CURRENCIES.USD;
+      const safe = Number.isFinite(amount) ? amount : 0;
+      return new Intl.NumberFormat(cfg.locale, {
+        style: 'currency',
+        currency: cfg.code,
+        minimumFractionDigits: cfg.decimals,
+        maximumFractionDigits: cfg.decimals
+      }).format(safe);
+    }
+
+    function computeTotals() {
+      const inv = state.invoice;
+      let subtotal = 0;
+      let taxableBase = 0;
+
+      inv.items.forEach(item => {
+        const qty = Math.max(0, Number(item.qty) || 0);
+        const rate = Math.max(0, Number(item.rate) || 0);
+        const line = qty * rate;
+        subtotal += line;
+        if (item.taxable) taxableBase += line;
+      });
+
+      const rawDisc = Math.max(0, Number(inv.discountVal) || 0);
+      const discount = inv.discountType === 'percent'
+        ? subtotal * (Math.min(100, rawDisc) / 100)
+        : Math.min(subtotal, rawDisc);
+
+      // Proportionally reduce taxable base by discount share
+      const discountRatio = subtotal > 0 ? discount / subtotal : 0;
+      const netTaxable = Math.max(0, taxableBase * (1 - discountRatio));
+      const taxRate = Math.max(0, Number(inv.taxRate) || 0);
+      const tax = netTaxable * (taxRate / 100);
+      const shipping = Math.max(0, Number(inv.shippingFee) || 0);
+      const grandTotal = Math.max(0, subtotal - discount + tax + shipping);
+      const paid = Math.max(0, Number(inv.amountPaid) || 0);
+      const balanceDue = Math.max(0, grandTotal - paid);
+
+      return { subtotal, discount, tax, shipping, grandTotal, paid, balanceDue };
+    }
+
+    function getDueMeta() {
+      const inv = state.invoice;
+      if (inv.status === 'paid') return { label: 'Settled in Full', tone: 'emerald' };
+      if (inv.status === 'draft') return { label: 'Draft Estimate — Not Sent', tone: 'slate' };
+      if (!inv.due) return { label: 'Due upon receipt', tone: 'amber' };
+      const dueDate = new Date(inv.due + 'T00:00:00');
+      const now = new Date();
+      const refDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const diffDays = Math.round((dueDate - refDate) / 86400000);
+      if (inv.status === 'overdue' || diffDays < 0) {
+        const overdueDays = Math.max(1, Math.abs(diffDays));
+        return { label: `Overdue by ${overdueDays} day${overdueDays === 1 ? '' : 's'}`, tone: 'rose' };
+      }
+      if (diffDays === 0) return { label: 'Due Today', tone: 'amber' };
+      return { label: `Due in ${diffDays} day${diffDays === 1 ? '' : 's'}`, tone: 'blue' };
+    }
+
+    let audioCtx = null;
+    function playTone(freq = 560, duration = 0.05) {
+      if (!state.soundEnabled) return;
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        if (!audioCtx) audioCtx = new Ctx();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.035, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (_) {}
+    }
+
+    function showToast(msg, icon = 'check-circle-2') {
+      const region = document.getElementById('toast-region');
+      const el = document.createElement('div');
+      el.className = 'pointer-events-auto flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-slate-900/95 border border-white/15 shadow-2xl text-xs font-medium text-white transition-all duration-200 translate-y-2 opacity-0';
+      el.innerHTML = `<i data-lucide="${icon}" class="w-4 h-4 brand-text shrink-0" aria-hidden="true"></i><span>${escapeHTML(msg)}</span>`;
+      region.appendChild(el);
+      if (window.lucide) lucide.createIcons({ nodes: [el] });
+      requestAnimationFrame(() => el.classList.remove('translate-y-2', 'opacity-0'));
+      setTimeout(() => {
+        el.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => el.remove(), 220);
+      }, 2400);
+    }
+
+    function addAudit(text, tone = 'neutral') {
+      const now = new Date();
+      const stamp = `${now.toLocaleDateString('en-US', { month: 'short', day: '2-digit' })} · ${now.toTimeString().slice(0, 5)}`;
+      state.auditLog.unshift({ time: stamp, text, tone });
+      if (state.auditLog.length > 6) state.auditLog.pop();
+      renderAuditLog();
+    }
+
+    // ==============================
+    // Render Functions
+    // ==============================
+    function applyBrandTokens() {
+      const b = BRANDS[state.brand] || BRANDS.emerald;
+      const root = document.documentElement;
+      root.style.setProperty('--brand', b.hex);
+      root.style.setProperty('--brand-dark', b.dark);
+      root.style.setProperty('--brand-soft', b.soft);
+      root.style.setProperty('--brand-border', b.border);
+      renderTopControls();
+    }
+
+    function renderTopControls() {
+      // Preset tabs
+      document.getElementById('preset-tabs').innerHTML = Object.entries(PRESETS).map(([key, p]) => {
+        const active = state.activePreset === key;
+        return `
+          <button
+            type="button"
+            role="tab"
+            aria-selected="${active}"
+            data-preset="${key}"
+            class="px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${active ? 'brand-bg text-white shadow' : 'bg-white/5 text-slate-300 hover:bg-white/10 border border-white/5'}"
+          >${p.label}</button>
+        `;
+      }).join('');
+
+      // Brand swatches
+      document.getElementById('brand-swatches').innerHTML = Object.entries(BRANDS).map(([key, b]) => {
+        const active = state.brand === key;
+        return `
+          <button
+            type="button"
+            data-brand="${key}"
+            aria-label="Document brand color ${b.label}"
+            aria-pressed="${active}"
+            class="w-6 h-6 rounded-full transition cursor-pointer ${active ? 'ring-2 ring-white ring-offset-2 ring-offset-slate-900 scale-110' : 'opacity-75 hover:opacity-100'}"
+            style="background-color: ${b.hex}"
+          ></button>
+        `;
+      }).join('');
+
+      // Currency select
+      document.getElementById('currency-select').value = state.currency;
+
+      // View mode buttons
+      const isInv = state.layoutMode === 'invoice';
+      const invBtn = document.getElementById('mode-invoice-btn');
+      const recBtn = document.getElementById('mode-receipt-btn');
+      invBtn.setAttribute('aria-pressed', String(isInv));
+      recBtn.setAttribute('aria-pressed', String(!isInv));
+      invBtn.className = `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${isInv ? 'brand-bg text-white shadow' : 'text-slate-400 hover:text-white'}`;
+      recBtn.className = `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${!isInv ? 'brand-bg text-white shadow' : 'text-slate-400 hover:text-white'}`;
+    }
+
+    function syncInputsFromState() {
+      const inv = state.invoice;
+      document.getElementById('inv-number').value = inv.number;
+      document.getElementById('inv-status').value = inv.status;
+      document.getElementById('inv-issued').value = inv.issued;
+      document.getElementById('inv-due').value = inv.due;
+      document.getElementById('from-name').value = inv.fromName;
+      document.getElementById('from-taxid').value = inv.fromTaxId;
+      document.getElementById('to-name').value = inv.toName;
+      document.getElementById('to-email').value = inv.toEmail;
+      document.getElementById('tax-rate').value = inv.taxRate;
+      document.getElementById('discount-val').value = inv.discountVal;
+      document.getElementById('discount-type-btn').textContent = inv.discountType === 'percent' ? '%' : CURRENCIES[state.currency].code;
+      document.getElementById('shipping-fee').value = inv.shippingFee;
+      document.getElementById('amount-paid').value = inv.amountPaid;
+      document.getElementById('inv-notes').value = inv.notes;
+    }
+
+    function renderLineItemsEditor() {
+      const container = document.getElementById('line-items-editor');
+      const items = state.invoice.items;
+      document.getElementById('item-count').textContent = String(items.length);
+
+      if (items.length === 0) {
+        container.innerHTML = `
+          <div class="rounded-xl border border-dashed border-white/15 p-5 text-center text-xs text-slate-400">
+            No line items yet. Click <strong class="text-slate-200">Add Line Item</strong> above to populate the ledger.
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = items.map((item, idx) => `
+        <div class="rounded-xl bg-slate-950/70 border border-white/10 p-3 space-y-2.5" data-item-idx="${idx}">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-mono text-[10px] uppercase tracking-wider text-slate-400">Item #${idx + 1}</span>
+            <div class="flex items-center gap-1.5">
+              <button
+                type="button"
+                data-item-action="taxable"
+                data-idx="${idx}"
+                aria-pressed="${item.taxable}"
+                class="px-2 py-0.5 rounded-md text-[10px] font-mono border transition cursor-pointer ${item.taxable ? 'brand-soft-bg brand-border brand-text' : 'bg-white/5 border-white/10 text-slate-400'}"
+                title="Toggle tax applicability for this item"
+              >${item.taxable ? 'Taxable' : 'Tax-Exempt'}</button>
+              <button
+                type="button"
+                data-item-action="dup"
+                data-idx="${idx}"
+                aria-label="Duplicate line item ${idx + 1}"
+                class="p-1 rounded-md bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white transition cursor-pointer"
+                title="Duplicate item"
+              >
+                <i data-lucide="copy-plus" class="w-3.5 h-3.5" aria-hidden="true"></i>
+              </button>
+              <button
+                type="button"
+                data-item-action="del"
+                data-idx="${idx}"
+                aria-label="Remove line item ${idx + 1}"
+                class="p-1 rounded-md bg-white/5 hover:bg-rose-500/20 text-slate-400 hover:text-rose-300 transition cursor-pointer"
+                title="Delete item"
+              >
+                <i data-lucide="trash-2" class="w-3.5 h-3.5" aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
+
+          <input
+            type="text"
+            value="${escapeHTML(item.desc)}"
+            data-field="desc"
+            data-idx="${idx}"
+            aria-label="Item ${idx + 1} description"
+            placeholder="Line item description"
+            class="w-full px-3 py-1.5 rounded-lg bg-slate-900 border border-white/10 text-xs text-white"
+          />
+
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-[10px] text-slate-500 mb-0.5">Category</label>
+              <input type="text" value="${escapeHTML(item.tag)}" data-field="tag" data-idx="${idx}" aria-label="Item ${idx + 1} category" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-white/10 text-xs text-slate-200" />
+            </div>
+            <div>
+              <label class="block text-[10px] text-slate-500 mb-0.5">Qty / Hrs</label>
+              <input type="number" min="0" step="1" value="${item.qty}" data-field="qty" data-idx="${idx}" aria-label="Item ${idx + 1} quantity" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-white/10 text-xs font-mono text-white" />
+            </div>
+            <div>
+              <label class="block text-[10px] text-slate-500 mb-0.5">Unit Rate</label>
+              <input type="number" min="0" step="0.01" value="${item.rate}" data-field="rate" data-idx="${idx}" aria-label="Item ${idx + 1} unit rate" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-white/10 text-xs font-mono text-white" />
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      if (window.lucide) lucide.createIcons({ nodes: [container] });
+    }
+
+    function getStatusStyle(status) {
+      const map = {
+        paid:    { label: 'PAID',    badgeCls: 'bg-emerald-50 text-emerald-700 border-emerald-300', dot: 'bg-emerald-500' },
+        due:     { label: 'DUE',     badgeCls: 'bg-blue-50 text-blue-700 border-blue-300',          dot: 'bg-blue-500' },
+        overdue: { label: 'OVERDUE', badgeCls: 'bg-rose-50 text-rose-700 border-rose-300',          dot: 'bg-rose-500' },
+        draft:   { label: 'DRAFT',   badgeCls: 'bg-slate-100 text-slate-600 border-slate-300',      dot: 'bg-slate-400' }
+      };
+      return map[status] || map.due;
+    }
+
+    function renderDocumentPreview() {
+      const inv = state.invoice;
+      const totals = computeTotals();
+      const st = getStatusStyle(inv.status);
+      const dueMeta = getDueMeta();
+      const b = BRANDS[state.brand] || BRANDS.emerald;
+      const sheet = document.getElementById('invoice-document');
+      const callout = document.getElementById('payment-callout');
+
+      // Payment Callout above sheet
+      const canPay = inv.status !== 'paid' && totals.balanceDue > 0;
+      callout.innerHTML = `
+        <div class="flex items-center gap-3">
+          <span class="w-2.5 h-2.5 rounded-full ${canPay ? (inv.status === 'overdue' ? 'bg-rose-400 animate-pulse' : 'bg-amber-400') : 'bg-emerald-400'}"></span>
+          <div>
+            <div class="text-xs font-semibold text-white">${escapeHTML(dueMeta.label)}</div>
+            <div class="text-[11px] font-mono text-slate-400">
+              Total: <strong class="text-slate-200">${formatMoney(totals.grandTotal)}</strong> &middot; Balance Due: <strong class="${totals.balanceDue > 0 ? 'text-amber-300' : 'text-emerald-400'}">${formatMoney(totals.balanceDue)}</strong>
+            </div>
+          </div>
+        </div>
+        ${canPay ? `
+          <button type="button" id="open-pay-btn" class="brand-bg text-white inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold shadow-lg hover:brightness-110 transition cursor-pointer">
+            <i data-lucide="credit-card" class="w-3.5 h-3.5" aria-hidden="true"></i>
+            <span>Pay ${formatMoney(totals.balanceDue)} Now</span>
+          </button>
+        ` : `
+          <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-xs font-semibold">
+            <i data-lucide="shield-check" class="w-4 h-4" aria-hidden="true"></i>
+            <span>Reconciled &amp; Settled</span>
+          </span>
+        `}
+      `;
+
+      // Document Paper Sheet
+      if (state.layoutMode === 'receipt') {
+        sheet.className = 'paper-sheet w-full max-w-md rounded-2xl overflow-hidden';
+        sheet.innerHTML = `
+          <div class="h-2.5 w-full" style="background-color: ${b.hex}"></div>
+          <div class="p-7 space-y-5 text-slate-900">
+            <div class="text-center space-y-1.5 pb-4 border-b border-dashed border-slate-300">
+              <div class="inline-flex items-center justify-center w-10 h-10 rounded-xl text-white font-bold text-sm" style="background-color: ${b.hex}">
+                ${escapeHTML(inv.fromName.slice(0, 2).toUpperCase())}
+              </div>
+              <h3 class="text-base font-extrabold tracking-tight text-slate-900">${escapeHTML(inv.fromName)}</h3>
+              <p class="text-[11px] font-mono text-slate-500">${escapeHTML(inv.fromTaxId)}</p>
+              <div class="pt-1 flex items-center justify-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold border ${st.badgeCls}">${st.label}</span>
+                <span class="font-mono text-xs text-slate-600">${escapeHTML(inv.number)}</span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <div>
+                <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Billed To</div>
+                <div class="font-semibold text-slate-800">${escapeHTML(inv.toName)}</div>
+                <div class="text-[11px] text-slate-500 truncate">${escapeHTML(inv.toEmail)}</div>
+              </div>
+              <div class="text-right">
+                <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Date</div>
+                <div class="font-mono text-slate-800">${escapeHTML(inv.issued)}</div>
+                <div class="text-[11px] text-slate-500">${escapeHTML(inv.paymentMethod)}</div>
+              </div>
+            </div>
+
+            <div class="border-t border-b border-dashed border-slate-300 py-3 space-y-2.5">
+              ${inv.items.map(item => `
+                <div class="flex items-start justify-between gap-2 text-xs">
+                  <div>
+                    <div class="font-medium text-slate-900">${escapeHTML(item.desc || 'Untitled Item')}</div>
+                    <div class="text-[10px] font-mono text-slate-500">${item.qty} &times; ${formatMoney(item.rate)}</div>
+                  </div>
+                  <div class="font-mono font-semibold text-slate-900 tabular-nums shrink-0">${formatMoney((Number(item.qty) || 0) * (Number(item.rate) || 0))}</div>
+                </div>
+              `).join('')}
+            </div>
+
+            <dl class="space-y-1.5 text-xs tabular-nums">
+              <div class="flex justify-between text-slate-600"><dt>Subtotal</dt><dd class="font-mono">${formatMoney(totals.subtotal)}</dd></div>
+              ${totals.discount > 0 ? `<div class="flex justify-between text-emerald-700"><dt>Discount</dt><dd class="font-mono">-${formatMoney(totals.discount)}</dd></div>` : ''}
+              <div class="flex justify-between text-slate-600"><dt>Tax (${inv.taxRate}%)</dt><dd class="font-mono">${formatMoney(totals.tax)}</dd></div>
+              ${totals.shipping > 0 ? `<div class="flex justify-between text-slate-600"><dt>Handling Fee</dt><dd class="font-mono">${formatMoney(totals.shipping)}</dd></div>` : ''}
+              <div class="pt-2 mt-2 border-t border-slate-200 flex justify-between text-sm font-extrabold text-slate-950">
+                <dt>Total Charged</dt><dd class="font-mono">${formatMoney(totals.grandTotal)}</dd>
+              </div>
+              <div class="flex justify-between text-xs font-bold ${totals.balanceDue > 0 ? 'text-rose-600' : 'text-emerald-700'}">
+                <dt>Balance Remaining</dt><dd class="font-mono">${formatMoney(totals.balanceDue)}</dd>
+              </div>
+            </dl>
+
+            <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 text-[11px] text-slate-600 leading-relaxed text-center">
+              ${escapeHTML(inv.notes)}
+            </div>
+          </div>
+          <div class="h-3 receipt-serrated bg-slate-100"></div>
+        `;
+      } else {
+        sheet.className = 'paper-sheet w-full rounded-2xl overflow-hidden';
+        sheet.innerHTML = `
+          <div class="h-2.5 w-full" style="background-color: ${b.hex}"></div>
+          <div class="p-6 sm:p-10 space-y-8 text-slate-900">
+            <!-- Header Row -->
+            <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-6 pb-6 border-b border-slate-200">
+              <div class="space-y-2">
+                <div class="flex items-center gap-3">
+                  <div class="w-11 h-11 rounded-xl flex items-center justify-center text-white font-extrabold text-base shadow-sm" style="background-color: ${b.hex}">
+                    ${escapeHTML(inv.fromName.slice(0, 2).toUpperCase())}
+                  </div>
+                  <div>
+                    <h3 class="text-lg font-extrabold tracking-tight text-slate-950">${escapeHTML(inv.fromName)}</h3>
+                    <div class="text-xs font-mono text-slate-500">${escapeHTML(inv.fromTaxId)}</div>
+                  </div>
+                </div>
+                <p class="text-xs text-slate-500 max-w-xs">${escapeHTML(inv.fromAddr || 'San Francisco · Global Remote Billing Desk')}</p>
+              </div>
+
+              <div class="sm:text-right space-y-2">
+                <div class="flex sm:justify-end items-center gap-3">
+                  <span class="text-2xl font-black tracking-tight text-slate-950">INVOICE</span>
+                  <span class="stamp-badge inline-block px-2.5 py-0.5 rounded-md text-[11px] font-mono font-extrabold border ${st.badgeCls}">${st.label}</span>
+                </div>
+                <div class="font-mono text-xs text-slate-700 font-semibold">${escapeHTML(inv.number)}</div>
+                <div class="text-xs text-slate-500">Issued: <span class="font-mono text-slate-800">${escapeHTML(inv.issued)}</span> &middot; Due: <span class="font-mono text-slate-800">${escapeHTML(inv.due)}</span></div>
+              </div>
+            </div>
+
+            <!-- Parties & Payment Summary -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
+              <div class="sm:col-span-2 space-y-1">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Bill To</div>
+                <div class="text-sm font-bold text-slate-900">${escapeHTML(inv.toName)}</div>
+                <div class="text-xs text-slate-600">${escapeHTML(inv.toEmail)}</div>
+                <div class="text-xs text-slate-500">${escapeHTML(inv.toAddr || 'Corporate Accounts Payable')}</div>
+              </div>
+              <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-1">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Amount Due</div>
+                <div class="text-2xl font-extrabold font-mono tabular-nums" style="color: ${totals.balanceDue > 0 ? '#0f172a' : b.hex}">${formatMoney(totals.balanceDue)}</div>
+                <div class="text-[11px] text-slate-500 truncate">${escapeHTML(inv.paymentMethod)}</div>
+              </div>
+            </div>
+
+            <!-- Line Items Table -->
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b-2 border-slate-200 text-[11px] uppercase tracking-wider text-slate-500">
+                    <th class="py-2.5 pr-3 font-bold">Description</th>
+                    <th class="py-2.5 px-2 font-bold">Type</th>
+                    <th class="py-2.5 px-2 font-bold text-right">Qty</th>
+                    <th class="py-2.5 px-2 font-bold text-right">Unit Rate</th>
+                    <th class="py-2.5 pl-2 font-bold text-right">Amount</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-xs">
+                  ${inv.items.length === 0 ? `
+                    <tr><td colspan="5" class="py-6 text-center text-slate-400 italic">Add line items in the workbench to compute charges.</td></tr>
+                  ` : inv.items.map(item => {
+                    const lineTotal = (Number(item.qty) || 0) * (Number(item.rate) || 0);
+                    return `
+                      <tr>
+                        <td class="py-3 pr-3 font-medium text-slate-900">
+                          ${escapeHTML(item.desc || 'Untitled Item')}
+                          ${item.taxable ? '' : '<span class="ml-1.5 text-[10px] font-mono text-slate-400">(Exempt)</span>'}
+                        </td>
+                        <td class="py-3 px-2"><span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-mono text-[10px]">${escapeHTML(item.tag)}</span></td>
+                        <td class="py-3 px-2 text-right font-mono tabular-nums text-slate-700">${item.qty}</td>
+                        <td class="py-3 px-2 text-right font-mono tabular-nums text-slate-700">${formatMoney(Number(item.rate) || 0)}</td>
+                        <td class="py-3 pl-2 text-right font-mono tabular-nums font-semibold text-slate-950">${formatMoney(lineTotal)}</td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Totals & Notes Footer -->
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-6 pt-4 border-t border-slate-200 items-start">
+              <div class="sm:col-span-6 space-y-2">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Terms &amp; Notes</div>
+                <p class="text-xs text-slate-600 leading-relaxed">${escapeHTML(inv.notes)}</p>
+                <div class="pt-2 flex items-center gap-2 text-[11px] font-mono text-slate-400">
+                  <span>Verified Electronic Ledger &middot; SHA-Ref ${escapeHTML(inv.number)}</span>
+                </div>
+              </div>
+
+              <dl class="sm:col-span-6 space-y-2 text-xs tabular-nums bg-slate-50 border border-slate-200 rounded-xl p-4">
+                <div class="flex justify-between text-slate-600"><dt>Subtotal</dt><dd class="font-mono">${formatMoney(totals.subtotal)}</dd></div>
+                ${totals.discount > 0 ? `<div class="flex justify-between text-emerald-700"><dt>Discount (${inv.discountType === 'percent' ? inv.discountVal + '%' : 'Fixed'})</dt><dd class="font-mono">-${formatMoney(totals.discount)}</dd></div>` : ''}
+                <div class="flex justify-between text-slate-600"><dt>Estimated Tax (${inv.taxRate}%)</dt><dd class="font-mono">${formatMoney(totals.tax)}</dd></div>
+                ${totals.shipping > 0 ? `<div class="flex justify-between text-slate-600"><dt>Handling / Wire Fee</dt><dd class="font-mono">${formatMoney(totals.shipping)}</dd></div>` : ''}
+                <div class="flex justify-between text-slate-900 font-bold pt-2 border-t border-slate-200"><dt>Total</dt><dd class="font-mono">${formatMoney(totals.grandTotal)}</dd></div>
+                <div class="flex justify-between text-slate-600"><dt>Payments / Credits</dt><dd class="font-mono">-${formatMoney(totals.paid)}</dd></div>
+                <div class="flex justify-between text-sm font-extrabold pt-2 border-t border-slate-300" style="color: ${totals.balanceDue > 0 ? '#0f172a' : b.hex}">
+                  <dt>Balance Due</dt><dd class="font-mono">${formatMoney(totals.balanceDue)}</dd>
+                </div>
+              </dl>
+            </div>
+          </div>
+        `;
+      }
+
+      if (window.lucide) lucide.createIcons({ nodes: [callout] });
+      const openPayBtn = document.getElementById('open-pay-btn');
+      if (openPayBtn) openPayBtn.addEventListener('click', openPayModal);
+    }
+
+    function renderAuditLog() {
+      const list = document.getElementById('audit-log');
+      list.innerHTML = state.auditLog.map(ev => `
+        <li class="flex items-start gap-2.5">
+          <span class="w-1.5 h-1.5 rounded-full mt-1.5 shrink-0 ${ev.tone === 'success' ? 'bg-emerald-400' : 'bg-slate-400'}"></span>
+          <span class="font-mono text-[11px] text-slate-500 shrink-0">${escapeHTML(ev.time)}</span>
+          <span class="text-slate-300">${escapeHTML(ev.text)}</span>
+        </li>
+      `).join('');
+    }
+
+    // ==============================
+    // Payment Modal
+    // ==============================
+    function openPayModal() {
+      const totals = computeTotals();
+      state.modalOpen = true;
+      state.lastFocusedEl = document.activeElement;
+      const backdrop = document.getElementById('pay-backdrop');
+      const modal = document.getElementById('pay-modal');
+
+      document.getElementById('pay-modal-body').innerHTML = `
+        <div class="rounded-xl bg-slate-950 border border-white/10 p-4 flex items-center justify-between">
+          <div>
+            <div class="text-xs text-slate-400">${escapeHTML(state.invoice.number)}</div>
+            <div class="text-sm font-semibold text-white">${escapeHTML(state.invoice.toName)}</div>
+          </div>
+          <div class="text-xl font-extrabold font-mono brand-text tabular-nums">${formatMoney(totals.balanceDue)}</div>
+        </div>
+
+        <div class="space-y-2">
+          <div class="text-xs font-semibold text-slate-300">Select Settlement Rail</div>
+          <div class="grid grid-cols-2 gap-2.5" id="pay-rail-group">
+            ${[
+              { id: 'card', label: 'Visa •••• 4242', sub: 'Instant Settlement' },
+              { id: 'ach',  label: 'ACH / Wire',     sub: 'Zero Processing Fee' }
+            ].map(r => `
+              <button
+                type="button"
+                data-rail="${r.id}"
+                aria-pressed="${state.selectedPayMethod === r.id}"
+                class="p-3 rounded-xl border text-left transition cursor-pointer ${state.selectedPayMethod === r.id ? 'brand-soft-bg brand-border text-white' : 'bg-slate-950/70 border-white/10 text-slate-300 hover:bg-white/5'}"
+              >
+                <div class="text-xs font-bold">${r.label}</div>
+                <div class="text-[10px] text-slate-400 mt-0.5">${r.sub}</div>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+
+        <button type="button" id="confirm-pay-btn" class="w-full brand-bg text-white py-3 rounded-xl text-xs font-bold shadow-lg hover:brightness-110 transition cursor-pointer flex items-center justify-center gap-2">
+          <i data-lucide="lock" class="w-4 h-4" aria-hidden="true"></i>
+          <span>Authorize &amp; Settle ${formatMoney(totals.balanceDue)}</span>
+        </button>
+      `;
+
+      backdrop.classList.remove('hidden');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      requestAnimationFrame(() => backdrop.classList.remove('opacity-0'));
+      if (window.lucide) lucide.createIcons({ nodes: [modal] });
+
+      document.getElementById('pay-rail-group').addEventListener('click', e => {
+        const btn = e.target.closest('[data-rail]');
+        if (!btn) return;
+        state.selectedPayMethod = btn.dataset.rail;
+        playTone(540);
+        openPayModal();
+      });
+
+      document.getElementById('confirm-pay-btn').onclick = () => {
+        const latest = computeTotals();
+        state.invoice.amountPaid = Number((latest.grandTotal).toFixed(2));
+        state.invoice.status = 'paid';
+        state.invoice.paymentMethod = state.selectedPayMethod === 'card' ? 'Visa Corporate •••• 4242' : 'Instant ACH Bank Wire';
+        syncInputsFromState();
+        renderDocumentPreview();
+        addAudit(`Settled ${formatMoney(latest.balanceDue)} via ${state.invoice.paymentMethod}`, 'success');
+        closePayModal();
+        playTone(760, 0.08);
+        showToast(`Invoice ${state.invoice.number} marked Paid in Full`);
+      };
+
+      document.getElementById('close-pay-btn').focus();
+    }
+
+    function closePayModal() {
+      if (!state.modalOpen) return;
+      state.modalOpen = false;
+      const backdrop = document.getElementById('pay-backdrop');
+      const modal = document.getElementById('pay-modal');
+      backdrop.classList.add('opacity-0');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      setTimeout(() => backdrop.classList.add('hidden'), 200);
+      if (state.lastFocusedEl && typeof state.lastFocusedEl.focus === 'function') {
+        state.lastFocusedEl.focus();
+      }
+    }
+
+    // ==============================
+    // Exports
+    // ==============================
+    function downloadBlob(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function buildTextReceipt() {
+      const inv = state.invoice;
+      const t = computeTotals();
+      const lines = [
+        `${inv.fromName} (${inv.fromTaxId})`,
+        `==================================================`,
+        `DOCUMENT: ${inv.number}  |  STATUS: ${inv.status.toUpperCase()}`,
+        `ISSUED:   ${inv.issued}  |  DUE: ${inv.due}`,
+        `BILL TO:  ${inv.toName} <${inv.toEmail}>`,
+        `--------------------------------------------------`,
+        ...inv.items.map(i => `${i.qty}x ${i.desc} @ ${formatMoney(i.rate)} = ${formatMoney(i.qty * i.rate)}`),
+        `--------------------------------------------------`,
+        `Subtotal:    ${formatMoney(t.subtotal)}`,
+        `Discount:   -${formatMoney(t.discount)}`,
+        `Tax (${inv.taxRate}%): ${formatMoney(t.tax)}`,
+        `Fee:         ${formatMoney(t.shipping)}`,
+        `TOTAL:       ${formatMoney(t.grandTotal)}`,
+        `PAID:       -${formatMoney(t.paid)}`,
+        `BALANCE DUE: ${formatMoney(t.balanceDue)}`,
+        `==================================================`,
+        inv.notes
+      ];
+      return lines.join('\n');
+    }
+
+    // ==============================
+    // Event Listeners & Boot
+    // ==============================
+    document.getElementById('preset-tabs').addEventListener('click', e => {
+      const btn = e.target.closest('[data-preset]');
+      if (!btn) return;
+      const key = btn.dataset.preset;
+      const preset = PRESETS[key];
+      state.activePreset = key;
+      state.layoutMode = preset.layoutMode;
+      state.currency = preset.currency;
+      state.brand = preset.brand;
+      state.invoice = structuredClone(preset);
+      playTone(580);
+      applyBrandTokens();
+      syncInputsFromState();
+      renderLineItemsEditor();
+      renderDocumentPreview();
+      addAudit(`Loaded "${preset.label}" billing preset`);
+      showToast(`Loaded ${preset.label}`);
+    });
+
+    document.getElementById('brand-swatches').addEventListener('click', e => {
+      const btn = e.target.closest('[data-brand]');
+      if (!btn) return;
+      state.brand = btn.dataset.brand;
+      playTone(620);
+      applyBrandTokens();
+      renderDocumentPreview();
+    });
+
+    document.getElementById('currency-select').addEventListener('change', e => {
+      state.currency = e.target.value;
+      playTone(520);
+      syncInputsFromState();
+      renderDocumentPreview();
+      addAudit(`Switched ledger currency to ${state.currency}`);
+    });
+
+    document.getElementById('mode-invoice-btn').addEventListener('click', () => {
+      state.layoutMode = 'invoice';
+      playTone(520);
+      renderTopControls();
+      renderDocumentPreview();
+    });
+
+    document.getElementById('mode-receipt-btn').addEventListener('click', () => {
+      state.layoutMode = 'receipt';
+      playTone(560);
+      renderTopControls();
+      renderDocumentPreview();
+    });
+
+    document.getElementById('sound-toggle').addEventListener('click', () => {
+      state.soundEnabled = !state.soundEnabled;
+      const btn = document.getElementById('sound-toggle');
+      const icon = document.getElementById('sound-icon');
+      btn.setAttribute('aria-pressed', String(state.soundEnabled));
+      icon.setAttribute('data-lucide', state.soundEnabled ? 'volume-2' : 'volume-x');
+      icon.classList.toggle('brand-text', state.soundEnabled);
+      if (window.lucide) lucide.createIcons({ nodes: [btn] });
+      if (state.soundEnabled) playTone(660);
+      showToast(state.soundEnabled ? 'Tactile Web Audio enabled' : 'Sound muted', state.soundEnabled ? 'volume-2' : 'volume-x');
+    });
+
+    document.getElementById('print-btn').addEventListener('click', () => {
+      playTone(640);
+      window.print();
+    });
+
+    document.getElementById('copy-summary-btn').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(buildTextReceipt());
+        playTone(680);
+        showToast('Plaintext invoice summary copied');
+      } catch (_) {
+        showToast('Clipboard access blocked', 'alert-circle');
+      }
+    });
+
+    document.getElementById('export-txt-btn').addEventListener('click', () => {
+      downloadBlob(`${state.invoice.number}.txt`, buildTextReceipt(), 'text/plain;charset=utf-8');
+      playTone(660);
+      showToast(`Exported ${state.invoice.number}.txt`);
+    });
+
+    document.getElementById('export-json-btn').addEventListener('click', () => {
+      const payload = JSON.stringify({ ...state.invoice, currency: state.currency, calculated: computeTotals() }, null, 2);
+      downloadBlob(`${state.invoice.number}.json`, payload, 'application/json;charset=utf-8');
+      playTone(660);
+      showToast(`Exported ${state.invoice.number}.json`);
+    });
+
+    document.getElementById('regen-num-btn').addEventListener('click', () => {
+      const rand = Math.floor(1000 + Math.random() * 9000);
+      state.invoice.number = `${state.layoutMode === 'receipt' ? 'RCPT' : 'INV-2026'}-${rand}`;
+      document.getElementById('inv-number').value = state.invoice.number;
+      playTone(580);
+      renderDocumentPreview();
+      addAudit(`Assigned document ID ${state.invoice.number}`);
+    });
+
+    // Bind scalar form fields cleanly
+    const fieldBindings = [
+      ['inv-number', 'number'],
+      ['inv-status', 'status'],
+      ['inv-issued', 'issued'],
+      ['inv-due', 'due'],
+      ['from-name', 'fromName'],
+      ['from-taxid', 'fromTaxId'],
+      ['to-name', 'toName'],
+      ['to-email', 'toEmail'],
+      ['tax-rate', 'taxRate'],
+      ['discount-val', 'discountVal'],
+      ['shipping-fee', 'shippingFee'],
+      ['amount-paid', 'amountPaid'],
+      ['inv-notes', 'notes']
+    ];
+
+    fieldBindings.forEach(([elId, prop]) => {
+      const el = document.getElementById(elId);
+      const evt = el.tagName === 'SELECT' || el.type === 'date' ? 'change' : 'input';
+      el.addEventListener(evt, e => {
+        state.invoice[prop] = el.type === 'number' ? Math.max(0, parseFloat(e.target.value) || 0) : e.target.value;
+        renderDocumentPreview();
+      });
+    });
+
+    document.getElementById('discount-type-btn').addEventListener('click', () => {
+      state.invoice.discountType = state.invoice.discountType === 'percent' ? 'fixed' : 'percent';
+      playTone(520);
+      syncInputsFromState();
+      renderDocumentPreview();
+    });
+
+    document.getElementById('add-item-btn').addEventListener('click', () => {
+      state.invoice.items.push({
+        id: 'item-' + Date.now(),
+        desc: 'Additional Engineering & QA Deliverable',
+        tag: 'Services',
+        qty: 1,
+        rate: 250,
+        taxable: true
+      });
+      playTone(620);
+      renderLineItemsEditor();
+      renderDocumentPreview();
+      addAudit('Added new line item to ledger');
+    });
+
+    document.getElementById('line-items-editor').addEventListener('input', e => {
+      const idx = Number(e.target.dataset.idx);
+      const field = e.target.dataset.field;
+      if (Number.isNaN(idx) || !field || !state.invoice.items[idx]) return;
+      state.invoice.items[idx][field] = (field === 'qty' || field === 'rate')
+        ? Math.max(0, parseFloat(e.target.value) || 0)
+        : e.target.value;
+      renderDocumentPreview();
+    });
+
+    document.getElementById('line-items-editor').addEventListener('click', e => {
+      const btn = e.target.closest('[data-item-action]');
+      if (!btn) return;
+      const idx = Number(btn.dataset.idx);
+      const action = btn.dataset.itemAction;
+      const item = state.invoice.items[idx];
+      if (!item) return;
+
+      if (action === 'taxable') {
+        item.taxable = !item.taxable;
+        playTone(500);
+        renderLineItemsEditor();
+        renderDocumentPreview();
+      } else if (action === 'dup') {
+        state.invoice.items.splice(idx + 1, 0, { ...structuredClone(item), id: 'dup-' + Date.now() });
+        playTone(590);
+        renderLineItemsEditor();
+        renderDocumentPreview();
+        showToast('Line item duplicated');
+      } else if (action === 'del') {
+        const removed = state.invoice.items.splice(idx, 1)[0];
+        playTone(400);
+        renderLineItemsEditor();
+        renderDocumentPreview();
+        showToast(`Removed "${removed.desc || 'Item'}"`, 'trash-2');
+      }
+    });
+
+    document.getElementById('close-pay-btn').addEventListener('click', closePayModal);
+    document.getElementById('pay-backdrop').addEventListener('click', closePayModal);
+
+    document.addEventListener('keydown', e => {
+      const tag = document.activeElement.tagName;
+      const editing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+      if (e.key === 'Escape' && state.modalOpen) {
+        closePayModal();
+      } else if (!editing && (e.key === 'm' || e.key === 'M')) {
+        state.layoutMode = state.layoutMode === 'invoice' ? 'receipt' : 'invoice';
+        playTone(540);
+        renderTopControls();
+        renderDocumentPreview();
+      } else if (!editing && (e.key === 'p' || e.key === 'P')) {
+        e.preventDefault();
+        window.print();
+      }
+    });
+
+    // Boot Studio
+    applyBrandTokens();
+    syncInputsFromState();
+    renderLineItemsEditor();
+    renderDocumentPreview();
+    renderAuditLog();
+    if (window.lucide) lucide.createIcons();
+  </script>
+</body>
+</html>
