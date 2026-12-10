@@ -64,7 +64,8 @@ Every daily challenge is executed under four core engineering pillars:
 | **043** | **Food & Craft Beverage Menu Studio** | Hospitality / Culinary | [Day 043 Prototype](./day-043-food-menu/index.html) | ✅ Completed |
 | **044** | **Favorites & Curated Collection Studio** | Discovery / Curation | [Day 044 Prototype](./day-044-favorites/index.html) | ✅ Completed |
 | **045** | **Info Card & Interactive Bento Matrix Studio** | UI Systems / Cards | [Day 045 Prototype](./day-045-info-card/index.html) | ✅ Completed |
-| **046** | Invoice & Billing Receipt Studio | Fintech / Billing | *Upcoming* | ⏳ Queued |
+| **046** | **Invoice & Billing Receipt Studio** | Fintech / Billing | [Day 046 Prototype](./day-046-invoice/index.html) | ✅ Completed |
+| **047** | Activity Feed & Real-Time Event Stream Studio | Workspace / Telemetry | *Upcoming* | ⏳ Queued |
 
 ---
 
