@@ -1,0 +1,1175 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Day 047 &mdash; Activity Feed &amp; Real-Time Event Stream Studio</title>
+  <meta name="description" content="Day 047 of Daily UI/UX & Frontend Challenge: Interactive Activity Feed & Real-Time Event Stream Studio with live buffered stream queue, smart burst aggregation, channel filters, inline replies, and slide-over webhook payload inspector." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --accent: #0ea5e9;
+      --accent-hover: #0284c7;
+      --accent-soft: rgba(14, 165, 233, 0.14);
+      --accent-border: rgba(14, 165, 233, 0.38);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      background-color: #060911;
+      color: #f8fafc;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-image:
+        radial-gradient(circle at 12% 8%, var(--accent-soft), transparent 40%),
+        radial-gradient(circle at 88% 82%, rgba(99, 102, 241, 0.08), transparent 42%),
+        radial-gradient(rgba(148, 163, 184, 0.10) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 24px 24px;
+      min-height: 100vh;
+    }
+
+    .accent-text { color: var(--accent); }
+    .accent-bg { background-color: var(--accent); }
+    .accent-soft-bg { background-color: var(--accent-soft); }
+    .accent-border { border-color: var(--accent-border); }
+
+    .timeline-rail {
+      position: relative;
+    }
+
+    .timeline-rail::before {
+      content: '';
+      position: absolute;
+      left: 20px;
+      top: 24px;
+      bottom: 24px;
+      width: 2px;
+      background: linear-gradient(to bottom, rgba(14, 165, 233, 0.35), rgba(148, 163, 184, 0.12) 85%, transparent);
+      pointer-events: none;
+    }
+
+    .event-enter {
+      animation: slideFadeIn 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes slideFadeIn {
+      from { opacity: 0; transform: translateY(-8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    *:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #070a12; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.24); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.42); }
+
+    @media (prefers-reduced-motion: reduce) {
+      .event-enter, .animate-pulse { animation: none !important; }
+      * { transition: none !important; }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-sky-500/30 selection:text-white">
+  <a href="#event-stream" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-slate-900 focus:text-white focus:border focus:border-sky-400">
+    Skip to Event Stream
+  </a>
+
+  <!-- Top Studio Header -->
+  <header class="sticky top-0 z-30 border-b border-white/10 bg-[#070a12]/88 backdrop-blur-xl">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <div class="w-10 h-10 rounded-xl accent-soft-bg border accent-border flex items-center justify-center">
+          <i data-lucide="radio" class="w-5 h-5 accent-text" aria-hidden="true"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-mono text-[11px] uppercase tracking-wider px-2 py-0.5 rounded-full accent-soft-bg accent-text border accent-border font-semibold">Day 047</span>
+            <span class="text-xs text-slate-400 hidden sm:inline">Daily UI/UX &amp; Frontend Challenge</span>
+          </div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white mt-0.5">Activity Feed &amp; Real-Time Event Stream Studio</h1>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <!-- Search -->
+        <div class="relative">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true"></i>
+          <input
+            id="stream-search"
+            type="search"
+            placeholder="Filter stream... ( / )"
+            aria-label="Filter activity events by actor, message, or tag"
+            class="w-44 sm:w-56 pl-9 pr-3 py-2 text-xs sm:text-sm rounded-xl bg-slate-900/90 border border-white/10 text-slate-100 placeholder:text-slate-500"
+          />
+        </div>
+
+        <!-- Live Stream Toggle -->
+        <button
+          id="live-toggle"
+          type="button"
+          aria-pressed="true"
+          class="inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold border transition cursor-pointer"
+          title="Toggle automatic live telemetry updates ( L )"
+        >
+          <span id="live-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span id="live-label">Live Stream</span>
+        </button>
+
+        <!-- Inject Event Burst -->
+        <button
+          id="simulate-btn"
+          type="button"
+          class="accent-bg hover:brightness-110 text-white inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold shadow-lg transition cursor-pointer"
+        >
+          <i data-lucide="zap" class="w-3.5 h-3.5" aria-hidden="true"></i>
+          <span>Simulate Event</span>
+        </button>
+
+        <!-- Sound FX Opt-In -->
+        <button
+          id="sound-toggle"
+          type="button"
+          aria-pressed="false"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-white/10 bg-slate-900/80 text-slate-300 hover:bg-slate-800 transition cursor-pointer"
+          title="Toggle subtle Web Audio chime on new stream events"
+        >
+          <i data-lucide="volume-x" id="sound-icon" class="w-4 h-4 text-slate-400" aria-hidden="true"></i>
+          <span class="hidden md:inline">Sound</span>
+        </button>
+
+        <a
+          href="https://github.com/ketanchandekar26/daily-uiux-design/tree/main/day-047-activity-feed"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-white/10 bg-white/5 text-slate-200 hover:bg-white/10 transition"
+        >
+          <i data-lucide="github" class="w-4 h-4" aria-hidden="true"></i>
+          <span class="hidden lg:inline">Docs</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <!-- Left Rail: Workspace Controls, Filters & Telemetry Summary -->
+    <aside aria-label="Stream Filters and Telemetry Summary" class="lg:col-span-4 space-y-5">
+      <!-- Live Unread & Health Metrics -->
+      <section class="rounded-2xl border border-white/10 bg-slate-900/65 backdrop-blur-xl p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-300">Stream Pulse</h2>
+          <button
+            id="mark-all-read-btn"
+            type="button"
+            class="text-[11px] font-semibold accent-text hover:underline cursor-pointer"
+          >
+            Mark all read
+          </button>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="rounded-xl bg-slate-950/60 border border-white/10 p-3">
+            <div class="text-[11px] text-slate-400">Total</div>
+            <div id="stat-total" class="text-xl font-extrabold font-mono text-white mt-0.5">0</div>
+          </div>
+          <div class="rounded-xl bg-slate-950/60 border border-white/10 p-3">
+            <div class="text-[11px] text-slate-400">Unread</div>
+            <div id="stat-unread" class="text-xl font-extrabold font-mono accent-text mt-0.5">0</div>
+          </div>
+          <div class="rounded-xl bg-slate-950/60 border border-white/10 p-3">
+            <div class="text-[11px] text-slate-400">Alerts</div>
+            <div id="stat-alerts" class="text-xl font-extrabold font-mono text-amber-400 mt-0.5">0</div>
+          </div>
+        </div>
+
+        <!-- Grouping & Unread Filters -->
+        <div class="pt-3 border-t border-white/10 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="text-xs font-semibold text-white">Smart Burst Grouping</div>
+              <div class="text-[11px] text-slate-400">Collapse consecutive same-channel pings</div>
+            </div>
+            <button
+              id="group-toggle"
+              type="button"
+              role="switch"
+              aria-checked="true"
+              class="relative inline-flex h-6 w-11 items-center rounded-full accent-bg transition cursor-pointer"
+            >
+              <span class="sr-only">Toggle Smart Burst Grouping</span>
+              <span id="group-thumb" class="inline-block h-4 w-4 transform rounded-full bg-white transition translate-x-6"></span>
+            </button>
+          </div>
+
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="text-xs font-semibold text-white">Unread Triage Only</div>
+              <div class="text-[11px] text-slate-400">Focus strictly on unreviewed updates</div>
+            </div>
+            <button
+              id="unread-only-toggle"
+              type="button"
+              role="switch"
+              aria-checked="false"
+              class="relative inline-flex h-6 w-11 items-center rounded-full bg-slate-700 transition cursor-pointer"
+            >
+              <span class="sr-only">Show Unread Events Only</span>
+              <span id="unread-thumb" class="inline-block h-4 w-4 transform rounded-full bg-white transition translate-x-1"></span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Channel Filter Navigation -->
+      <nav aria-label="Event Stream Channels" class="rounded-2xl border border-white/10 bg-slate-900/65 backdrop-blur-xl p-4 space-y-2">
+        <div class="px-2 pb-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">Channels</div>
+        <div id="channel-list" role="tablist" aria-label="Filter stream by channel" class="space-y-1">
+          <!-- Rendered dynamically -->
+        </div>
+      </nav>
+
+      <!-- UX Heuristics Quick Card -->
+      <section aria-label="Stream UX Principles" class="rounded-2xl border border-white/10 bg-slate-900/50 backdrop-blur-xl p-5 space-y-3">
+        <div class="flex items-center gap-2 text-xs font-bold text-white">
+          <i data-lucide="sparkles" class="w-4 h-4 accent-text" aria-hidden="true"></i>
+          <span>Non-Disruptive Stream UX</span>
+        </div>
+        <p class="text-xs text-slate-400 leading-relaxed">
+          While reading older items or inspecting a drawer, incoming events queue into a non-intrusive <strong class="text-slate-200">Buffered Queue Banner</strong> instead of hijacking scroll position.
+        </p>
+      </section>
+    </aside>
+
+    <!-- Right Main Feed: Composer + Buffered Queue + Timeline -->
+    <section aria-label="Real-Time Event Timeline" class="lg:col-span-8 space-y-5">
+      <!-- Quick Status Note / Mention Composer -->
+      <form id="composer-form" class="rounded-2xl border border-white/10 bg-slate-900/70 backdrop-blur-xl p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <label for="composer-input" class="text-xs font-bold text-white flex items-center gap-2">
+            <i data-lucide="message-square-plus" class="w-4 h-4 accent-text" aria-hidden="true"></i>
+            <span>Broadcast Team Update</span>
+          </label>
+          <div class="flex items-center gap-1.5 flex-wrap" aria-label="Quick mention chips">
+            <button type="button" data-mention="@maya-ux" class="px-2 py-0.5 rounded-md text-[11px] font-mono bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 cursor-pointer">@maya-ux</button>
+            <button type="button" data-mention="@devon-infra" class="px-2 py-0.5 rounded-md text-[11px] font-mono bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 cursor-pointer">@devon-infra</button>
+            <button type="button" data-mention="@alex-sec" class="px-2 py-0.5 rounded-md text-[11px] font-mono bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 cursor-pointer">@alex-sec</button>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <input
+            id="composer-input"
+            type="text"
+            placeholder="Share a deploy note, PR handoff, or @mention..."
+            class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-950/85 border border-white/10 text-xs sm:text-sm text-white placeholder:text-slate-500"
+          />
+          <div class="flex items-center gap-2">
+            <select id="composer-channel" aria-label="Target event channel" class="px-3 py-2.5 rounded-xl bg-slate-950 border border-white/10 text-xs font-semibold text-slate-200 cursor-pointer">
+              <option value="design">Design &amp; UX</option>
+              <option value="code">Code &amp; PRs</option>
+              <option value="deploy">Deployments</option>
+              <option value="security">Security</option>
+            </select>
+            <button type="submit" class="accent-bg hover:brightness-110 text-white px-4 py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer shrink-0">
+              Post Event
+            </button>
+          </div>
+        </div>
+      </form>
+
+      <!-- Non-intrusive Buffered Incoming Events Banner -->
+      <div id="buffer-banner" class="hidden">
+        <button
+          id="flush-buffer-btn"
+          type="button"
+          class="w-full py-2.5 px-4 rounded-xl accent-soft-bg border accent-border text-xs font-semibold accent-text flex items-center justify-center gap-2 hover:brightness-110 transition cursor-pointer shadow-lg"
+        >
+          <i data-lucide="arrow-up-circle" class="w-4 h-4" aria-hidden="true"></i>
+          <span id="buffer-text">2 new events received — Click to load</span>
+        </button>
+      </div>
+
+      <!-- Event Stream Container -->
+      <div
+        id="event-stream"
+        class="timeline-rail space-y-3.5"
+        aria-live="polite"
+        aria-relevant="additions"
+      >
+        <!-- Rendered dynamically -->
+      </div>
+
+      <!-- Empty State -->
+      <div id="empty-stream" class="hidden rounded-2xl border border-dashed border-white/15 bg-slate-900/45 p-12 text-center space-y-3">
+        <div class="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center mx-auto">
+          <i data-lucide="inbox" class="w-6 h-6 text-slate-400" aria-hidden="true"></i>
+        </div>
+        <h2 class="text-base font-semibold text-white">No events match your filters</h2>
+        <p class="text-xs text-slate-400 max-w-sm mx-auto">Clear the search query, disable Unread Only, or switch back to <strong class="text-slate-200">All Activity</strong>.</p>
+        <button id="reset-stream-btn" type="button" class="accent-bg text-white px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">
+          Show All Events
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 border-t border-white/10 mt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+    <p>Day 047 &mdash; Activity Feed &amp; Real-Time Event Stream Studio &middot; Zero-Dependency HTML5, Tailwind CSS &amp; Vanilla ES6.</p>
+    <div class="flex items-center gap-4 font-mono">
+      <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-200">/</kbd> Search</span>
+      <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-200">L</kbd> Pause/Live</span>
+      <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-200">G</kbd> Group</span>
+      <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-200">Esc</kbd> Close Drawer</span>
+    </div>
+  </footer>
+
+  <!-- Slide-Over Webhook Payload & Event Inspector Drawer -->
+  <div id="drawer-backdrop" class="fixed inset-0 z-40 bg-black/70 backdrop-blur-sm hidden opacity-0 transition-opacity duration-200" aria-hidden="true"></div>
+  <aside
+    id="payload-drawer"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="drawer-title"
+    class="fixed top-0 right-0 z-50 h-full w-full max-w-xl bg-[#0b101d] border-l border-white/15 shadow-2xl transform translate-x-full transition-transform duration-200 flex flex-col"
+  >
+    <div class="px-6 py-4 border-b border-white/10 flex items-center justify-between gap-3">
+      <div>
+        <span id="drawer-channel-label" class="font-mono text-[11px] uppercase tracking-wider accent-text font-semibold">Event Payload</span>
+        <h2 id="drawer-title" class="text-base sm:text-lg font-bold text-white">Event Trace &amp; Webhook Body</h2>
+      </div>
+      <button
+        id="close-drawer-btn"
+        type="button"
+        aria-label="Close event payload drawer"
+        class="p-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 hover:text-white transition cursor-pointer"
+      >
+        <i data-lucide="x" class="w-5 h-5" aria-hidden="true"></i>
+      </button>
+    </div>
+    <div id="drawer-body" class="flex-1 overflow-y-auto p-6 space-y-5">
+      <!-- Populated dynamically -->
+    </div>
+  </aside>
+
+  <!-- Live Toast Region -->
+  <div id="toast-region" aria-live="polite" aria-atomic="true" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    // ==============================
+    // Channel Definitions & Templates
+    // ==============================
+    const CHANNELS = [
+      { id: 'all',      label: 'All Activity', icon: 'layers' },
+      { id: 'deploy',   label: 'Deployments',  icon: 'rocket' },
+      { id: 'code',     label: 'Code & PRs',   icon: 'git-pull-request' },
+      { id: 'design',   label: 'Design & UX',  icon: 'sparkles' },
+      { id: 'security', label: 'Security',     icon: 'shield-alert' }
+    ];
+
+    const CHANNEL_STYLES = {
+      deploy:   { label: 'Deployment', icon: 'rocket',           badge: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35', node: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' },
+      code:     { label: 'Code & PRs', icon: 'git-pull-request', badge: 'bg-indigo-500/15 text-indigo-300 border-indigo-500/35',   node: 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40' },
+      design:   { label: 'Design & UX',icon: 'sparkles',         badge: 'bg-sky-500/15 text-sky-300 border-sky-500/35',           node: 'bg-sky-500/20 text-sky-300 border-sky-500/40' },
+      security: { label: 'Security',   icon: 'shield-alert',     badge: 'bg-amber-500/15 text-amber-300 border-amber-500/35',     node: 'bg-amber-500/20 text-amber-300 border-amber-500/40' }
+    };
+
+    const INITIAL_EVENTS = [
+      {
+        id: 'ev-107',
+        channel: 'deploy',
+        severity: 'ok',
+        actor: 'GitHub Actions Bot',
+        initials: 'GA',
+        role: 'CI/CD Runner',
+        summary: 'deployed production build #484 to GitHub Pages edge POPs',
+        detail: 'Built static bundle in 21s · HTTP/1.1 200 OK verified across centralindia edge.',
+        metaTag: 'main · cae585b',
+        timeLabel: 'Just now',
+        unread: true,
+        acknowledged: false,
+        replies: [],
+        payload: { event: 'deployment_status', state: 'success', duration_ms: 21420, edge_pop: 'BOM-01', cache_hit_ratio: 0.984 }
+      },
+      {
+        id: 'ev-106',
+        channel: 'code',
+        severity: 'ok',
+        actor: 'Ketan Chandekar',
+        initials: 'KC',
+        role: 'Principal UX Eng',
+        summary: 'merged Pull Request #6 with UX self-review into main',
+        detail: 'Closes #5 · Updated Day 046 Invoice Ledger & Multi-Currency Tabular Sheet.',
+        metaTag: 'PR #6 · +1,494 / -6',
+        timeLabel: '4m ago',
+        unread: true,
+        acknowledged: false,
+        replies: [
+          { actor: '@maya-ux', text: 'Tabular numerals & print isolation look razor sharp!', time: '2m ago' }
+        ],
+        payload: { event: 'pull_request.merged', pr: 6, issue_closed: 5, files_changed: 4, wcag_checks: 'passed' }
+      },
+      {
+        id: 'ev-105',
+        channel: 'security',
+        severity: 'warn',
+        actor: 'Sentinel Auth Guard',
+        initials: 'SG',
+        role: 'Zero-Trust Monitor',
+        summary: 'flagged rotated webhook secret nearing 30-day policy window',
+        detail: 'Scoped signing secret whsec_••••9f12 expires in 72 hours for eu-central-1.',
+        metaTag: 'Action Recommended',
+        timeLabel: '14m ago',
+        unread: true,
+        acknowledged: false,
+        replies: [],
+        payload: { event: 'secret.rotation_due', key_id: 'whsec_9f12', region: 'eu-central-1', remaining_hours: 72 }
+      },
+      {
+        id: 'ev-104',
+        channel: 'design',
+        severity: 'ok',
+        actor: 'Maya Lin',
+        initials: 'ML',
+        role: 'Staff Product Designer',
+        summary: 'published updated Bento Card spacing tokens for @ketan & @devon-infra',
+        detail: 'Synced --card-pad (22px) and WCAG AA focus outline specs across 6 card archetypes.',
+        metaTag: 'Tokens v2.4',
+        timeLabel: '28m ago',
+        unread: false,
+        acknowledged: true,
+        replies: [],
+        payload: { event: 'design_tokens.published', version: '2.4.0', contrast_min: 7.2, components: 6 }
+      },
+      {
+        id: 'ev-103',
+        channel: 'design',
+        severity: 'ok',
+        actor: 'Maya Lin',
+        initials: 'ML',
+        role: 'Staff Product Designer',
+        summary: 'attached X-Ray Anatomy overlay guidelines to Day 045 spec',
+        detail: 'Documented 4-zone container anatomy (Context Header -> Signal -> Chunk -> Footer).',
+        metaTag: 'Design Critique',
+        timeLabel: '33m ago',
+        unread: false,
+        acknowledged: true,
+        replies: [],
+        payload: { event: 'spec.annotated', document: 'day-045-xray', zones: 4 }
+      },
+      {
+        id: 'ev-102',
+        channel: 'deploy',
+        severity: 'ok',
+        actor: 'Edge Canary Probe',
+        initials: 'EC',
+        role: 'Telemetry Synthetic',
+        summary: 'verified p95 latency 24 ms across US-East and AP-South nodes',
+        detail: 'Zero packet loss across 148.2k req/s synthetic burst test.',
+        metaTag: 'SLA 99.99%',
+        timeLabel: '51m ago',
+        unread: false,
+        acknowledged: true,
+        replies: [],
+        payload: { event: 'synthetic.probe', p50_ms: 11, p95_ms: 24, rps: 148200 }
+      }
+    ];
+
+    const LIVE_STREAM_POOL = [
+      {
+        channel: 'deploy',
+        severity: 'ok',
+        actor: 'Edge Canary Probe',
+        initials: 'EC',
+        role: 'Telemetry Synthetic',
+        summary: 'completed zero-downtime edge cache warm across 18 POPs',
+        detail: 'Warmup hit rate reached 99.2% inside eu-central and ap-south.',
+        metaTag: 'Edge Warmup',
+        payload: { event: 'cdn.cache_warm', pops: 18, hit_rate: 0.992 }
+      },
+      {
+        channel: 'code',
+        severity: 'ok',
+        actor: 'Devon Park',
+        initials: 'DP',
+        role: 'Infra Architect',
+        summary: 'opened PR #8 optimizing stream virtualizer diff batching',
+        detail: 'Reduced main-thread frame time from 4.8ms to 1.1ms under 100-item bursts.',
+        metaTag: 'PR #8 · Perf',
+        payload: { event: 'pull_request.opened', pr: 8, frame_ms_before: 4.8, frame_ms_after: 1.1 }
+      },
+      {
+        channel: 'security',
+        severity: 'warn',
+        actor: 'Sentinel Auth Guard',
+        initials: 'SG',
+        role: 'Zero-Trust Monitor',
+        summary: 'rate-limited suspicious credential stuffing burst in ap-southeast',
+        detail: 'Blocked 412 anomalous requests/min via WAF rule #WAF-204 without impacting latency.',
+        metaTag: 'WAF Mitigated',
+        payload: { event: 'waf.mitigation', rule: 'WAF-204', blocked_rpm: 412, false_positives: 0 }
+      },
+      {
+        channel: 'design',
+        severity: 'ok',
+        actor: 'Maya Lin',
+        initials: 'ML',
+        role: 'Staff Product Designer',
+        summary: 'approved accessible color contrast tokens for @alex-sec alert banners',
+        detail: 'Verified 8.1:1 foreground contrast across amber and rose alert surfaces.',
+        metaTag: 'A11y Signoff',
+        payload: { event: 'a11y.audit_signed', contrast_ratio: 8.1, standard: 'WCAG-AA' }
+      }
+    ];
+
+    // ==============================
+    // Application State
+    // ==============================
+    const state = {
+      events: structuredClone(INITIAL_EVENTS),
+      bufferedEvents: [],
+      expandedGroups: new Set(),
+      activeChannel: 'all',
+      search: '',
+      unreadOnly: false,
+      smartGrouping: true,
+      liveEnabled: true,
+      soundEnabled: false,
+      drawerEventId: null,
+      lastFocusedEl: null,
+      poolIndex: 0
+    };
+
+    // ==============================
+    // Utilities
+    // ==============================
+    function escapeHTML(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function formatMentions(escapedText) {
+      return escapedText.replace(/(@[a-zA-Z0-9_-]+)/g, '<span class="px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 font-mono text-[11px]">$1</span>');
+    }
+
+    let audioCtx = null;
+    function playTone(freq = 560, duration = 0.045) {
+      if (!state.soundEnabled) return;
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        if (!audioCtx) audioCtx = new Ctx();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.03, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (_) {}
+    }
+
+    function showToast(msg, icon = 'check-circle-2') {
+      const region = document.getElementById('toast-region');
+      const el = document.createElement('div');
+      el.className = 'pointer-events-auto flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-slate-900/95 border border-white/15 shadow-2xl text-xs font-medium text-white transition-all duration-200 translate-y-2 opacity-0';
+      el.innerHTML = `<i data-lucide="${icon}" class="w-4 h-4 accent-text shrink-0" aria-hidden="true"></i><span>${escapeHTML(msg)}</span>`;
+      region.appendChild(el);
+      if (window.lucide) lucide.createIcons({ nodes: [el] });
+      requestAnimationFrame(() => el.classList.remove('translate-y-2', 'opacity-0'));
+      setTimeout(() => {
+        el.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => el.remove(), 220);
+      }, 2400);
+    }
+
+    // ==============================
+    // Live Event Creation & Buffer UX
+    // ==============================
+    function createIncomingEvent(template, fromUser = false) {
+      return {
+        id: 'ev-' + Date.now() + '-' + Math.floor(Math.random() * 999),
+        channel: template.channel,
+        severity: template.severity || 'ok',
+        actor: template.actor,
+        initials: template.initials,
+        role: template.role,
+        summary: template.summary,
+        detail: template.detail,
+        metaTag: template.metaTag,
+        timeLabel: 'Just now',
+        unread: !fromUser,
+        acknowledged: fromUser,
+        replies: [],
+        payload: { ...template.payload, timestamp: new Date().toISOString() },
+        isNew: true
+      };
+    }
+
+    function pushIncomingEvent(eventObj, forceImmediate = false) {
+      const shouldBuffer = !forceImmediate && (!state.liveEnabled || window.scrollY > 140 || state.drawerEventId !== null);
+      if (shouldBuffer) {
+        state.bufferedEvents.unshift(eventObj);
+        renderBufferBanner();
+        playTone(500);
+      } else {
+        state.events.unshift(eventObj);
+        renderAll();
+        playTone(eventObj.severity === 'warn' ? 440 : 660);
+      }
+    }
+
+    function flushBuffer() {
+      if (state.bufferedEvents.length === 0) return;
+      const count = state.bufferedEvents.length;
+      state.events.unshift(...state.bufferedEvents);
+      state.bufferedEvents = [];
+      renderAll();
+      playTone(680);
+      showToast(`Loaded ${count} buffered stream event${count === 1 ? '' : 's'}`);
+    }
+
+    function renderBufferBanner() {
+      const banner = document.getElementById('buffer-banner');
+      const txt = document.getElementById('buffer-text');
+      const n = state.bufferedEvents.length;
+      if (n === 0) {
+        banner.classList.add('hidden');
+      } else {
+        txt.textContent = `${n} new live event${n === 1 ? '' : 's'} queued — Click to load into stream`;
+        banner.classList.remove('hidden');
+      }
+    }
+
+    // ==============================
+    // Rendering
+    // ==============================
+    function getFilteredEvents() {
+      const q = state.search.trim().toLowerCase();
+      return state.events.filter(ev => {
+        const chOk = state.activeChannel === 'all' || ev.channel === state.activeChannel;
+        const unOk = !state.unreadOnly || ev.unread;
+        const qOk = !q ||
+          ev.actor.toLowerCase().includes(q) ||
+          ev.summary.toLowerCase().includes(q) ||
+          ev.detail.toLowerCase().includes(q) ||
+          ev.metaTag.toLowerCase().includes(q);
+        return chOk && unOk && qOk;
+      });
+    }
+
+    function buildRenderNodes(events) {
+      if (!state.smartGrouping) {
+        return events.map(ev => ({ type: 'single', event: ev }));
+      }
+      const nodes = [];
+      let i = 0;
+      while (i < events.length) {
+        const curr = events[i];
+        let j = i + 1;
+        while (j < events.length && events[j].channel === curr.channel && !events[j].unread && !curr.unread) {
+          j++;
+        }
+        const runLen = j - i;
+        if (runLen >= 2) {
+          const groupKey = `${curr.channel}-${curr.id}`;
+          nodes.push({ type: 'group', key: groupKey, channel: curr.channel, items: events.slice(i, j) });
+          i = j;
+        } else {
+          nodes.push({ type: 'single', event: curr });
+          i++;
+        }
+      }
+      return nodes;
+    }
+
+    function renderSingleEventCard(ev, groupedChild = false) {
+      const cs = CHANNEL_STYLES[ev.channel] || CHANNEL_STYLES.code;
+      const isAlert = ev.severity === 'warn' && !ev.acknowledged;
+      return `
+        <article
+          class="relative ${groupedChild ? 'pl-3' : 'pl-14'} ${ev.isNew ? 'event-enter' : ''}"
+          data-event-id="${ev.id}"
+        >
+          ${groupedChild ? '' : `
+            <div class="absolute left-0 top-3.5 w-10 h-10 rounded-full border flex items-center justify-center shadow-md ${cs.node}">
+              <i data-lucide="${cs.icon}" class="w-4 h-4" aria-hidden="true"></i>
+            </div>
+          `}
+
+          <div class="rounded-2xl border p-4 sm:p-5 transition ${ev.unread ? 'bg-slate-900/85 border-sky-500/35 shadow-lg shadow-sky-950/20' : 'bg-slate-900/55 border-white/10 hover:border-white/20'}">
+            <div class="flex items-start justify-between gap-3 flex-wrap">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-7 h-7 rounded-lg bg-white/10 border border-white/10 flex items-center justify-center font-mono text-[11px] font-bold text-white shrink-0">
+                  ${escapeHTML(ev.initials)}
+                </div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-xs font-bold text-white">${escapeHTML(ev.actor)}</span>
+                    <span class="text-[11px] text-slate-400 hidden sm:inline">&middot; ${escapeHTML(ev.role)}</span>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-mono border ${cs.badge}">${cs.label}</span>
+                    ${isAlert ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-amber-500/20 text-amber-300 border border-amber-500/40 font-semibold">Needs Ack</span>' : ''}
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="font-mono text-[11px] text-slate-400">${escapeHTML(ev.timeLabel)}</span>
+                <button
+                  type="button"
+                  data-action="toggle-read"
+                  data-id="${ev.id}"
+                  aria-label="${ev.unread ? 'Mark event as read' : 'Mark event as unread'}"
+                  title="${ev.unread ? 'Mark as read' : 'Mark as unread'}"
+                  class="p-1.5 rounded-lg hover:bg-white/10 transition cursor-pointer"
+                >
+                  <span class="block w-2.5 h-2.5 rounded-full ${ev.unread ? 'bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.8)]' : 'bg-slate-600'}"></span>
+                </button>
+              </div>
+            </div>
+
+            <div class="mt-2.5 space-y-1.5">
+              <p class="text-xs sm:text-sm text-slate-100 leading-relaxed">
+                ${formatMentions(escapeHTML(ev.summary))}
+              </p>
+              <p class="text-xs text-slate-400 leading-relaxed">
+                ${escapeHTML(ev.detail)}
+              </p>
+            </div>
+
+            ${ev.replies.length > 0 ? `
+              <div class="mt-3 pt-3 border-t border-white/10 space-y-2">
+                ${ev.replies.map(r => `
+                  <div class="rounded-xl bg-slate-950/65 border border-white/10 px-3 py-2 text-xs flex items-start justify-between gap-2">
+                    <div>
+                      <span class="font-mono font-semibold accent-text">${escapeHTML(r.actor)}</span>
+                      <span class="text-slate-200 ml-1.5">${formatMentions(escapeHTML(r.text))}</span>
+                    </div>
+                    <span class="font-mono text-[10px] text-slate-500 shrink-0">${escapeHTML(r.time)}</span>
+                  </div>
+                `).join('')}
+              </div>
+            ` : ''}
+
+            <div class="mt-3.5 pt-3 border-t border-white/10 flex items-center justify-between gap-2 flex-wrap">
+              <span class="font-mono text-[11px] text-slate-400 px-2 py-0.5 rounded bg-white/5 border border-white/10">${escapeHTML(ev.metaTag)}</span>
+              <div class="flex items-center gap-2">
+                ${isAlert ? `
+                  <button
+                    type="button"
+                    data-action="ack"
+                    data-id="${ev.id}"
+                    class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-200 transition cursor-pointer"
+                  >
+                    Acknowledge
+                  </button>
+                ` : ''}
+                <button
+                  type="button"
+                  data-action="inspect"
+                  data-id="${ev.id}"
+                  class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 transition cursor-pointer"
+                >
+                  <i data-lucide="braces" class="w-3.5 h-3.5 accent-text" aria-hidden="true"></i>
+                  <span>Inspect Payload</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderAll() {
+      const total = state.events.length;
+      const unread = state.events.filter(e => e.unread).length;
+      const alerts = state.events.filter(e => e.severity === 'warn' && !e.acknowledged).length;
+
+      document.getElementById('stat-total').textContent = String(total);
+      document.getElementById('stat-unread').textContent = String(unread);
+      document.getElementById('stat-alerts').textContent = String(alerts);
+
+      // Channel Tabs
+      const chList = document.getElementById('channel-list');
+      chList.innerHTML = CHANNELS.map(ch => {
+        const active = state.activeChannel === ch.id;
+        const count = ch.id === 'all' ? total : state.events.filter(e => e.channel === ch.id).length;
+        return `
+          <button
+            type="button"
+            role="tab"
+            aria-selected="${active}"
+            data-channel="${ch.id}"
+            class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition cursor-pointer ${active ? 'accent-soft-bg accent-border border text-white' : 'text-slate-300 hover:bg-white/5 border border-transparent'}"
+          >
+            <span class="flex items-center gap-2.5">
+              <i data-lucide="${ch.icon}" class="w-4 h-4 ${active ? 'accent-text' : 'text-slate-400'}" aria-hidden="true"></i>
+              <span>${ch.label}</span>
+            </span>
+            <span class="font-mono text-[11px] px-2 py-0.5 rounded-md ${active ? 'accent-bg text-white' : 'bg-white/5 text-slate-400'}">${count}</span>
+          </button>
+        `;
+      }).join('');
+
+      // Top Live toggle styling
+      const liveBtn = document.getElementById('live-toggle');
+      const liveDot = document.getElementById('live-dot');
+      const liveLabel = document.getElementById('live-label');
+      liveBtn.setAttribute('aria-pressed', String(state.liveEnabled));
+      liveBtn.className = `inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold border transition cursor-pointer ${state.liveEnabled ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-200' : 'bg-slate-900/80 border-white/10 text-slate-300'}`;
+      liveDot.className = `w-2 h-2 rounded-full ${state.liveEnabled ? 'bg-emerald-400 animate-pulse' : 'bg-slate-500'}`;
+      liveLabel.textContent = state.liveEnabled ? 'Live Stream' : 'Paused';
+
+      // Switches
+      const grpBtn = document.getElementById('group-toggle');
+      const grpThumb = document.getElementById('group-thumb');
+      grpBtn.setAttribute('aria-checked', String(state.smartGrouping));
+      grpBtn.classList.toggle('accent-bg', state.smartGrouping);
+      grpBtn.classList.toggle('bg-slate-700', !state.smartGrouping);
+      grpThumb.classList.toggle('translate-x-6', state.smartGrouping);
+      grpThumb.classList.toggle('translate-x-1', !state.smartGrouping);
+
+      const unrBtn = document.getElementById('unread-only-toggle');
+      const unrThumb = document.getElementById('unread-thumb');
+      unrBtn.setAttribute('aria-checked', String(state.unreadOnly));
+      unrBtn.classList.toggle('accent-bg', state.unreadOnly);
+      unrBtn.classList.toggle('bg-slate-700', !state.unreadOnly);
+      unrThumb.classList.toggle('translate-x-6', state.unreadOnly);
+      unrThumb.classList.toggle('translate-x-1', !state.unreadOnly);
+
+      renderBufferBanner();
+
+      // Render Timeline
+      const filtered = getFilteredEvents();
+      const stream = document.getElementById('event-stream');
+      const empty = document.getElementById('empty-stream');
+
+      if (filtered.length === 0) {
+        stream.innerHTML = '';
+        empty.classList.remove('hidden');
+      } else {
+        empty.classList.add('hidden');
+        const nodes = buildRenderNodes(filtered);
+        stream.innerHTML = nodes.map(node => {
+          if (node.type === 'single') return renderSingleEventCard(node.event, false);
+          const cs = CHANNEL_STYLES[node.channel] || CHANNEL_STYLES.code;
+          const expanded = state.expandedGroups.has(node.key);
+          return `
+            <div class="relative pl-14">
+              <div class="absolute left-0 top-3.5 w-10 h-10 rounded-full border flex items-center justify-center shadow-md ${cs.node}">
+                <i data-lucide="${cs.icon}" class="w-4 h-4" aria-hidden="true"></i>
+              </div>
+              <div class="rounded-2xl border border-white/10 bg-slate-900/55 overflow-hidden">
+                <button
+                  type="button"
+                  data-action="toggle-group"
+                  data-group="${node.key}"
+                  aria-expanded="${expanded}"
+                  class="w-full px-5 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-white/[0.03] transition cursor-pointer"
+                >
+                  <div class="flex items-center gap-2.5 flex-wrap">
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-mono border ${cs.badge}">${node.items.length} grouped</span>
+                    <span class="text-xs font-semibold text-white">${node.items.length} read ${cs.label.toLowerCase()} events collapsed</span>
+                  </div>
+                  <span class="text-[11px] font-mono accent-text flex items-center gap-1">
+                    <span>${expanded ? 'Collapse' : 'Expand'}</span>
+                    <i data-lucide="${expanded ? 'chevron-up' : 'chevron-down'}" class="w-3.5 h-3.5" aria-hidden="true"></i>
+                  </span>
+                </button>
+                ${expanded ? `<div class="p-3 pt-0 space-y-2.5 border-t border-white/10">${node.items.map(item => renderSingleEventCard(item, true)).join('')}</div>` : ''}
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // ==============================
+    // Payload Drawer
+    // ==============================
+    function openDrawer(eventId) {
+      const ev = state.events.find(e => e.id === eventId);
+      if (!ev) return;
+      state.drawerEventId = eventId;
+      state.lastFocusedEl = document.activeElement;
+      ev.unread = false;
+
+      const cs = CHANNEL_STYLES[ev.channel] || CHANNEL_STYLES.code;
+      document.getElementById('drawer-channel-label').textContent = `${cs.label} · ${ev.id}`;
+      document.getElementById('drawer-title').textContent = `${ev.actor} — ${ev.metaTag}`;
+      const jsonPretty = JSON.stringify(ev.payload, null, 2);
+
+      document.getElementById('drawer-body').innerHTML = `
+        <div class="rounded-2xl bg-slate-950/80 border border-white/10 p-4 space-y-2">
+          <div class="text-xs font-semibold text-white">Event Summary</div>
+          <p class="text-xs text-slate-300 leading-relaxed">${escapeHTML(ev.actor)} ${escapeHTML(ev.summary)}</p>
+          <p class="text-xs text-slate-400">${escapeHTML(ev.detail)}</p>
+        </div>
+
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-white">Webhook JSON Payload</span>
+            <button type="button" id="copy-json-btn" class="accent-bg text-white inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer">
+              <i data-lucide="copy" class="w-3.5 h-3.5" aria-hidden="true"></i>
+              <span>Copy JSON</span>
+            </button>
+          </div>
+          <pre class="rounded-2xl bg-[#050810] border border-white/10 p-4 overflow-x-auto text-[11px] leading-relaxed font-mono text-sky-200"><code>${escapeHTML(jsonPretty)}</code></pre>
+        </div>
+
+        <form id="drawer-reply-form" class="space-y-2.5 pt-2 border-t border-white/10">
+          <label for="drawer-reply-input" class="block text-xs font-semibold text-white">Add Thread Comment</label>
+          <div class="flex gap-2">
+            <input id="drawer-reply-input" type="text" placeholder="Reply in thread (e.g. Verified on prod)..." class="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-white/10 text-xs text-white" />
+            <button type="submit" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 text-xs font-semibold text-white cursor-pointer">Reply</button>
+          </div>
+        </form>
+      `;
+
+      const backdrop = document.getElementById('drawer-backdrop');
+      const drawer = document.getElementById('payload-drawer');
+      backdrop.classList.remove('hidden');
+      requestAnimationFrame(() => {
+        backdrop.classList.remove('opacity-0');
+        drawer.classList.remove('translate-x-full');
+      });
+
+      renderAll();
+
+      document.getElementById('copy-json-btn').onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(jsonPretty);
+          playTone(680);
+          showToast('Webhook payload JSON copied');
+        } catch (_) {
+          showToast('Clipboard access blocked', 'alert-circle');
+        }
+      };
+
+      document.getElementById('drawer-reply-form').onsubmit = e => {
+        e.preventDefault();
+        const input = document.getElementById('drawer-reply-input');
+        const text = input.value.trim();
+        if (!text) return;
+        ev.replies.push({ actor: '@ketan', text, time: 'Just now' });
+        playTone(640);
+        showToast('Reply added to event thread');
+        openDrawer(eventId);
+      };
+
+      document.getElementById('close-drawer-btn').focus();
+    }
+
+    function closeDrawer() {
+      if (!state.drawerEventId) return;
+      state.drawerEventId = null;
+      const backdrop = document.getElementById('drawer-backdrop');
+      const drawer = document.getElementById('payload-drawer');
+      backdrop.classList.add('opacity-0');
+      drawer.classList.add('translate-x-full');
+      setTimeout(() => backdrop.classList.add('hidden'), 200);
+      if (state.lastFocusedEl && typeof state.lastFocusedEl.focus === 'function') {
+        state.lastFocusedEl.focus();
+      }
+    }
+
+    // ==============================
+    // Event Delegation & Timers
+    // ==============================
+    document.getElementById('channel-list').addEventListener('click', e => {
+      const btn = e.target.closest('[data-channel]');
+      if (!btn) return;
+      state.activeChannel = btn.dataset.channel;
+      playTone(520);
+      renderAll();
+    });
+
+    document.getElementById('stream-search').addEventListener('input', e => {
+      state.search = e.target.value;
+      renderAll();
+    });
+
+    document.getElementById('live-toggle').addEventListener('click', () => {
+      state.liveEnabled = !state.liveEnabled;
+      playTone(state.liveEnabled ? 620 : 420);
+      if (state.liveEnabled && state.bufferedEvents.length > 0 && window.scrollY <= 140) {
+        flushBuffer();
+      } else {
+        renderAll();
+      }
+      showToast(state.liveEnabled ? 'Live telemetry stream resumed' : 'Stream paused — new events will buffer', state.liveEnabled ? 'radio' : 'pause-circle');
+    });
+
+    document.getElementById('simulate-btn').addEventListener('click', () => {
+      const tpl = LIVE_STREAM_POOL[state.poolIndex % LIVE_STREAM_POOL.length];
+      state.poolIndex++;
+      pushIncomingEvent(createIncomingEvent(tpl), true);
+      showToast('Injected live stream telemetry event', 'zap');
+    });
+
+    document.getElementById('mark-all-read-btn').addEventListener('click', () => {
+      state.events.forEach(ev => { ev.unread = false; });
+      playTone(600);
+      renderAll();
+      showToast('All activity events marked as read');
+    });
+
+    document.getElementById('group-toggle').addEventListener('click', () => {
+      state.smartGrouping = !state.smartGrouping;
+      playTone(540);
+      renderAll();
+    });
+
+    document.getElementById('unread-only-toggle').addEventListener('click', () => {
+      state.unreadOnly = !state.unreadOnly;
+      playTone(540);
+      renderAll();
+    });
+
+    document.getElementById('flush-buffer-btn').addEventListener('click', flushBuffer);
+
+    document.getElementById('reset-stream-btn').addEventListener('click', () => {
+      state.activeChannel = 'all';
+      state.unreadOnly = false;
+      state.search = '';
+      document.getElementById('stream-search').value = '';
+      renderAll();
+    });
+
+    document.getElementById('sound-toggle').addEventListener('click', () => {
+      state.soundEnabled = !state.soundEnabled;
+      const btn = document.getElementById('sound-toggle');
+      const icon = document.getElementById('sound-icon');
+      btn.setAttribute('aria-pressed', String(state.soundEnabled));
+      icon.setAttribute('data-lucide', state.soundEnabled ? 'volume-2' : 'volume-x');
+      icon.classList.toggle('accent-text', state.soundEnabled);
+      if (window.lucide) lucide.createIcons({ nodes: [btn] });
+      if (state.soundEnabled) playTone(660);
+      showToast(state.soundEnabled ? 'Tactile Web Audio enabled' : 'Sound muted', state.soundEnabled ? 'volume-2' : 'volume-x');
+    });
+
+    // Mention chip quick insert
+    document.querySelectorAll('[data-mention]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const input = document.getElementById('composer-input');
+        const prefix = input.value && !input.value.endsWith(' ') ? ' ' : '';
+        input.value = `${input.value}${prefix}${btn.dataset.mention} `;
+        input.focus();
+      });
+    });
+
+    // Broadcast team update
+    document.getElementById('composer-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const input = document.getElementById('composer-input');
+      const text = input.value.trim();
+      if (!text) return;
+      const channel = document.getElementById('composer-channel').value;
+      const newEv = createIncomingEvent({
+        channel,
+        severity: 'ok',
+        actor: 'Ketan Chandekar',
+        initials: 'KC',
+        role: 'Principal UX Eng',
+        summary: text,
+        detail: 'Manual workspace broadcast posted from Activity Feed Studio.',
+        metaTag: 'Team Broadcast',
+        payload: { event: 'workspace.comment', author: 'ketan', channel, message: text }
+      }, true);
+      state.events.unshift(newEv);
+      input.value = '';
+      playTone(680);
+      renderAll();
+      showToast('Team update posted to stream');
+    });
+
+    // Feed card actions
+    document.getElementById('event-stream').addEventListener('click', e => {
+      const btn = e.target.closest('[data-action]');
+      if (!btn) return;
+      const action = btn.dataset.action;
+      if (action === 'toggle-group') {
+        const key = btn.dataset.group;
+        if (state.expandedGroups.has(key)) state.expandedGroups.delete(key);
+        else state.expandedGroups.add(key);
+        playTone(500);
+        renderAll();
+        return;
+      }
+      const ev = state.events.find(item => item.id === btn.dataset.id);
+      if (!ev) return;
+      if (action === 'toggle-read') {
+        ev.unread = !ev.unread;
+        playTone(520);
+        renderAll();
+      } else if (action === 'ack') {
+        ev.acknowledged = true;
+        ev.unread = false;
+        playTone(680);
+        renderAll();
+        showToast('Security alert acknowledged');
+      } else if (action === 'inspect') {
+        playTone(580);
+        openDrawer(ev.id);
+      }
+    });
+
+    document.getElementById('close-drawer-btn').addEventListener('click', closeDrawer);
+    document.getElementById('drawer-backdrop').addEventListener('click', closeDrawer);
+
+    document.addEventListener('keydown', e => {
+      const tag = document.activeElement.tagName;
+      const editing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+      if (e.key === 'Escape' && state.drawerEventId) {
+        closeDrawer();
+      } else if (!editing && e.key === '/') {
+        e.preventDefault();
+        document.getElementById('stream-search').focus();
+      } else if (!editing && (e.key === 'l' || e.key === 'L')) {
+        document.getElementById('live-toggle').click();
+      } else if (!editing && (e.key === 'g' || e.key === 'G')) {
+        document.getElementById('group-toggle').click();
+      }
+    });
+
+    // Periodic ambient live telemetry heartbeat (non-disruptive if scrolled/paused)
+    setInterval(() => {
+      if (!state.liveEnabled) return;
+      const tpl = LIVE_STREAM_POOL[state.poolIndex % LIVE_STREAM_POOL.length];
+      state.poolIndex++;
+      pushIncomingEvent(createIncomingEvent(tpl), false);
+    }, 9500);
+
+    // Boot
+    renderAll();
+  </script>
+</body>
+</html>
