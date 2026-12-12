@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Day 048 &mdash; Coming Soon &amp; Launch Waitlist Studio</title>
+  <meta name="description" content="Day 048 of Daily UI/UX & Frontend Challenge: Interactive Coming Soon & Launch Waitlist Studio featuring real-time T-minus countdown, launch state simulator, validated early-access signup, priority referral ticket climbing, milestone readiness bar, and FAQ accordion." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --accent: #8b5cf6;
+      --accent-hover: #7c3aed;
+      --accent-soft: rgba(139, 92, 246, 0.16);
+      --accent-border: rgba(139, 92, 246, 0.40);
+      --accent-glow: rgba(139, 92, 246, 0.28);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      background-color: #050810;
+      color: #f8fafc;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-image:
+        radial-gradient(ellipse 75% 45% at 50% -10%, var(--accent-soft), transparent 70%),
+        radial-gradient(circle at 85% 75%, rgba(16, 185, 129, 0.08), transparent 45%),
+        radial-gradient(rgba(148, 163, 184, 0.11) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 26px 26px;
+      min-height: 100vh;
+    }
+
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .accent-text { color: var(--accent); }
+    .accent-bg { background-color: var(--accent); }
+    .accent-soft-bg { background-color: var(--accent-soft); }
+    .accent-border { border-color: var(--accent-border); }
+
+    .countdown-tile {
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.9), rgba(10, 15, 30, 0.95));
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      box-shadow: 0 20px 45px -20px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    }
+
+    .ticket-card {
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.92), rgba(20, 26, 48, 0.9));
+      border: 1px solid var(--accent-border);
+      box-shadow: 0 24px 60px -20px var(--accent-glow);
+    }
+
+    *:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #050810; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.24); border-radius: 999px; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .animate-pulse { animation: none !important; }
+      * { transition: none !important; }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-violet-500/30 selection:text-white">
+  <a href="#waitlist-form-card" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-slate-900 focus:text-white focus:border focus:border-violet-400">
+    Skip to Waitlist Signup
+  </a>
+
+  <!-- Top Bar & Studio Preview Switcher -->
+  <header class="sticky top-0 z-30 border-b border-white/10 bg-[#050810]/85 backdrop-blur-xl">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl accent-soft-bg border accent-border flex items-center justify-center">
+          <i data-lucide="orbit" class="w-5 h-5 accent-text" aria-hidden="true"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full accent-soft-bg accent-text border accent-border font-semibold">Day 048</span>
+            <span class="text-xs text-slate-400 hidden sm:inline">Aetheris Spatial OS v2.0</span>
+          </div>
+          <h1 class="text-sm sm:text-base font-bold text-white leading-tight mt-0.5">Coming Soon &amp; Launch Waitlist Studio</h1>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5 flex-wrap">
+        <!-- Launch Window Simulator -->
+        <div class="inline-flex rounded-xl bg-slate-900/90 p-1 border border-white/10" role="group" aria-label="Simulate countdown launch stage" id="stage-group">
+          <!-- Injected by JS -->
+        </div>
+
+        <!-- Theme Accent Swatches -->
+        <div class="flex items-center gap-1.5 px-2 py-1.5 rounded-xl bg-slate-900/80 border border-white/10" role="group" aria-label="Accent color theme" id="theme-swatches">
+          <!-- Injected by JS -->
+        </div>
+
+        <!-- Sound FX Opt-in -->
+        <button
+          id="sound-toggle"
+          type="button"
+          aria-pressed="false"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-white/10 bg-slate-900/80 text-slate-300 hover:bg-slate-800 transition cursor-pointer"
+          title="Toggle subtle Web Audio cues"
+        >
+          <i data-lucide="volume-x" id="sound-icon" class="w-4 h-4 text-slate-400" aria-hidden="true"></i>
+          <span class="hidden md:inline">Sound</span>
+        </button>
+
+        <a
+          href="https://github.com/ketanchandekar26/daily-uiux-design/tree/main/day-048-coming-soon"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-white/10 bg-white/5 text-slate-200 hover:bg-white/10 transition"
+        >
+          <i data-lucide="github" class="w-4 h-4" aria-hidden="true"></i>
+          <span class="hidden lg:inline">Docs</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-12">
+    <!-- Hero Section: Reveal + Countdown + Waitlist Capture -->
+    <section aria-label="Product Pre-Launch Reveal and Waitlist" class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+      <!-- Left Narrative & Countdown -->
+      <div class="lg:col-span-7 space-y-6">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/[0.04] border border-white/10 text-xs font-medium text-slate-300">
+          <span id="hero-status-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span id="hero-status-text">Public Beta Cohort Opens Soon &middot; <strong class="text-white font-mono" id="waitlist-total-badge">1,482</strong> builders waiting</span>
+        </div>
+
+        <div class="space-y-3">
+          <h2 class="text-3xl sm:text-5xl font-black tracking-tight text-white leading-[1.08]">
+            The spatial workspace built for <span class="accent-text">zero-latency teams.</span>
+          </h2>
+          <p class="text-sm sm:text-base text-slate-400 leading-relaxed max-w-xl">
+            Local-first token synchronization, sub-8ms multiplayer canvases, and an integrated developer telemetry shell. Reserve your cohort slot before Batch #01 locks.
+          </p>
+        </div>
+
+        <!-- Countdown Matrix -->
+        <div aria-label="Launch countdown clock" class="space-y-2.5">
+          <div class="grid grid-cols-4 gap-2.5 sm:gap-3.5 max-w-lg" id="countdown-grid">
+            <div class="countdown-tile rounded-2xl p-3.5 sm:p-4 text-center">
+              <div id="cd-days" class="text-2xl sm:text-4xl font-black font-mono tabular-nums text-white">14</div>
+              <div class="text-[10px] sm:text-xs font-mono uppercase tracking-wider text-slate-400 mt-1">Days</div>
+            </div>
+            <div class="countdown-tile rounded-2xl p-3.5 sm:p-4 text-center">
+              <div id="cd-hours" class="text-2xl sm:text-4xl font-black font-mono tabular-nums text-white">00</div>
+              <div class="text-[10px] sm:text-xs font-mono uppercase tracking-wider text-slate-400 mt-1">Hours</div>
+            </div>
+            <div class="countdown-tile rounded-2xl p-3.5 sm:p-4 text-center">
+              <div id="cd-mins" class="text-2xl sm:text-4xl font-black font-mono tabular-nums text-white">00</div>
+              <div class="text-[10px] sm:text-xs font-mono uppercase tracking-wider text-slate-400 mt-1">Minutes</div>
+            </div>
+            <div class="countdown-tile rounded-2xl p-3.5 sm:p-4 text-center">
+              <div id="cd-secs" class="text-2xl sm:text-4xl font-black font-mono tabular-nums accent-text">00</div>
+              <div class="text-[10px] sm:text-xs font-mono uppercase tracking-wider text-slate-400 mt-1">Seconds</div>
+            </div>
+          </div>
+
+          <div id="live-now-banner" class="hidden rounded-2xl bg-emerald-500/15 border border-emerald-500/35 px-4 py-3 flex items-center justify-between gap-3 max-w-lg">
+            <div class="flex items-center gap-2.5 text-xs font-semibold text-emerald-200">
+              <i data-lucide="party-popper" class="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true"></i>
+              <span>Launch window is LIVE! Instant access invites are rolling out now.</span>
+            </div>
+          </div>
+
+          <p class="text-[11px] font-mono text-slate-500" id="target-date-readout">
+            Scheduled Window: Cohort #01 Unlock
+          </p>
+        </div>
+
+        <!-- Mini Cohort Readiness Bars -->
+        <div class="pt-2 grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-xl">
+          <div class="rounded-xl bg-slate-900/60 border border-white/10 p-3 space-y-1.5">
+            <div class="flex justify-between text-[11px] font-mono"><span class="text-slate-400">Engine</span><span class="text-emerald-400">100%</span></div>
+            <div class="h-1.5 rounded-full bg-slate-800 overflow-hidden"><div class="h-full bg-emerald-400 w-full"></div></div>
+          </div>
+          <div class="rounded-xl bg-slate-900/60 border border-white/10 p-3 space-y-1.5">
+            <div class="flex justify-between text-[11px] font-mono"><span class="text-slate-400">Audit</span><span class="text-emerald-400">100%</span></div>
+            <div class="h-1.5 rounded-full bg-slate-800 overflow-hidden"><div class="h-full bg-emerald-400 w-full"></div></div>
+          </div>
+          <div class="rounded-xl bg-slate-900/60 border border-white/10 p-3 space-y-1.5">
+            <div class="flex justify-between text-[11px] font-mono"><span class="text-slate-400">UI Kit</span><span class="accent-text">94%</span></div>
+            <div class="h-1.5 rounded-full bg-slate-800 overflow-hidden"><div class="h-full accent-bg w-[94%]"></div></div>
+          </div>
+          <div class="rounded-xl bg-slate-900/60 border border-white/10 p-3 space-y-1.5">
+            <div class="flex justify-between text-[11px] font-mono"><span class="text-slate-400">CDN</span><span class="text-amber-400">82%</span></div>
+            <div class="h-1.5 rounded-full bg-slate-800 overflow-hidden"><div class="h-full bg-amber-400 w-[82%]"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Waitlist Form OR Priority Ticket Card -->
+      <div id="waitlist-form-card" class="lg:col-span-5">
+        <!-- Form View -->
+        <form id="waitlist-form" novalidate class="rounded-3xl border border-white/12 bg-slate-900/75 backdrop-blur-2xl p-6 sm:p-7 shadow-2xl space-y-5">
+          <div class="space-y-1">
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-[11px] uppercase tracking-wider accent-text font-semibold">Batch #01 Access</span>
+              <span class="text-[11px] font-mono text-slate-400">~218 spots remaining</span>
+            </div>
+            <h3 class="text-xl font-bold text-white">Reserve your priority invite</h3>
+            <p class="text-xs text-slate-400">No spam. Receive one encrypted onboarding key on launch morning.</p>
+          </div>
+
+          <!-- Role Track Selection -->
+          <div class="space-y-2">
+            <span class="block text-xs font-semibold text-slate-300">Primary Workflow Track</span>
+            <div id="track-group" role="group" aria-label="Select workflow track" class="grid grid-cols-2 gap-2">
+              <!-- Injected by JS -->
+            </div>
+          </div>
+
+          <!-- Email Input -->
+          <div class="space-y-1.5">
+            <label for="waitlist-email" class="block text-xs font-semibold text-slate-300">Work or Personal Email</label>
+            <div class="relative">
+              <i data-lucide="mail" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true"></i>
+              <input
+                id="waitlist-email"
+                type="email"
+                autocomplete="email"
+                placeholder="you@studio.dev"
+                aria-describedby="email-error"
+                class="w-full pl-10 pr-4 py-3 rounded-xl bg-slate-950/90 border border-white/12 text-sm text-white placeholder:text-slate-500"
+              />
+            </div>
+            <p id="email-error" role="alert" class="hidden text-xs text-rose-400 font-medium pt-0.5"></p>
+          </div>
+
+          <!-- Notification Preference -->
+          <label class="flex items-start gap-2.5 text-xs text-slate-400 cursor-pointer select-none">
+            <input id="notify-beta" type="checkbox" checked class="mt-0.5 rounded border-white/20 bg-slate-950 accent-violet-500 cursor-pointer" />
+            <span>Include early SDK &amp; Figma design-token preview drops before public release.</span>
+          </label>
+
+          <button
+            type="submit"
+            class="w-full accent-bg hover:brightness-110 text-white py-3.5 px-5 rounded-xl text-sm font-bold shadow-lg transition cursor-pointer flex items-center justify-center gap-2"
+          >
+            <span>Request Early Access</span>
+            <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
+          </button>
+
+          <div class="pt-1 flex items-center justify-between text-[11px] text-slate-500 font-mono">
+            <span>Zero tracking cookies</span>
+            <span>Try existing demo: <button type="button" id="fill-demo-email" class="underline decoration-dotted text-slate-300 hover:text-white cursor-pointer">ketan@studio.dev</button></span>
+          </div>
+        </form>
+
+        <!-- Confirmed Ticket View (hidden initially) -->
+        <div id="ticket-view" class="hidden ticket-card rounded-3xl p-6 sm:p-7 space-y-5">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase bg-emerald-500/15 text-emerald-300 border border-emerald-500/35">
+                <i data-lucide="check-circle-2" class="w-3 h-3" aria-hidden="true"></i>
+                Spot Reserved
+              </span>
+              <h3 class="text-xl font-extrabold text-white mt-2">Priority Boarding Pass</h3>
+            </div>
+            <div class="text-right">
+              <div class="text-[10px] font-mono uppercase text-slate-400">Queue Position</div>
+              <div id="ticket-rank" class="text-2xl font-black font-mono tabular-nums accent-text">#1,483</div>
+            </div>
+          </div>
+
+          <div class="rounded-2xl bg-slate-950/70 border border-white/10 p-4 space-y-2 text-xs">
+            <div class="flex justify-between"><span class="text-slate-400">Registered Email</span><span id="ticket-email" class="font-mono text-white font-medium"></span></div>
+            <div class="flex justify-between"><span class="text-slate-400">Workflow Track</span><span id="ticket-track" class="font-mono accent-text font-semibold"></span></div>
+            <div class="flex justify-between"><span class="text-slate-400">Referrals Joined</span><span id="ticket-refs" class="font-mono text-emerald-400 font-semibold">0 friends</span></div>
+          </div>
+
+          <!-- Referral Boost Box -->
+          <div class="rounded-2xl bg-white/[0.04] border border-white/10 p-4 space-y-3">
+            <div class="text-xs font-semibold text-white">Climb the Cohort Queue (+150 spots per referral)</div>
+            <div class="flex items-center gap-2">
+              <code id="referral-url" class="flex-1 px-3 py-2 rounded-lg bg-slate-950 border border-white/10 text-[11px] font-mono text-slate-300 truncate select-all">https://aetheris.dev/r/AX92K</code>
+              <button type="button" id="copy-ref-btn" class="px-3 py-2 rounded-lg accent-bg text-white text-xs font-semibold hover:brightness-110 transition cursor-pointer shrink-0">
+                Copy Link
+              </button>
+            </div>
+            <div class="flex items-center justify-between gap-2 pt-1">
+              <button type="button" id="boost-ref-btn" class="text-xs font-semibold accent-text hover:underline cursor-pointer flex items-center gap-1">
+                <i data-lucide="trending-up" class="w-3.5 h-3.5" aria-hidden="true"></i>
+                <span>Simulate Friend Join (+150 Jump)</span>
+              </button>
+              <button type="button" id="leave-waitlist-btn" class="text-xs text-slate-400 hover:text-white cursor-pointer">Change Email</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- What's Shipping Teaser Cards -->
+    <section aria-label="Key Upcoming Capabilities" class="space-y-4">
+      <div class="flex items-center justify-between flex-wrap gap-2">
+        <div>
+          <span class="font-mono text-[11px] uppercase tracking-wider accent-text font-semibold">Preview Build v2.0</span>
+          <h2 class="text-xl font-bold text-white">Three pillars shipping on Day 1</h2>
+        </div>
+        <span class="text-xs text-slate-400">Select a capability pill to inspect live architecture targets</span>
+      </div>
+
+      <div id="teaser-tabs" role="tablist" aria-label="Upcoming product capability pillars" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <!-- Rendered by JS -->
+      </div>
+
+      <div id="teaser-detail-panel" class="rounded-2xl border border-white/10 bg-slate-900/60 backdrop-blur-xl p-5 sm:p-6">
+        <!-- Rendered by JS -->
+      </div>
+    </section>
+
+    <!-- Pre-Launch FAQ Transparency Accordion -->
+    <section aria-label="Frequently Asked Questions" class="rounded-3xl border border-white/10 bg-slate-900/50 backdrop-blur-xl p-6 sm:p-8 space-y-4">
+      <div class="space-y-1">
+        <span class="font-mono text-[11px] uppercase tracking-wider accent-text font-semibold">Transparency</span>
+        <h2 class="text-lg sm:text-xl font-bold text-white">Pre-Launch Questions &amp; Commitments</h2>
+      </div>
+      <div id="faq-list" class="divide-y divide-white/10">
+        <!-- Rendered by JS -->
+      </div>
+    </section>
+  </main>
+
+  <footer class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 border-t border-white/10 mt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+    <p>Day 048 &mdash; Coming Soon &amp; Launch Waitlist Studio &middot; Built with Semantic HTML5, Tailwind CSS &amp; Vanilla ES6.</p>
+    <div class="flex items-center gap-4 font-mono">
+      <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-200">R</kbd> Focus Email</span>
+      <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-200">T</kbd> Cycle Stage</span>
+    </div>
+  </footer>
+
+  <!-- Live Toast Region -->
+  <div id="toast-region" aria-live="polite" aria-atomic="true" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    // ==============================
+    // Constants & Data
+    // ==============================
+    const THEMES = {
+      violet:  { label: 'Nebula Violet', hex: '#8b5cf6', soft: 'rgba(139, 92, 246, 0.16)', border: 'rgba(139, 92, 246, 0.40)', glow: 'rgba(139, 92, 246, 0.28)' },
+      emerald: { label: 'Solar Emerald', hex: '#10b981', soft: 'rgba(16, 185, 129, 0.14)', border: 'rgba(16, 185, 129, 0.38)', glow: 'rgba(16, 185, 129, 0.25)' },
+      cyan:    { label: 'Quantum Cyan',  hex: '#06b6d4', soft: 'rgba(6, 182, 212, 0.14)',  border: 'rgba(6, 182, 212, 0.38)',  glow: 'rgba(6, 182, 212, 0.25)' },
+      amber:   { label: 'Obsidian Gold', hex: '#f59e0b', soft: 'rgba(245, 158, 11, 0.14)', border: 'rgba(245, 158, 11, 0.38)', glow: 'rgba(245, 158, 11, 0.25)' }
+    };
+
+    const STAGES = [
+      { id: 'early', label: 'T-14d',  offsetMs: (14 * 86400 + 6 * 3600 + 42 * 60 + 18) * 1000 },
+      { id: 'final', label: 'Final 24h', offsetMs: (18 * 3600 + 24 * 60 + 55) * 1000 },
+      { id: 'live',  label: 'Launch Live', offsetMs: 0 }
+    ];
+
+    const TRACKS = ['Product Design', 'Frontend Eng', 'Founders', 'Research'];
+
+    const TEASERS = [
+      {
+        id: 'engine',
+        icon: 'cpu',
+        title: 'Sub-8ms Spatial Engine',
+        badge: 'Core Runtime',
+        summary: 'GPU-accelerated pan/zoom canvas paired with deterministic CRDT state synchronization.',
+        metrics: ['< 8ms Input Latency', '60fps @ 10k Nodes', 'Offline-First Sync']
+      },
+      {
+        id: 'tokens',
+        icon: 'palette',
+        title: 'Zero-Config Token Sync',
+        badge: 'Design Systems',
+        summary: 'Bidirectional CSS custom property and Tailwind config bridge directly inside your workspace.',
+        metrics: ['WCAG Contrast Guard', 'Live Dark/Light Pair', '1-Click Snippet Export']
+      },
+      {
+        id: 'telemetry',
+        icon: 'terminal',
+        title: 'Integrated Telemetry Shell',
+        badge: 'DevEx & QA',
+        summary: 'Inspect accessibility landmarks, live event streams, and bundle budgets without leaving preview.',
+        metrics: ['ARIA Tree Auditor', 'Zero Runtime Bloat', 'CLI & Git Hooks']
+      }
+    ];
+
+    const FAQS = [
+      {
+        id: 'f1',
+        q: 'How does priority cohort ordering work?',
+        a: 'Every verified registration receives a sequential cohort ticket. Sharing your referral URL moves you up 150 spots whenever a teammate joins, with Cohort #01 onboarding first.'
+      },
+      {
+        id: 'f2',
+        q: 'Will there be a forever-free individual tier on launch day?',
+        a: 'Yes. Solo designers and open-source builders retain unlimited local-first workspaces free of charge, while teams unlock shared cloud replay and SSO.'
+      },
+      {
+        id: 'f3',
+        q: 'What happens to my email after signing up?',
+        a: 'Your email is used strictly for your single Cohort #01 invitation key (and optional beta SDK preview drops if checked). No third-party ad pixels or resellers.'
+      }
+    ];
+
+    // ==============================
+    // State
+    // ==============================
+    const state = {
+      theme: 'violet',
+      stageId: 'early',
+      targetTs: Date.now() + STAGES[0].offsetMs,
+      track: 'Product Design',
+      soundEnabled: false,
+      waitlistTotal: 1482,
+      registeredEmails: new Set(['existing@aetheris.dev']),
+      userTicket: null,
+      activeTeaser: 'engine',
+      openFaq: 'f1'
+    };
+
+    // ==============================
+    // Utilities
+    // ==============================
+    function escapeHTML(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    let audioCtx = null;
+    function playTone(freq = 560, duration = 0.05) {
+      if (!state.soundEnabled) return;
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        if (!audioCtx) audioCtx = new Ctx();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.035, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (_) {}
+    }
+
+    function showToast(msg, icon = 'check-circle-2') {
+      const region = document.getElementById('toast-region');
+      const el = document.createElement('div');
+      el.className = 'pointer-events-auto flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-slate-900/95 border border-white/15 shadow-2xl text-xs font-medium text-white transition-all duration-200 translate-y-2 opacity-0';
+      el.innerHTML = `<i data-lucide="${icon}" class="w-4 h-4 accent-text shrink-0" aria-hidden="true"></i><span>${escapeHTML(msg)}</span>`;
+      region.appendChild(el);
+      if (window.lucide) lucide.createIcons({ nodes: [el] });
+      requestAnimationFrame(() => el.classList.remove('translate-y-2', 'opacity-0'));
+      setTimeout(() => {
+        el.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => el.remove(), 220);
+      }, 2400);
+    }
+
+    // ==============================
+    // Rendering
+    // ==============================
+    function applyTheme() {
+      const t = THEMES[state.theme] || THEMES.violet;
+      const root = document.documentElement;
+      root.style.setProperty('--accent', t.hex);
+      root.style.setProperty('--accent-soft', t.soft);
+      root.style.setProperty('--accent-border', t.border);
+      root.style.setProperty('--accent-glow', t.glow);
+      renderHeaderControls();
+    }
+
+    function renderHeaderControls() {
+      document.getElementById('stage-group').innerHTML = STAGES.map(st => {
+        const active = state.stageId === st.id;
+        return `
+          <button
+            type="button"
+            data-stage="${st.id}"
+            aria-pressed="${active}"
+            class="px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold transition cursor-pointer ${active ? 'accent-bg text-white shadow' : 'text-slate-400 hover:text-white'}"
+          >${st.label}</button>
+        `;
+      }).join('');
+
+      document.getElementById('theme-swatches').innerHTML = Object.entries(THEMES).map(([k, val]) => {
+        const active = state.theme === k;
+        return `
+          <button
+            type="button"
+            data-theme="${k}"
+            aria-label="Theme ${val.label}"
+            aria-pressed="${active}"
+            class="w-4 h-4 rounded-full transition cursor-pointer ${active ? 'ring-2 ring-white ring-offset-1 ring-offset-slate-900 scale-110' : 'opacity-75 hover:opacity-100'}"
+            style="background-color: ${val.hex}"
+          ></button>
+        `;
+      }).join('');
+    }
+
+    function renderTracks() {
+      document.getElementById('track-group').innerHTML = TRACKS.map(track => {
+        const active = state.track === track;
+        return `
+          <button
+            type="button"
+            data-track="${track}"
+            aria-pressed="${active}"
+            class="px-3 py-2 rounded-xl text-xs font-semibold border transition cursor-pointer text-left ${active ? 'accent-soft-bg accent-border text-white' : 'bg-slate-950/60 border-white/10 text-slate-400 hover:text-slate-200'}"
+          >${track}</button>
+        `;
+      }).join('');
+    }
+
+    function updateCountdown() {
+      const diff = Math.max(0, state.targetTs - Date.now());
+      const totalSecs = Math.floor(diff / 1000);
+      const d = Math.floor(totalSecs / 86400);
+      const h = Math.floor((totalSecs % 86400) / 3600);
+      const m = Math.floor((totalSecs % 3600) / 60);
+      const s = totalSecs % 60;
+
+      const pad = n => String(n).padStart(2, '0');
+      document.getElementById('cd-days').textContent = pad(d);
+      document.getElementById('cd-hours').textContent = pad(h);
+      document.getElementById('cd-mins').textContent = pad(m);
+      document.getElementById('cd-secs').textContent = pad(s);
+
+      const isLive = diff === 0;
+      document.getElementById('live-now-banner').classList.toggle('hidden', !isLive);
+      document.getElementById('target-date-readout').textContent = isLive
+        ? 'Cohort #01 Unlock: ACTIVE NOW'
+        : `Scheduled Unlock: ${new Date(state.targetTs).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} · Cohort #01`;
+    }
+
+    function renderTeasers() {
+      document.getElementById('teaser-tabs').innerHTML = TEASERS.map(t => {
+        const active = state.activeTeaser === t.id;
+        return `
+          <button
+            type="button"
+            role="tab"
+            aria-selected="${active}"
+            data-teaser="${t.id}"
+            class="rounded-2xl border p-4 text-left transition cursor-pointer ${active ? 'accent-soft-bg accent-border shadow-lg' : 'bg-slate-900/55 border-white/10 hover:border-white/20'}"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <div class="w-9 h-9 rounded-xl ${active ? 'accent-bg text-white' : 'bg-white/5 text-slate-300'} flex items-center justify-center">
+                <i data-lucide="${t.icon}" class="w-4 h-4" aria-hidden="true"></i>
+              </div>
+              <span class="font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-md bg-white/5 border border-white/10 text-slate-300">${t.badge}</span>
+            </div>
+            <div class="text-sm font-bold text-white mt-3">${t.title}</div>
+            <p class="text-xs text-slate-400 mt-1 line-clamp-2">${t.summary}</p>
+          </button>
+        `;
+      }).join('');
+
+      const curr = TEASERS.find(t => t.id === state.activeTeaser) || TEASERS[0];
+      document.getElementById('teaser-detail-panel').innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="space-y-1">
+            <div class="font-mono text-[11px] accent-text uppercase tracking-wider font-semibold">${curr.badge} Specification</div>
+            <h3 class="text-base font-bold text-white">${curr.title}</h3>
+            <p class="text-xs text-slate-300 leading-relaxed max-w-2xl">${curr.summary}</p>
+          </div>
+          <div class="flex flex-wrap gap-2 shrink-0">
+            ${curr.metrics.map(m => `<span class="px-3 py-1.5 rounded-xl bg-slate-950/80 border border-white/10 font-mono text-xs text-slate-200">${m}</span>`).join('')}
+          </div>
+        </div>
+      `;
+
+      if (window.lucide) lucide.createIcons({ nodes: [document.getElementById('teaser-tabs')] });
+    }
+
+    function renderFaqs() {
+      document.getElementById('faq-list').innerHTML = FAQS.map(f => {
+        const open = state.openFaq === f.id;
+        return `
+          <div class="py-3.5">
+            <button
+              type="button"
+              data-faq="${f.id}"
+              aria-expanded="${open}"
+              class="w-full flex items-center justify-between gap-3 text-left text-xs sm:text-sm font-semibold text-white hover:text-slate-200 cursor-pointer"
+            >
+              <span>${f.q}</span>
+              <i data-lucide="${open ? 'minus' : 'plus'}" class="w-4 h-4 accent-text shrink-0" aria-hidden="true"></i>
+            </button>
+            ${open ? `<p class="mt-2.5 text-xs text-slate-400 leading-relaxed max-w-3xl">${f.a}</p>` : ''}
+          </div>
+        `;
+      }).join('');
+
+      if (window.lucide) lucide.createIcons({ nodes: [document.getElementById('faq-list')] });
+    }
+
+    function renderWaitlistView() {
+      document.getElementById('waitlist-total-badge').textContent = state.waitlistTotal.toLocaleString();
+      const formEl = document.getElementById('waitlist-form');
+      const ticketEl = document.getElementById('ticket-view');
+
+      if (!state.userTicket) {
+        formEl.classList.remove('hidden');
+        ticketEl.classList.add('hidden');
+      } else {
+        formEl.classList.add('hidden');
+        ticketEl.classList.remove('hidden');
+        document.getElementById('ticket-rank').textContent = `#${state.userTicket.rank.toLocaleString()}`;
+        document.getElementById('ticket-email').textContent = state.userTicket.email;
+        document.getElementById('ticket-track').textContent = state.userTicket.track;
+        document.getElementById('ticket-refs').textContent = `${state.userTicket.referrals} friend${state.userTicket.referrals === 1 ? '' : 's'}`;
+        document.getElementById('referral-url').textContent = state.userTicket.refUrl;
+      }
+    }
+
+    // ==============================
+    // Event Listeners
+    // ==============================
+    document.getElementById('stage-group').addEventListener('click', e => {
+      const btn = e.target.closest('[data-stage]');
+      if (!btn) return;
+      const stage = STAGES.find(s => s.id === btn.dataset.stage);
+      if (!stage) return;
+      state.stageId = stage.id;
+      state.targetTs = Date.now() + stage.offsetMs;
+      playTone(580);
+      renderHeaderControls();
+      updateCountdown();
+      showToast(`Previewing stage: ${stage.label}`);
+    });
+
+    document.getElementById('theme-swatches').addEventListener('click', e => {
+      const btn = e.target.closest('[data-theme]');
+      if (!btn) return;
+      state.theme = btn.dataset.theme;
+      playTone(620);
+      applyTheme();
+    });
+
+    document.getElementById('track-group').addEventListener('click', e => {
+      const btn = e.target.closest('[data-track]');
+      if (!btn) return;
+      state.track = btn.dataset.track;
+      playTone(510);
+      renderTracks();
+    });
+
+    document.getElementById('teaser-tabs').addEventListener('click', e => {
+      const btn = e.target.closest('[data-teaser]');
+      if (!btn) return;
+      state.activeTeaser = btn.dataset.teaser;
+      playTone(540);
+      renderTeasers();
+    });
+
+    document.getElementById('faq-list').addEventListener('click', e => {
+      const btn = e.target.closest('[data-faq]');
+      if (!btn) return;
+      state.openFaq = state.openFaq === btn.dataset.faq ? null : btn.dataset.faq;
+      playTone(500);
+      renderFaqs();
+    });
+
+    document.getElementById('fill-demo-email').addEventListener('click', () => {
+      const input = document.getElementById('waitlist-email');
+      input.value = 'ketan@studio.dev';
+      document.getElementById('email-error').classList.add('hidden');
+      input.focus();
+    });
+
+    document.getElementById('waitlist-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const input = document.getElementById('waitlist-email');
+      const err = document.getElementById('email-error');
+      const email = input.value.trim().toLowerCase();
+      const valid = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
+
+      if (!valid) {
+        err.textContent = 'Please enter a valid email address (e.g. name@company.com).';
+        err.classList.remove('hidden');
+        input.setAttribute('aria-invalid', 'true');
+        playTone(320);
+        input.focus();
+        return;
+      }
+
+      err.classList.add('hidden');
+      input.removeAttribute('aria-invalid');
+
+      const alreadyExists = state.registeredEmails.has(email);
+      if (!alreadyExists) {
+        state.registeredEmails.add(email);
+        state.waitlistTotal++;
+      }
+
+      const code = Math.random().toString(36).substring(2, 7).toUpperCase();
+      state.userTicket = {
+        email,
+        track: state.track,
+        rank: alreadyExists ? 1204 : state.waitlistTotal,
+        referrals: 0,
+        refUrl: `https://aetheris.dev/r/${code}`
+      };
+
+      playTone(720, 0.08);
+      renderWaitlistView();
+      showToast(alreadyExists ? 'Existing priority spot restored!' : `Reserved spot #${state.userTicket.rank.toLocaleString()} in Cohort #01`);
+    });
+
+    document.getElementById('copy-ref-btn').addEventListener('click', async () => {
+      if (!state.userTicket) return;
+      try {
+        await navigator.clipboard.writeText(state.userTicket.refUrl);
+        playTone(680);
+        showToast('Referral link copied to clipboard');
+      } catch (_) {
+        showToast('Clipboard permission required', 'alert-circle');
+      }
+    });
+
+    document.getElementById('boost-ref-btn').addEventListener('click', () => {
+      if (!state.userTicket) return;
+      state.userTicket.referrals++;
+      state.userTicket.rank = Math.max(1, state.userTicket.rank - 150);
+      playTone(760);
+      renderWaitlistView();
+      showToast(`Referral boost applied! Moved up to #${state.userTicket.rank.toLocaleString()}`, 'trending-up');
+    });
+
+    document.getElementById('leave-waitlist-btn').addEventListener('click', () => {
+      state.userTicket = null;
+      renderWaitlistView();
+      document.getElementById('waitlist-email').focus();
+    });
+
+    document.getElementById('sound-toggle').addEventListener('click', () => {
+      state.soundEnabled = !state.soundEnabled;
+      const btn = document.getElementById('sound-toggle');
+      const icon = document.getElementById('sound-icon');
+      btn.setAttribute('aria-pressed', String(state.soundEnabled));
+      icon.setAttribute('data-lucide', state.soundEnabled ? 'volume-2' : 'volume-x');
+      icon.classList.toggle('accent-text', state.soundEnabled);
+      if (window.lucide) lucide.createIcons({ nodes: [btn] });
+      if (state.soundEnabled) playTone(660);
+      showToast(state.soundEnabled ? 'Tactile Web Audio enabled' : 'Sound muted', state.soundEnabled ? 'volume-2' : 'volume-x');
+    });
+
+    document.addEventListener('keydown', e => {
+      const tag = document.activeElement.tagName;
+      const editing = tag === 'INPUT' || tag === 'TEXTAREA';
+      if (!editing && (e.key === 'r' || e.key === 'R')) {
+        e.preventDefault();
+        if (!state.userTicket) document.getElementById('waitlist-email').focus();
+      } else if (!editing && (e.key === 't' || e.key === 'T')) {
+        const idx = STAGES.findIndex(s => s.id === state.stageId);
+        const next = STAGES[(idx + 1) % STAGES.length];
+        state.stageId = next.id;
+        state.targetTs = Date.now() + next.offsetMs;
+        playTone(580);
+        renderHeaderControls();
+        updateCountdown();
+      }
+    });
+
+    // Boot
+    applyTheme();
+    renderTracks();
+    renderTeasers();
+    renderFaqs();
+    renderWaitlistView();
+    updateCountdown();
+    setInterval(updateCountdown, 1000);
+    if (window.lucide) lucide.createIcons();
+  </script>
+</body>
+</html>
