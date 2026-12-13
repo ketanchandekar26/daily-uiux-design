@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Day 049 &mdash; Notifications &amp; Alert Preference Studio</title>
+  <meta name="description" content="Day 049 of Daily UI/UX & Frontend Challenge: Calm Notifications & Alert Preference Studio with multi-channel routing matrix, Focus/DND deferral, actionable hover-paused toasts, undoable archive/snooze triage, and WCAG 2.1 AA compliance." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --accent: #f59e0b;
+      --accent-soft: rgba(245, 158, 11, 0.14);
+      --accent-border: rgba(245, 158, 11, 0.40);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      background-color: #060911;
+      color: #f8fafc;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-image:
+        radial-gradient(circle at 15% 10%, var(--accent-soft), transparent 40%),
+        radial-gradient(circle at 85% 80%, rgba(99, 102, 241, 0.08), transparent 42%),
+        radial-gradient(rgba(148, 163, 184, 0.10) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 24px 24px;
+      min-height: 100vh;
+    }
+
+    .accent-text { color: var(--accent); }
+    .accent-bg { background-color: var(--accent); }
+    .accent-soft-bg { background-color: var(--accent-soft); }
+    .accent-border { border-color: var(--accent-border); }
+
+    @keyframes bellRing {
+      0%, 100% { transform: rotate(0deg); }
+      20% { transform: rotate(14deg); }
+      40% { transform: rotate(-12deg); }
+      60% { transform: rotate(8deg); }
+      80% { transform: rotate(-6deg); }
+    }
+
+    .bell-ringing {
+      animation: bellRing 480ms ease-in-out;
+    }
+
+    *:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #070a12; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.24); border-radius: 999px; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .bell-ringing, .animate-pulse { animation: none !important; }
+      * { transition: none !important; }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-amber-500/30 selection:text-white">
+  <a href="#inbox-section" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-slate-900 focus:text-white focus:border focus:border-amber-400">
+    Skip to Notifications Inbox
+  </a>
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 border-b border-white/10 bg-[#070a12]/88 backdrop-blur-xl">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <div class="relative w-10 h-10 rounded-xl accent-soft-bg border accent-border flex items-center justify-center">
+          <i data-lucide="bell" id="header-bell-icon" class="w-5 h-5 accent-text" aria-hidden="true"></i>
+          <span id="header-badge" class="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-rose-500 text-white font-mono text-[10px] font-bold flex items-center justify-center shadow">0</span>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-mono text-[11px] uppercase tracking-wider px-2 py-0.5 rounded-full accent-soft-bg accent-text border accent-border font-semibold">Day 049</span>
+            <span class="text-xs text-slate-400 hidden sm:inline">Daily UI/UX &amp; Frontend Challenge</span>
+          </div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white mt-0.5">Notifications &amp; Alert Preference Studio</h1>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5 flex-wrap">
+        <!-- Search -->
+        <div class="relative">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true"></i>
+          <input
+            id="notif-search"
+            type="search"
+            placeholder="Filter alerts... ( / )"
+            aria-label="Filter notifications by title, sender, or category"
+            class="w-40 sm:w-52 pl-9 pr-3 py-2 text-xs sm:text-sm rounded-xl bg-slate-900/90 border border-white/10 text-slate-100 placeholder:text-slate-500"
+          />
+        </div>
+
+        <!-- Focus / Do Not Disturb Switch -->
+        <button
+          id="dnd-toggle"
+          type="button"
+          aria-pressed="false"
+          class="inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold border border-white/10 bg-slate-900/85 text-slate-200 hover:bg-slate-800 transition cursor-pointer"
+          title="Toggle Focus / Do Not Disturb mode ( D )"
+        >
+          <span id="dnd-icon-wrap" class="inline-flex"><i data-lucide="moon" class="w-4 h-4 text-slate-400" aria-hidden="true"></i></span>
+          <span id="dnd-label">Focus Mode: Off</span>
+        </button>
+
+        <!-- Sound FX Opt-in -->
+        <button
+          id="sound-toggle"
+          type="button"
+          aria-pressed="false"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-white/10 bg-slate-900/80 text-slate-300 hover:bg-slate-800 transition cursor-pointer"
+          title="Toggle subtle Web Audio cues"
+        >
+          <span id="sound-icon-wrap" class="inline-flex"><i data-lucide="volume-x" class="w-4 h-4 text-slate-400" aria-hidden="true"></i></span>
+          <span class="hidden md:inline">Sound</span>
+        </button>
+
+        <a
+          href="https://github.com/ketanchandekar26/daily-uiux-design/tree/main/day-049-notifications"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-white/10 bg-white/5 text-slate-200 hover:bg-white/10 transition"
+        >
+          <i data-lucide="github" class="w-4 h-4" aria-hidden="true"></i>
+          <span class="hidden lg:inline">Docs</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+    <!-- Simulator Launchpad -->
+    <section aria-label="Notification Delivery Simulator" class="rounded-2xl border border-white/10 bg-slate-900/65 backdrop-blur-xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div class="space-y-1">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-200">Live Alert Simulator</h2>
+        </div>
+        <p class="text-xs text-slate-400">Trigger alerts to observe channel routing, Focus Mode deferral, and hover-paused actionable toasts.</p>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <button type="button" data-sim="security" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-rose-200 transition cursor-pointer">
+          <i data-lucide="shield-alert" class="w-3.5 h-3.5" aria-hidden="true"></i>
+          <span>Security Alert</span>
+        </button>
+        <button type="button" data-sim="mentions" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/35 text-sky-200 transition cursor-pointer">
+          <i data-lucide="at-sign" class="w-3.5 h-3.5" aria-hidden="true"></i>
+          <span>Team Mention</span>
+        </button>
+        <button type="button" data-sim="deploy" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-200 transition cursor-pointer">
+          <i data-lucide="rocket" class="w-3.5 h-3.5" aria-hidden="true"></i>
+          <span>Deploy Ready</span>
+        </button>
+        <button type="button" data-sim="billing" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-200 transition cursor-pointer">
+          <i data-lucide="receipt" class="w-3.5 h-3.5" aria-hidden="true"></i>
+          <span>Invoice Paid</span>
+        </button>
+      </div>
+    </section>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Left: Calm Triage Inbox -->
+      <section id="inbox-section" aria-label="Notification Triage Inbox" class="lg:col-span-7 space-y-4">
+        <div class="rounded-2xl border border-white/10 bg-slate-900/70 backdrop-blur-xl p-4 flex flex-wrap items-center justify-between gap-3">
+          <div id="filter-tabs" role="tablist" aria-label="Notification filter categories" class="flex items-center gap-1.5 flex-wrap">
+            <!-- Populated by JS -->
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="mark-all-read-btn" type="button" class="text-xs font-semibold accent-text hover:underline cursor-pointer">
+              Mark all read
+            </button>
+          </div>
+        </div>
+
+        <!-- Focus Mode Deferral Banner -->
+        <div id="dnd-banner" class="hidden rounded-2xl border border-indigo-500/35 bg-indigo-500/10 px-4 py-3 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5 text-xs text-indigo-200">
+            <i data-lucide="moon-star" class="w-4 h-4 text-indigo-300 shrink-0" aria-hidden="true"></i>
+            <span id="dnd-banner-text">Focus Mode active &mdash; non-urgent popups are batched silently in your inbox.</span>
+          </div>
+          <button type="button" id="disable-dnd-btn" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-indigo-500/25 text-white hover:bg-indigo-500/40 cursor-pointer shrink-0">
+            Resume Alerts
+          </button>
+        </div>
+
+        <!-- Notification List -->
+        <div id="notif-list" class="space-y-3">
+          <!-- Populated by JS -->
+        </div>
+
+        <!-- Empty Inbox State -->
+        <div id="empty-inbox" class="hidden rounded-2xl border border-dashed border-white/15 bg-slate-900/45 p-12 text-center space-y-3">
+          <div class="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center mx-auto">
+            <i data-lucide="bell-off" class="w-6 h-6 text-slate-400" aria-hidden="true"></i>
+          </div>
+          <h2 class="text-base font-semibold text-white">All caught up</h2>
+          <p class="text-xs text-slate-400 max-w-sm mx-auto">No notifications match this view. Trigger a simulated alert above or switch back to <strong class="text-slate-200">All</strong>.</p>
+          <button id="reset-filter-btn" type="button" class="accent-bg text-slate-950 px-4 py-2 rounded-xl text-xs font-bold cursor-pointer">
+            View All Notifications
+          </button>
+        </div>
+      </section>
+
+      <!-- Right: Granular Routing Matrix & Quiet Hours Preferences -->
+      <aside aria-label="Delivery Channel Routing Matrix and Quiet Hours" class="lg:col-span-5 space-y-5">
+        <!-- Delivery Matrix -->
+        <section class="rounded-2xl border border-white/10 bg-slate-900/70 backdrop-blur-xl p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-sm font-bold text-white flex items-center gap-2">
+                <i data-lucide="sliders-horizontal" class="w-4 h-4 accent-text" aria-hidden="true"></i>
+                <span>Channel Routing Matrix</span>
+              </h2>
+              <p class="text-[11px] text-slate-400 mt-0.5">Choose exactly where each alert class interrupts you.</p>
+            </div>
+            <button type="button" id="reset-prefs-btn" class="text-[11px] font-mono text-slate-400 hover:text-white cursor-pointer">Reset</button>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-white/10 text-[10px] font-mono uppercase tracking-wider text-slate-400">
+                  <th class="py-2 pr-2">Category</th>
+                  <th class="py-2 px-1.5 text-center">In-App</th>
+                  <th class="py-2 px-1.5 text-center">Email</th>
+                  <th class="py-2 px-1.5 text-center">Slack</th>
+                  <th class="py-2 pl-1.5 text-center">Push</th>
+                </tr>
+              </thead>
+              <tbody id="matrix-body" class="divide-y divide-white/10 text-xs">
+                <!-- Populated by JS -->
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Quiet Hours & Escalation Rules -->
+        <section class="rounded-2xl border border-white/10 bg-slate-900/70 backdrop-blur-xl p-5 space-y-4">
+          <h2 class="text-sm font-bold text-white flex items-center gap-2">
+            <i data-lucide="clock-3" class="w-4 h-4 accent-text" aria-hidden="true"></i>
+            <span>Quiet Hours &amp; Overrides</span>
+          </h2>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="quiet-start" class="block text-[11px] text-slate-400 mb-1">Silence Starts</label>
+              <input id="quiet-start" type="time" value="22:00" class="w-full px-3 py-2 rounded-xl bg-slate-950/90 border border-white/10 text-xs font-mono text-white" />
+            </div>
+            <div>
+              <label for="quiet-end" class="block text-[11px] text-slate-400 mb-1">Digest Resumes</label>
+              <input id="quiet-end" type="time" value="08:00" class="w-full px-3 py-2 rounded-xl bg-slate-950/90 border border-white/10 text-xs font-mono text-white" />
+            </div>
+          </div>
+
+          <div class="pt-2 border-t border-white/10 flex items-center justify-between gap-3">
+            <div>
+              <div class="text-xs font-semibold text-white">Critical Security Break-Through</div>
+              <div class="text-[11px] text-slate-400">Allow Security Alerts to display even while Focus Mode is active.</div>
+            </div>
+            <button
+              id="override-toggle"
+              type="button"
+              role="switch"
+              aria-checked="true"
+              class="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full accent-bg transition cursor-pointer"
+            >
+              <span class="sr-only">Allow Critical Security Overrides</span>
+              <span id="override-thumb" class="inline-block h-4 w-4 transform rounded-full bg-slate-950 transition translate-x-6"></span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Digest Schedule Card -->
+        <section class="rounded-2xl border border-white/10 bg-slate-900/50 backdrop-blur-xl p-5 space-y-3">
+          <div class="text-xs font-bold text-white flex items-center gap-2">
+            <i data-lucide="sparkles" class="w-4 h-4 accent-text" aria-hidden="true"></i>
+            <span>Timing Adjustable Toast Stack (WCAG 2.2.1)</span>
+          </div>
+          <p class="text-xs text-slate-400 leading-relaxed">
+            Floating toasts expose an automatic dismissal bar that <strong class="text-slate-200">pauses automatically on hover or keyboard focus</strong> so users never race against disappearing actions.
+          </p>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 border-t border-white/10 mt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+    <p>Day 049 &mdash; Notifications &amp; Alert Preference Studio &middot; Built with Semantic HTML5, Tailwind CSS &amp; Vanilla ES6.</p>
+    <div class="flex items-center gap-4 font-mono">
+      <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-200">/</kbd> Search</span>
+      <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-200">D</kbd> Focus Mode</span>
+      <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-200">A</kbd> Mark All Read</span>
+    </div>
+  </footer>
+
+  <!-- Actionable Hover-Paused Toast Region -->
+  <div
+    id="toast-region"
+    aria-live="polite"
+    aria-atomic="false"
+    class="fixed bottom-5 right-5 z-50 w-full max-w-sm flex flex-col gap-2.5 pointer-events-none px-4 sm:px-0"
+  ></div>
+
+  <script>
+    // ==============================
+    // Metadata & Initial Data
+    // ==============================
+    const CATEGORIES = {
+      security: { label: 'Security & Auth', icon: 'shield-alert', badge: 'bg-rose-500/15 text-rose-300 border-rose-500/35', accent: '#f43f5e' },
+      deploy:   { label: 'Deployments',     icon: 'rocket',       badge: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35', accent: '#10b981' },
+      mentions: { label: 'Mentions & Work', icon: 'at-sign',      badge: 'bg-sky-500/15 text-sky-300 border-sky-500/35', accent: '#0ea5e9' },
+      billing:  { label: 'Billing & Plan',  icon: 'receipt',      badge: 'bg-amber-500/15 text-amber-300 border-amber-500/35', accent: '#f59e0b' }
+    };
+
+    const INITIAL_NOTIFICATIONS = [
+      {
+        id: 'n-1',
+        category: 'security',
+        title: 'New SSH signing key registered from Mumbai, IN',
+        body: 'Hardware key YubiKey-5C added by Ketan Chandekar. Confirm if this session was authorized.',
+        actor: 'Sentinel Auth',
+        time: '3m ago',
+        unread: true,
+        snoozed: false,
+        ctaLabel: 'Verify Session',
+        ctaDoneLabel: 'Session Verified',
+        actionTaken: false
+      },
+      {
+        id: 'n-2',
+        category: 'mentions',
+        title: '@maya-ux requested WCAG review on Day 048',
+        body: '"Waitlist boarding pass rank counter looks sharp — can we add Escape focus return notes?"',
+        actor: 'Maya Lin',
+        time: '18m ago',
+        unread: true,
+        snoozed: false,
+        ctaLabel: 'Approve Review',
+        ctaDoneLabel: 'Review Approved',
+        actionTaken: false
+      },
+      {
+        id: 'n-3',
+        category: 'deploy',
+        title: 'Production build #489 deployed to GitHub Pages',
+        body: 'Zero warnings · HTTP/1.1 200 OK verified in 36s across centralindia CDN edge.',
+        actor: 'CI/CD Runner',
+        time: '1h ago',
+        unread: false,
+        snoozed: false,
+        ctaLabel: 'Inspect Log',
+        ctaDoneLabel: 'Log Opened',
+        actionTaken: false
+      },
+      {
+        id: 'n-4',
+        category: 'billing',
+        title: 'Invoice INV-2026-0461 settled ($7,376.43)',
+        body: 'Automated Corporate ACH transfer cleared cleanly with zero remaining balance.',
+        actor: 'Ledger Billing',
+        time: '3h ago',
+        unread: false,
+        snoozed: false,
+        ctaLabel: 'Archive Receipt',
+        ctaDoneLabel: 'Receipt Archived',
+        actionTaken: false
+      }
+    ];
+
+    const DEFAULT_MATRIX = {
+      security: { inApp: true,  email: true,  slack: true,  push: true },
+      deploy:   { inApp: true,  email: false, slack: true,  push: false },
+      mentions: { inApp: true,  email: true,  slack: true,  push: true },
+      billing:  { inApp: true,  email: true,  slack: false, push: false }
+    };
+
+    const SIM_TEMPLATES = {
+      security: {
+        title: 'Unusual API token rate spike detected (eu-central)',
+        body: 'Scoped token live_sk_••••c0f82 crossed 2,400 req/min threshold.',
+        actor: 'Sentinel Auth',
+        ctaLabel: 'Throttle Token',
+        ctaDoneLabel: 'Token Throttled'
+      },
+      mentions: {
+        title: '@devon-infra mentioned you in PR #12',
+        body: '"Can we ship the Focus Mode DND deferral banner alongside Day 049?"',
+        actor: 'Devon Park',
+        ctaLabel: 'Approve PR #12',
+        ctaDoneLabel: 'Approved PR #12'
+      },
+      deploy: {
+        title: 'Canary Edge Rollout 100% healthy',
+        body: 'Latency steady at p95 21 ms with 0% error budget burn.',
+        actor: 'Edge Canary',
+        ctaLabel: 'Pin Metrics',
+        ctaDoneLabel: 'Metrics Pinned'
+      },
+      billing: {
+        title: 'Monthly Cloud Receipt Ready ($1,842.00)',
+        body: 'Statement finalized cleanly inside 74% soft budget quota.',
+        actor: 'Billing Bot',
+        ctaLabel: 'Download PDF',
+        ctaDoneLabel: 'PDF Downloaded'
+      }
+    };
+
+    // ==============================
+    // State
+    // ==============================
+    const state = {
+      notifications: structuredClone(INITIAL_NOTIFICATIONS),
+      matrix: structuredClone(DEFAULT_MATRIX),
+      filter: 'all',
+      search: '',
+      dndEnabled: false,
+      securityOverride: true,
+      soundEnabled: false,
+      lastRemoved: null
+    };
+
+    // ==============================
+    // Utilities & Audio
+    // ==============================
+    function escapeHTML(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    let audioCtx = null;
+    function playTone(freq = 560, duration = 0.05) {
+      if (!state.soundEnabled) return;
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        if (!audioCtx) audioCtx = new Ctx();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.035, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (_) {}
+    }
+
+    function ringBell() {
+      const bell = document.getElementById('header-bell-icon');
+      bell.classList.remove('bell-ringing');
+      void bell.offsetWidth;
+      bell.classList.add('bell-ringing');
+    }
+
+    // Hover/Focus-Paused Actionable Toast
+    function showActionToast({ title, detail = '', icon = 'bell', isUrgent = false, actionLabel = null, onAction = null }) {
+      const region = document.getElementById('toast-region');
+      const card = document.createElement('div');
+      card.setAttribute('role', isUrgent ? 'alert' : 'status');
+      card.className = `pointer-events-auto rounded-2xl bg-[#0c1222]/95 border ${isUrgent ? 'border-rose-500/55 shadow-rose-950/50' : 'border-white/15'} shadow-2xl p-4 text-xs transition-all duration-200 translate-y-2 opacity-0 space-y-2.5`;
+
+      card.innerHTML = `
+        <div class="flex items-start justify-between gap-2.5">
+          <div class="flex items-start gap-2.5">
+            <i data-lucide="${icon}" class="w-4 h-4 ${isUrgent ? 'text-rose-400' : 'accent-text'} shrink-0 mt-0.5" aria-hidden="true"></i>
+            <div>
+              <div class="font-bold text-white">${escapeHTML(title)}</div>
+              ${detail ? `<div class="text-slate-300 mt-0.5 leading-snug">${escapeHTML(detail)}</div>` : ''}
+            </div>
+          </div>
+          <button type="button" aria-label="Dismiss notification" class="dismiss-btn p-1 rounded-lg hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer">
+            <i data-lucide="x" class="w-3.5 h-3.5" aria-hidden="true"></i>
+          </button>
+        </div>
+        ${actionLabel ? `
+          <div class="flex justify-end">
+            <button type="button" class="toast-act-btn px-3 py-1 rounded-lg accent-bg text-slate-950 font-bold text-[11px] hover:brightness-110 cursor-pointer">${escapeHTML(actionLabel)}</button>
+          </div>
+        ` : ''}
+        <div class="h-0.5 w-full bg-white/10 rounded-full overflow-hidden">
+          <div class="toast-bar h-full ${isUrgent ? 'bg-rose-400' : 'accent-bg'} w-full"></div>
+        </div>
+      `;
+
+      region.appendChild(card);
+      if (window.lucide) lucide.createIcons({ nodes: [card] });
+      requestAnimationFrame(() => card.classList.remove('translate-y-2', 'opacity-0'));
+
+      let remaining = 4500;
+      let start = Date.now();
+      let paused = false;
+      const bar = card.querySelector('.toast-bar');
+
+      const removeCard = () => {
+        clearInterval(tick);
+        card.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => card.remove(), 220);
+      };
+
+      const tick = setInterval(() => {
+        if (paused) return;
+        const elapsed = Date.now() - start;
+        const left = Math.max(0, remaining - elapsed);
+        bar.style.width = `${(left / 4500) * 100}%`;
+        if (left === 0) removeCard();
+      }, 60);
+
+      card.addEventListener('mouseenter', () => {
+        paused = true;
+        remaining = Math.max(0, remaining - (Date.now() - start));
+      });
+      card.addEventListener('mouseleave', () => {
+        paused = false;
+        start = Date.now();
+      });
+      card.addEventListener('focusin', () => {
+        paused = true;
+        remaining = Math.max(0, remaining - (Date.now() - start));
+      });
+      card.addEventListener('focusout', () => {
+        paused = false;
+        start = Date.now();
+      });
+
+      card.querySelector('.dismiss-btn').onclick = removeCard;
+      const actBtn = card.querySelector('.toast-act-btn');
+      if (actBtn && onAction) {
+        actBtn.onclick = () => {
+          onAction();
+          removeCard();
+        };
+      }
+    }
+
+    // ==============================
+    // Renderers
+    // ==============================
+    function getFilteredNotifications() {
+      const q = state.search.trim().toLowerCase();
+      return state.notifications.filter(n => {
+        if (state.filter === 'snoozed') {
+          if (!n.snoozed) return false;
+        } else {
+          if (n.snoozed) return false;
+          if (state.filter === 'unread' && !n.unread) return false;
+          if (state.filter === 'mentions' && n.category !== 'mentions') return false;
+          if (state.filter === 'security' && n.category !== 'security' && n.category !== 'billing') return false;
+        }
+        if (!q) return true;
+        return n.title.toLowerCase().includes(q) || n.body.toLowerCase().includes(q) || n.actor.toLowerCase().includes(q);
+      });
+    }
+
+    function renderInbox() {
+      const activeItems = state.notifications.filter(n => !n.snoozed);
+      const unreadCount = activeItems.filter(n => n.unread).length;
+      const badge = document.getElementById('header-badge');
+      badge.textContent = String(unreadCount);
+      badge.classList.toggle('hidden', unreadCount === 0);
+
+      // Filter tabs
+      const tabs = [
+        { id: 'all',      label: `All (${activeItems.length})` },
+        { id: 'unread',   label: `Unread (${unreadCount})` },
+        { id: 'mentions', label: 'Mentions' },
+        { id: 'security', label: 'Security & Billing' },
+        { id: 'snoozed',  label: `Snoozed (${state.notifications.filter(n => n.snoozed).length})` }
+      ];
+
+      document.getElementById('filter-tabs').innerHTML = tabs.map(t => {
+        const active = state.filter === t.id;
+        return `
+          <button
+            type="button"
+            role="tab"
+            aria-selected="${active}"
+            data-filter="${t.id}"
+            class="px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${active ? 'accent-bg text-slate-950 shadow' : 'bg-white/5 text-slate-300 hover:bg-white/10 border border-white/5'}"
+          >${t.label}</button>
+        `;
+      }).join('');
+
+      // Focus Mode Banner & Toggle
+      const dndBtn = document.getElementById('dnd-toggle');
+      const dndWrap = document.getElementById('dnd-icon-wrap');
+      const dndLabel = document.getElementById('dnd-label');
+      dndBtn.setAttribute('aria-pressed', String(state.dndEnabled));
+      dndBtn.className = `inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold border transition cursor-pointer ${state.dndEnabled ? 'bg-indigo-500/20 border-indigo-400/50 text-indigo-100' : 'border-white/10 bg-slate-900/85 text-slate-200 hover:bg-slate-800'}`;
+      dndWrap.innerHTML = `<i data-lucide="${state.dndEnabled ? 'moon-star' : 'moon'}" class="w-4 h-4 ${state.dndEnabled ? 'text-indigo-300' : 'text-slate-400'}" aria-hidden="true"></i>`;
+      dndLabel.textContent = state.dndEnabled ? 'Focus Mode: On' : 'Focus Mode: Off';
+      document.getElementById('dnd-banner').classList.toggle('hidden', !state.dndEnabled);
+
+      // Notification List
+      const items = getFilteredNotifications();
+      const list = document.getElementById('notif-list');
+      const empty = document.getElementById('empty-inbox');
+
+      if (items.length === 0) {
+        list.innerHTML = '';
+        empty.classList.remove('hidden');
+      } else {
+        empty.classList.add('hidden');
+        list.innerHTML = items.map(n => {
+          const cat = CATEGORIES[n.category] || CATEGORIES.mentions;
+          return `
+            <article class="rounded-2xl border p-4 sm:p-5 transition ${n.unread ? 'bg-slate-900/88 border-amber-500/35 shadow-lg' : 'bg-slate-900/55 border-white/10 hover:border-white/20'}" data-id="${n.id}">
+              <div class="flex items-start justify-between gap-3">
+                <div class="flex items-start gap-3 min-w-0">
+                  <div class="w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 ${cat.badge}">
+                    <i data-lucide="${cat.icon}" class="w-4 h-4" aria-hidden="true"></i>
+                  </div>
+                  <div class="min-w-0 space-y-1">
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="px-2 py-0.5 rounded-md text-[10px] font-mono border ${cat.badge}">${cat.label}</span>
+                      <span class="text-[11px] font-mono text-slate-400">${escapeHTML(n.actor)} &middot; ${escapeHTML(n.time)}</span>
+                    </div>
+                    <h3 class="text-xs sm:text-sm font-bold text-white leading-snug">${escapeHTML(n.title)}</h3>
+                    <p class="text-xs text-slate-300 leading-relaxed">${escapeHTML(n.body)}</p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  data-action="toggle-read"
+                  data-id="${n.id}"
+                  aria-label="${n.unread ? 'Mark as read' : 'Mark as unread'}"
+                  title="${n.unread ? 'Mark read' : 'Mark unread'}"
+                  class="p-1.5 rounded-lg hover:bg-white/10 cursor-pointer shrink-0"
+                >
+                  <span class="block w-2.5 h-2.5 rounded-full ${n.unread ? 'bg-amber-400 shadow-[0_0_8px_rgba(245,158,11,0.85)]' : 'bg-slate-600'}"></span>
+                </button>
+              </div>
+
+              <div class="mt-3.5 pt-3 border-t border-white/10 flex items-center justify-between gap-2 flex-wrap">
+                <button
+                  type="button"
+                  data-action="inline-cta"
+                  data-id="${n.id}"
+                  class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${n.actionTaken ? 'bg-emerald-500/15 border border-emerald-500/35 text-emerald-300' : 'bg-white/10 hover:bg-white/15 border border-white/10 text-white'}"
+                >
+                  <i data-lucide="${n.actionTaken ? 'check' : 'arrow-right'}" class="w-3.5 h-3.5" aria-hidden="true"></i>
+                  <span>${escapeHTML(n.actionTaken ? n.ctaDoneLabel : n.ctaLabel)}</span>
+                </button>
+
+                <div class="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    data-action="snooze"
+                    data-id="${n.id}"
+                    class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-white/5 hover:bg-white/10 text-slate-300 cursor-pointer"
+                  >
+                    <i data-lucide="clock" class="w-3.5 h-3.5" aria-hidden="true"></i>
+                    <span>${n.snoozed ? 'Unsnooze' : 'Snooze 1h'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    data-action="archive"
+                    data-id="${n.id}"
+                    aria-label="Archive notification"
+                    class="p-1.5 rounded-lg bg-white/5 hover:bg-rose-500/20 text-slate-400 hover:text-rose-300 transition cursor-pointer"
+                    title="Archive (with Undo)"
+                  >
+                    <i data-lucide="archive" class="w-3.5 h-3.5" aria-hidden="true"></i>
+                  </button>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderPreferencesMatrix() {
+      const tbody = document.getElementById('matrix-body');
+      const channels = ['inApp', 'email', 'slack', 'push'];
+      const chLabels = { inApp: 'In-App', email: 'Email', slack: 'Slack', push: 'Push' };
+
+      tbody.innerHTML = Object.entries(CATEGORIES).map(([catKey, meta]) => {
+        const row = state.matrix[catKey];
+        return `
+          <tr>
+            <td class="py-3 pr-2 font-medium text-slate-200">${meta.label}</td>
+            ${channels.map(ch => {
+              const on = row[ch];
+              return `
+                <td class="py-3 px-1.5 text-center">
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked="${on}"
+                    aria-label="${meta.label} via ${chLabels[ch]}"
+                    data-cat="${catKey}"
+                    data-ch="${ch}"
+                    class="inline-flex h-5 w-9 items-center rounded-full transition cursor-pointer ${on ? 'accent-bg' : 'bg-slate-700'}"
+                  >
+                    <span class="inline-block h-3.5 w-3.5 transform rounded-full bg-slate-950 transition ${on ? 'translate-x-4' : 'translate-x-0.5'}"></span>
+                  </button>
+                </td>
+              `;
+            }).join('')}
+          </tr>
+        `;
+      }).join('');
+
+      const ovBtn = document.getElementById('override-toggle');
+      const ovThumb = document.getElementById('override-thumb');
+      ovBtn.setAttribute('aria-checked', String(state.securityOverride));
+      ovBtn.classList.toggle('accent-bg', state.securityOverride);
+      ovBtn.classList.toggle('bg-slate-700', !state.securityOverride);
+      ovThumb.classList.toggle('translate-x-6', state.securityOverride);
+      ovThumb.classList.toggle('translate-x-1', !state.securityOverride);
+    }
+
+    // ==============================
+    // Actions & Event Listeners
+    // ==============================
+    document.querySelectorAll('[data-sim]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const catKey = btn.dataset.sim;
+        const tpl = SIM_TEMPLATES[catKey];
+        const newNotif = {
+          id: 'n-' + Date.now(),
+          category: catKey,
+          title: tpl.title,
+          body: tpl.body,
+          actor: tpl.actor,
+          time: 'Just now',
+          unread: true,
+          snoozed: false,
+          ctaLabel: tpl.ctaLabel,
+          ctaDoneLabel: tpl.ctaDoneLabel,
+          actionTaken: false
+        };
+
+        state.notifications.unshift(newNotif);
+        ringBell();
+        renderInbox();
+
+        const route = state.matrix[catKey];
+        const suppressedByDnd = state.dndEnabled && !(catKey === 'security' && state.securityOverride);
+        const suppressedByPref = !route.inApp;
+
+        if (suppressedByDnd || suppressedByPref) {
+          playTone(420);
+          showActionToast({
+            title: `${CATEGORIES[catKey].label} queued silently`,
+            detail: suppressedByDnd ? 'Held from popups while Focus Mode is active.' : 'In-App popup disabled in your Channel Matrix.',
+            icon: 'moon'
+          });
+        } else {
+          playTone(catKey === 'security' ? 760 : 620, 0.08);
+          showActionToast({
+            title: newNotif.title,
+            detail: newNotif.body,
+            icon: CATEGORIES[catKey].icon,
+            isUrgent: catKey === 'security',
+            actionLabel: newNotif.ctaLabel,
+            onAction: () => {
+              newNotif.actionTaken = true;
+              newNotif.unread = false;
+              renderInbox();
+            }
+          });
+        }
+      });
+    });
+
+    document.getElementById('filter-tabs').addEventListener('click', e => {
+      const btn = e.target.closest('[data-filter]');
+      if (!btn) return;
+      state.filter = btn.dataset.filter;
+      playTone(500);
+      renderInbox();
+    });
+
+    document.getElementById('notif-search').addEventListener('input', e => {
+      state.search = e.target.value;
+      renderInbox();
+    });
+
+    document.getElementById('reset-filter-btn').addEventListener('click', () => {
+      state.filter = 'all';
+      state.search = '';
+      document.getElementById('notif-search').value = '';
+      renderInbox();
+    });
+
+    document.getElementById('mark-all-read-btn').addEventListener('click', () => {
+      state.notifications.forEach(n => { n.unread = false; });
+      playTone(620);
+      renderInbox();
+      showActionToast({ title: 'All notifications marked as read', icon: 'check-check' });
+    });
+
+    document.getElementById('dnd-toggle').addEventListener('click', () => {
+      state.dndEnabled = !state.dndEnabled;
+      playTone(state.dndEnabled ? 440 : 620);
+      renderInbox();
+    });
+
+    document.getElementById('disable-dnd-btn').addEventListener('click', () => {
+      state.dndEnabled = false;
+      playTone(620);
+      renderInbox();
+    });
+
+    document.getElementById('notif-list').addEventListener('click', e => {
+      const btn = e.target.closest('[data-action]');
+      if (!btn) return;
+      const id = btn.dataset.id;
+      const idx = state.notifications.findIndex(n => n.id === id);
+      if (idx === -1) return;
+      const item = state.notifications[idx];
+      const action = btn.dataset.action;
+
+      if (action === 'toggle-read') {
+        item.unread = !item.unread;
+        playTone(520);
+        renderInbox();
+      } else if (action === 'inline-cta') {
+        item.actionTaken = true;
+        item.unread = false;
+        playTone(700);
+        renderInbox();
+        showActionToast({ title: `${item.ctaDoneLabel}`, detail: item.title, icon: 'check-circle-2' });
+      } else if (action === 'snooze') {
+        item.snoozed = !item.snoozed;
+        playTone(540);
+        renderInbox();
+        showActionToast({ title: item.snoozed ? 'Snoozed for 1 hour' : 'Returned to main inbox', icon: 'clock' });
+      } else if (action === 'archive') {
+        const [removed] = state.notifications.splice(idx, 1);
+        state.lastRemoved = { item: removed, idx };
+        playTone(400);
+        renderInbox();
+        showActionToast({
+          title: 'Notification archived',
+          detail: removed.title,
+          icon: 'archive',
+          actionLabel: 'Undo',
+          onAction: () => {
+            if (!state.lastRemoved) return;
+            state.notifications.splice(state.lastRemoved.idx, 0, state.lastRemoved.item);
+            state.lastRemoved = null;
+            playTone(640);
+            renderInbox();
+          }
+        });
+      }
+    });
+
+    document.getElementById('matrix-body').addEventListener('click', e => {
+      const btn = e.target.closest('button[data-cat]');
+      if (!btn) return;
+      const { cat, ch } = btn.dataset;
+      state.matrix[cat][ch] = !state.matrix[cat][ch];
+      playTone(560);
+      renderPreferencesMatrix();
+    });
+
+    document.getElementById('override-toggle').addEventListener('click', () => {
+      state.securityOverride = !state.securityOverride;
+      playTone(580);
+      renderPreferencesMatrix();
+    });
+
+    document.getElementById('reset-prefs-btn').addEventListener('click', () => {
+      state.matrix = structuredClone(DEFAULT_MATRIX);
+      state.securityOverride = true;
+      playTone(520);
+      renderPreferencesMatrix();
+      showActionToast({ title: 'Routing matrix reset to balanced defaults', icon: 'rotate-ccw' });
+    });
+
+    document.getElementById('sound-toggle').addEventListener('click', () => {
+      state.soundEnabled = !state.soundEnabled;
+      const btn = document.getElementById('sound-toggle');
+      const wrap = document.getElementById('sound-icon-wrap');
+      btn.setAttribute('aria-pressed', String(state.soundEnabled));
+      wrap.innerHTML = `<i data-lucide="${state.soundEnabled ? 'volume-2' : 'volume-x'}" class="w-4 h-4 ${state.soundEnabled ? 'accent-text' : 'text-slate-400'}" aria-hidden="true"></i>`;
+      if (window.lucide) lucide.createIcons({ nodes: [btn] });
+      if (state.soundEnabled) playTone(660);
+      showActionToast({ title: state.soundEnabled ? 'Tactile audio cues enabled' : 'Sound muted', icon: state.soundEnabled ? 'volume-2' : 'volume-x' });
+    });
+
+    document.addEventListener('keydown', e => {
+      const tag = document.activeElement.tagName;
+      const editing = tag === 'INPUT' || tag === 'TEXTAREA';
+      if (!editing && e.key === '/') {
+        e.preventDefault();
+        document.getElementById('notif-search').focus();
+      } else if (!editing && (e.key === 'd' || e.key === 'D')) {
+        document.getElementById('dnd-toggle').click();
+      } else if (!editing && (e.key === 'a' || e.key === 'A')) {
+        document.getElementById('mark-all-read-btn').click();
+      }
+    });
+
+    // Boot
+    renderInbox();
+    renderPreferencesMatrix();
+  </script>
+</body>
+</html>

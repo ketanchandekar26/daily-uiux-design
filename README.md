@@ -67,7 +67,8 @@ Every daily challenge is executed under four core engineering pillars:
 | **046** | **Invoice & Billing Receipt Studio** | Fintech / Billing | [Day 046 Prototype](./day-046-invoice/index.html) | ✅ Completed |
 | **047** | **Activity Feed & Real-Time Event Stream Studio** | Workspace / Telemetry | [Day 047 Prototype](./day-047-activity-feed/index.html) | ✅ Completed |
 | **048** | **Coming Soon & Launch Waitlist Studio** | Marketing / Pre-Launch | [Day 048 Prototype](./day-048-coming-soon/index.html) | ✅ Completed |
-| **049** | Notifications & Alert Preference Studio | System / Engagement | *Upcoming* | ⏳ Queued |
+| **049** | **Notifications & Alert Preference Studio** | System / Engagement | [Day 049 Prototype](./day-049-notifications/index.html) | ✅ Completed |
+| **050** | Job Listing & Career Discovery Studio | Marketplace / Recruiting | *Upcoming* | ⏳ Queued |
 
 ---
 
