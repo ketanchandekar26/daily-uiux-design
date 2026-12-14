@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Day 050 &mdash; Job Listing &amp; Career Discovery Studio</title>
+  <meta name="description" content="Day 050 (50/100 Milestone) of Daily UI/UX & Frontend Challenge: Split-pane Job Listing & Career Discovery Studio with salary transparency bands, match score breakdown, live filters, keyboard J/K navigation, Quick Apply modal, and WCAG 2.1 AA compliance." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --accent: #10b981;
+      --accent-soft: rgba(16, 185, 129, 0.14);
+      --accent-border: rgba(16, 185, 129, 0.38);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      background-color: #060911;
+      color: #f8fafc;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-image:
+        radial-gradient(circle at 14% 8%, var(--accent-soft), transparent 40%),
+        radial-gradient(circle at 86% 80%, rgba(14, 165, 233, 0.08), transparent 42%),
+        radial-gradient(rgba(148, 163, 184, 0.10) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 24px 24px;
+      min-height: 100vh;
+    }
+
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .accent-text { color: var(--accent); }
+    .accent-bg { background-color: var(--accent); }
+    .accent-soft-bg { background-color: var(--accent-soft); }
+    .accent-border { border-color: var(--accent-border); }
+
+    *:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #070a12; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.24); border-radius: 999px; }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; animation: none !important; }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-emerald-500/30 selection:text-white">
+  <a href="#job-explorer" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-slate-900 focus:text-white focus:border focus:border-emerald-400">
+    Skip to Job Explorer
+  </a>
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 border-b border-white/10 bg-[#070a12]/88 backdrop-blur-xl">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <div class="w-10 h-10 rounded-xl accent-soft-bg border accent-border flex items-center justify-center">
+          <i data-lucide="briefcase-business" class="w-5 h-5 accent-text" aria-hidden="true"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-mono text-[11px] uppercase tracking-wider px-2 py-0.5 rounded-full accent-soft-bg accent-text border accent-border font-semibold">Day 050 &middot; 50/100</span>
+            <span class="text-xs text-slate-400 hidden sm:inline">Half-Century Milestone</span>
+          </div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white mt-0.5">Job Listing &amp; Career Discovery Studio</h1>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5 flex-wrap">
+        <!-- Search -->
+        <div class="relative">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true"></i>
+          <input
+            id="job-search"
+            type="search"
+            placeholder="Role, skill, company... ( / )"
+            aria-label="Filter open roles by title, skill, company, or location"
+            class="w-48 sm:w-64 pl-9 pr-3 py-2 text-xs sm:text-sm rounded-xl bg-slate-900/90 border border-white/10 text-slate-100 placeholder:text-slate-500"
+          />
+        </div>
+
+        <!-- Saved Toggle -->
+        <button
+          id="saved-filter-btn"
+          type="button"
+          aria-pressed="false"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-white/10 bg-slate-900/85 text-slate-200 hover:bg-slate-800 transition cursor-pointer"
+        >
+          <i data-lucide="bookmark" class="w-4 h-4 accent-text" aria-hidden="true"></i>
+          <span>Saved (<span id="saved-count">0</span>)</span>
+        </button>
+
+        <!-- Sound FX Opt-in -->
+        <button
+          id="sound-toggle"
+          type="button"
+          aria-pressed="false"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-white/10 bg-slate-900/80 text-slate-300 hover:bg-slate-800 transition cursor-pointer"
+          title="Toggle subtle Web Audio cues"
+        >
+          <span id="sound-icon-wrap" class="inline-flex"><i data-lucide="volume-x" class="w-4 h-4 text-slate-400" aria-hidden="true"></i></span>
+          <span class="hidden md:inline">Sound</span>
+        </button>
+
+        <a
+          href="https://github.com/ketanchandekar26/daily-uiux-design/tree/main/day-050-job-listing"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-white/10 bg-white/5 text-slate-200 hover:bg-white/10 transition"
+        >
+          <i data-lucide="github" class="w-4 h-4" aria-hidden="true"></i>
+          <span class="hidden lg:inline">Docs</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+    <!-- Filter & Salary Bar -->
+    <section aria-label="Role Filters and Salary Floor" class="rounded-2xl border border-white/10 bg-slate-900/65 backdrop-blur-xl p-4 sm:p-5 space-y-4">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <!-- Track Tabs -->
+        <div id="track-tabs" role="tablist" aria-label="Career discipline filters" class="flex items-center gap-1.5 flex-wrap"></div>
+
+        <!-- Applied Counter & Reset -->
+        <div class="flex items-center gap-3 text-xs text-slate-400">
+          <span id="results-count" class="font-mono text-slate-200">Showing 6 roles</span>
+          <span class="text-white/15">|</span>
+          <span class="font-mono"><strong id="applied-count" class="accent-text">0</strong> applied</span>
+          <button id="reset-filters-btn" type="button" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 font-medium cursor-pointer">
+            Reset
+          </button>
+        </div>
+      </div>
+
+      <div class="pt-3 border-t border-white/10 grid grid-cols-1 sm:grid-cols-3 gap-4 items-center">
+        <!-- Work Mode -->
+        <div class="flex items-center gap-2">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Location</span>
+          <div id="mode-group" role="group" aria-label="Work location mode" class="inline-flex rounded-lg bg-slate-950/80 p-0.5 border border-white/10"></div>
+        </div>
+
+        <!-- Salary Floor Slider -->
+        <div class="flex items-center gap-3">
+          <label for="salary-slider" class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 shrink-0">Min Comp</label>
+          <input id="salary-slider" type="range" min="100" max="220" step="10" value="100" class="w-full accent-emerald-500 cursor-pointer" />
+          <span id="salary-readout" class="font-mono text-xs font-bold text-white tabular-nums w-14 text-right">$100k+</span>
+        </div>
+
+        <!-- Sort -->
+        <div class="flex items-center justify-between sm:justify-end gap-2">
+          <label for="sort-select" class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Sort By</label>
+          <select id="sort-select" class="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-white/15 text-xs font-medium text-slate-100 cursor-pointer">
+            <option value="match">Highest Skill Match</option>
+            <option value="salary">Highest Base Band</option>
+            <option value="recent">Most Recent</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- Master-Detail Split Job Explorer -->
+    <section id="job-explorer" aria-label="Job Listings and Detailed Role Dossier" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Left: Master Job List -->
+      <div class="lg:col-span-5 space-y-3" id="job-list" aria-label="Matching career opportunities">
+        <!-- Rendered dynamically -->
+      </div>
+
+      <!-- Right: Detailed Sticky Role Dossier -->
+      <article id="job-detail" class="lg:col-span-7 lg:sticky lg:top-24 rounded-3xl border border-white/12 bg-slate-900/75 backdrop-blur-2xl p-6 sm:p-8 shadow-2xl space-y-6" aria-live="polite">
+        <!-- Rendered dynamically -->
+      </article>
+    </section>
+  </main>
+
+  <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 border-t border-white/10 mt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+    <p>Day 050 (50/100 Milestone) &mdash; Job Listing &amp; Career Discovery Studio &middot; Zero-Dependency HTML5, Tailwind CSS &amp; Vanilla ES6.</p>
+    <div class="flex items-center gap-4 font-mono">
+      <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-200">/</kbd> Search</span>
+      <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-200">J</kbd>/<kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-200">K</kbd> Navigate</span>
+      <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-200">S</kbd> Save</span>
+      <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-200">Esc</kbd> Close</span>
+    </div>
+  </footer>
+
+  <!-- Quick Apply Modal -->
+  <div id="apply-backdrop" class="fixed inset-0 z-40 bg-black/75 backdrop-blur-sm hidden opacity-0 transition-opacity duration-200" aria-hidden="true"></div>
+  <div
+    id="apply-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="apply-modal-title"
+    class="fixed inset-0 z-50 hidden items-center justify-center p-4"
+  >
+    <div class="w-full max-w-lg rounded-3xl bg-[#0b101d] border border-white/15 shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-white/10 flex items-center justify-between">
+        <div>
+          <span id="apply-company-label" class="font-mono text-[11px] uppercase tracking-wider accent-text font-semibold">Quick Apply</span>
+          <h2 id="apply-modal-title" class="text-base font-bold text-white mt-0.5">Submit Candidate Profile</h2>
+        </div>
+        <button id="close-apply-btn" type="button" aria-label="Close quick apply dialog" class="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white transition cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i>
+        </button>
+      </div>
+      <form id="apply-form" novalidate class="p-6 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="cand-name" class="block text-xs font-semibold text-slate-300 mb-1">Full Name</label>
+            <input id="cand-name" type="text" value="Ketan Chandekar" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-white/10 text-xs text-white" />
+          </div>
+          <div>
+            <label for="cand-email" class="block text-xs font-semibold text-slate-300 mb-1">Contact Email</label>
+            <input id="cand-email" type="email" value="ketan@studio.dev" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-white/10 text-xs text-white" />
+          </div>
+        </div>
+
+        <div class="rounded-xl bg-slate-950/75 border border-white/10 p-3 flex items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <i data-lucide="file-check-2" class="w-4 h-4 accent-text shrink-0" aria-hidden="true"></i>
+            <div class="truncate">
+              <div class="font-semibold text-white truncate">Ketan_Chandekar_DesignEng_2026.pdf</div>
+              <div class="text-[11px] text-slate-400">Verified portfolio + 50 shipped prototypes attached</div>
+            </div>
+          </div>
+          <span class="font-mono text-[10px] px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0">Ready</span>
+        </div>
+
+        <div>
+          <label for="cand-note" class="block text-xs font-semibold text-slate-300 mb-1">Quick Intro Note (Optional)</label>
+          <textarea id="cand-note" rows="3" placeholder="Highlight relevant systems work, WCAG audits, or zero-dependency UI builds..." class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-white/10 text-xs text-white resize-none"></textarea>
+        </div>
+
+        <p id="apply-error" role="alert" class="hidden text-xs text-rose-400 font-medium"></p>
+
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" id="cancel-apply-btn" class="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-semibold text-slate-300 cursor-pointer">
+            Cancel
+          </button>
+          <button type="submit" class="accent-bg hover:brightness-110 text-slate-950 px-5 py-2.5 rounded-xl text-xs font-bold shadow-lg transition cursor-pointer flex items-center gap-1.5">
+            <span>Send Application</span>
+            <i data-lucide="send" class="w-3.5 h-3.5" aria-hidden="true"></i>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Live Toast Region -->
+  <div id="toast-region" aria-live="polite" aria-atomic="true" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    // ==============================
+    // Job Data Catalog
+    // ==============================
+    const JOBS = [
+      {
+        id: 'role-1',
+        title: 'Staff Design Engineer, Design Systems',
+        company: 'Aetheris Cloud',
+        monogram: 'AC',
+        color: '#10b981',
+        track: 'Design Systems',
+        mode: 'Remote',
+        location: 'Global Remote (UTC-5 to UTC+6)',
+        level: 'Staff / L6',
+        minSalary: 195,
+        maxSalary: 235,
+        equity: '0.12% – 0.25%',
+        match: 97,
+        postedDays: 1,
+        postedLabel: '1d ago',
+        visa: 'Visa & Relocation Supported',
+        loop: '4 Steps · Est. 10 Days · Paid Architecture Chat',
+        summary: 'Lead token architecture, accessible headless primitives, and zero-runtime performance tooling powering 40+ product engineering squads.',
+        matchBreakdown: [
+          { label: 'Token & CSS Architecture', score: 99 },
+          { label: 'WCAG 2.1 AA Accessibility', score: 98 },
+          { label: 'Zero-Bloat Vanilla / Web Standards', score: 95 }
+        ],
+        deliverables: [
+          'Evolve multi-brand design tokens bridging Figma variables cleanly to production CSS custom properties.',
+          'Ship keyboard-first, screen-reader verified interactive primitives with comprehensive documentation.',
+          'Mentor frontend and product design partners on motion restraint, tabular data UX, and latency budgets.'
+        ],
+        skills: ['Design Systems', 'WCAG 2.1 AA', 'CSS Tokens', 'TypeScript', 'Web Audio / Motion']
+      },
+      {
+        id: 'role-2',
+        title: 'Principal Frontend Architect, FinTech Ledger',
+        company: 'Meridian Pay',
+        monogram: 'MP',
+        color: '#0ea5e9',
+        track: 'Frontend & UI Eng',
+        mode: 'Hybrid',
+        location: 'Bengaluru / Hybrid (3d)',
+        level: 'Principal',
+        minSalary: 180,
+        maxSalary: 215,
+        equity: '0.18% – 0.30%',
+        match: 94,
+        postedDays: 2,
+        postedLabel: '2d ago',
+        visa: 'Relocation Bonus Included',
+        loop: '3 Steps · Est. 7 Days · Live Pairing Only',
+        summary: 'Architect high-trust multi-currency billing consoles, real-time invoice reconciliation engines, and print-grade financial UI.',
+        matchBreakdown: [
+          { label: 'Financial Table & Tabular UX', score: 96 },
+          { label: 'Intl Multi-Currency Precision', score: 94 },
+          { label: 'Client State Reliability', score: 92 }
+        ],
+        deliverables: [
+          'Design zero-jitter tabular calculation surfaces across 40+ global currencies and tax regimes.',
+          'Lead frontend security hardening against XSS, floating-point drift, and timing errors.',
+          'Partner directly with Enterprise Treasury customers to streamline invoice approval workflows.'
+        ],
+        skills: ['FinTech UI', 'Intl APIs', 'React / TS', 'Print Stylesheets', 'Automated QA']
+      },
+      {
+        id: 'role-3',
+        title: 'Senior Product Designer, Spatial AI Workspace',
+        company: 'Linearity Labs',
+        monogram: 'LL',
+        color: '#8b5cf6',
+        track: 'Product Design',
+        mode: 'Remote',
+        location: 'Remote (Worldwide)',
+        level: 'Senior',
+        minSalary: 165,
+        maxSalary: 195,
+        equity: '0.10% – 0.20%',
+        match: 92,
+        postedDays: 3,
+        postedLabel: '3d ago',
+        visa: 'Contractor or EOR Full-Time',
+        loop: '4 Steps · Est. 12 Days · Portfolio Walkthrough',
+        summary: 'Craft calm, expressive interfaces for multi-agent collaborative canvases, streaming activity feeds, and subtle micro-interactions.',
+        matchBreakdown: [
+          { label: 'Interactive Prototyping Craft', score: 95 },
+          { label: 'Cognitive Load & Progressive UI', score: 93 },
+          { label: 'Micro-Interaction Restraint', score: 89 }
+        ],
+        deliverables: [
+          'Prototype human-in-the-loop streaming workflows that prevent scroll hijacking and alert fatigue.',
+          'Own end-to-end IA from exploratory Figma wireframes into polished HTML/CSS proof-of-concepts.',
+          'Run weekly user comprehension studies with engineering teams.'
+        ],
+        skills: ['Product Design', 'Prototyping', 'UX Heuristics', 'Figma', 'Interactive Streams']
+      },
+      {
+        id: 'role-4',
+        title: 'AI Product Engineer, Agent Tooling UX',
+        company: 'Vanguard Edge AI',
+        monogram: 'VE',
+        color: '#f59e0b',
+        track: 'AI Product',
+        mode: 'Hybrid',
+        location: 'San Francisco / Hybrid',
+        level: 'Senior / Staff',
+        minSalary: 205,
+        maxSalary: 250,
+        equity: '0.25% – 0.45%',
+        match: 90,
+        postedDays: 1,
+        postedLabel: '1d ago',
+        visa: 'O-1 / H-1B Sponsorship',
+        loop: '3 Steps · Est. 9 Days · Build Sprint Chat',
+        summary: 'Build real-time telemetry dashboards, streaming step checklists, and human-oversight drawers for autonomous developer agents.',
+        matchBreakdown: [
+          { label: 'Real-Time Stream UX', score: 94 },
+          { label: 'Keyboard Power-User Flows', score: 91 },
+          { label: 'Systems Performance', score: 86 }
+        ],
+        deliverables: [
+          'Design transparent progress feedback panels showing sub-step status and safe abort hooks.',
+          'Eliminate layout thrash during high-frequency token and webhook event bursts.',
+          'Collaborate with ML research leads on visual evaluation harnesses.'
+        ],
+        skills: ['AI UX', 'Streaming UI', 'Tailwind CSS', 'TypeScript', 'Telemetry']
+      },
+      {
+        id: 'role-5',
+        title: 'Accessibility & Design Systems Specialist',
+        company: 'Northstar GovTech',
+        monogram: 'NG',
+        color: '#06b6d4',
+        track: 'Design Systems',
+        mode: 'Remote',
+        location: 'Remote (US / Canada / UK)',
+        level: 'Senior',
+        minSalary: 145,
+        maxSalary: 175,
+        equity: 'Annual Cash Bonus (15%)',
+        match: 95,
+        postedDays: 5,
+        postedLabel: '5d ago',
+        visa: 'Async-First Culture',
+        loop: '3 Steps · Est. 14 Days · Accessibility Audit Chat',
+        summary: 'Guarantee WCAG 2.1 AA/AAA conformance across citizen-facing portals, complex form wizards, and assistive alert frameworks.',
+        matchBreakdown: [
+          { label: 'ARIA & Focus Architecture', score: 98 },
+          { label: 'WCAG 2.2.1 Timing & Contrast', score: 96 },
+          { label: 'Semantic HTML Mastery', score: 92 }
+        ],
+        deliverables: [
+          'Audit and remediate modal focus traps, live-region verbosity, and high-contrast themes.',
+          'Author automated screen-reader acceptance test checklists for engineering squads.',
+          'Host internal UX clinics on cognitive accessibility and error recovery.'
+        ],
+        skills: ['WCAG 2.1 AA', 'ARIA Patterns', 'Semantic HTML', 'Screen Readers', 'Form UX']
+      },
+      {
+        id: 'role-6',
+        title: 'Frontend UI Engineer, Creator Commerce',
+        company: 'Foundry Studio',
+        monogram: 'FS',
+        color: '#f43f5e',
+        track: 'Frontend & UI Eng',
+        mode: 'Hybrid',
+        location: 'London / Hybrid',
+        level: 'Mid-Senior',
+        minSalary: 125,
+        maxSalary: 155,
+        equity: '0.08% – 0.15%',
+        match: 88,
+        postedDays: 4,
+        postedLabel: '4d ago',
+        visa: 'UK Skilled Worker Visa',
+        loop: '4 Steps · Est. 10 Days · Zero Whiteboard',
+        summary: 'Ship high-converting storefronts, interactive Bento showcase modules, and snappy mobile-first checkout journeys.',
+        matchBreakdown: [
+          { label: 'E-Commerce Conversion UX', score: 91 },
+          { label: 'Responsive CSS Craft', score: 90 },
+          { label: 'Motion & Micro-Feedback', score: 84 }
+        ],
+        deliverables: [
+          'Craft accessible cart drawers, coupon recovery flows, and instant digital receipts.',
+          'Maintain strict Core Web Vitals (< 1.2s LCP) across bespoke storefront themes.',
+          'Partner with creator advocates on wishlist and collection sharing tools.'
+        ],
+        skills: ['JavaScript ES6', 'Tailwind CSS', 'Checkout UX', 'Core Web Vitals', 'Bento UI']
+      }
+    ];
+
+    const TRACKS = ['All Roles', 'Design Systems', 'Frontend & UI Eng', 'Product Design', 'AI Product'];
+    const MODES = ['Any', 'Remote', 'Hybrid'];
+
+    // ==============================
+    // Application State
+    // ==============================
+    const state = {
+      track: 'All Roles',
+      mode: 'Any',
+      minSalary: 100,
+      sortBy: 'match',
+      search: '',
+      savedOnly: false,
+      savedIds: new Set(['role-1']),
+      appliedIds: new Set(),
+      selectedId: 'role-1',
+      modalOpen: false,
+      soundEnabled: false,
+      lastFocusedEl: null
+    };
+
+    // ==============================
+    // Utilities & Audio
+    // ==============================
+    function escapeHTML(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    let audioCtx = null;
+    function playTone(freq = 560, duration = 0.045) {
+      if (!state.soundEnabled) return;
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        if (!audioCtx) audioCtx = new Ctx();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.035, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (_) {}
+    }
+
+    function showToast(msg, icon = 'check-circle-2') {
+      const region = document.getElementById('toast-region');
+      const el = document.createElement('div');
+      el.className = 'pointer-events-auto flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-slate-900/95 border border-white/15 shadow-2xl text-xs font-medium text-white transition-all duration-200 translate-y-2 opacity-0';
+      el.innerHTML = `<i data-lucide="${icon}" class="w-4 h-4 accent-text shrink-0" aria-hidden="true"></i><span>${escapeHTML(msg)}</span>`;
+      region.appendChild(el);
+      if (window.lucide) lucide.createIcons({ nodes: [el] });
+      requestAnimationFrame(() => el.classList.remove('translate-y-2', 'opacity-0'));
+      setTimeout(() => {
+        el.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => el.remove(), 220);
+      }, 2400);
+    }
+
+    // ==============================
+    // Filtering & Sorting
+    // ==============================
+    function getVisibleJobs() {
+      const q = state.search.trim().toLowerCase();
+      const list = JOBS.filter(j => {
+        if (state.track !== 'All Roles' && j.track !== state.track) return false;
+        if (state.mode !== 'Any' && j.mode !== state.mode) return false;
+        if (j.maxSalary < state.minSalary) return false;
+        if (state.savedOnly && !state.savedIds.has(j.id)) return false;
+        if (!q) return true;
+        return j.title.toLowerCase().includes(q) ||
+          j.company.toLowerCase().includes(q) ||
+          j.location.toLowerCase().includes(q) ||
+          j.skills.some(s => s.toLowerCase().includes(q));
+      });
+
+      list.sort((a, b) => {
+        if (state.sortBy === 'salary') return b.maxSalary - a.maxSalary;
+        if (state.sortBy === 'recent') return a.postedDays - b.postedDays;
+        return b.match - a.match;
+      });
+      return list;
+    }
+
+    // ==============================
+    // Renderers
+    // ==============================
+    function renderControls() {
+      document.getElementById('saved-count').textContent = String(state.savedIds.size);
+      document.getElementById('applied-count').textContent = String(state.appliedIds.size);
+
+      const savedBtn = document.getElementById('saved-filter-btn');
+      savedBtn.setAttribute('aria-pressed', String(state.savedOnly));
+      savedBtn.className = `inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition cursor-pointer ${state.savedOnly ? 'accent-soft-bg accent-border text-white' : 'border-white/10 bg-slate-900/85 text-slate-200 hover:bg-slate-800'}`;
+
+      document.getElementById('track-tabs').innerHTML = TRACKS.map(tr => {
+        const active = state.track === tr;
+        return `
+          <button
+            type="button"
+            role="tab"
+            aria-selected="${active}"
+            data-track="${tr}"
+            class="px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${active ? 'accent-bg text-slate-950 shadow' : 'bg-white/5 text-slate-300 hover:bg-white/10 border border-white/5'}"
+          >${tr}</button>
+        `;
+      }).join('');
+
+      document.getElementById('mode-group').innerHTML = MODES.map(m => {
+        const active = state.mode === m;
+        return `
+          <button
+            type="button"
+            data-mode="${m}"
+            aria-pressed="${active}"
+            class="px-2.5 py-1 rounded-md text-[11px] font-semibold transition cursor-pointer ${active ? 'bg-white/15 text-white' : 'text-slate-400 hover:text-slate-200'}"
+          >${m}</button>
+        `;
+      }).join('');
+
+      document.getElementById('salary-readout').textContent = `$${state.minSalary}k+`;
+    }
+
+    function renderJobExplorer() {
+      const visible = getVisibleJobs();
+      document.getElementById('results-count').textContent = `Showing ${visible.length} of ${JOBS.length} roles`;
+
+      if (visible.length > 0 && !visible.some(j => j.id === state.selectedId)) {
+        state.selectedId = visible[0].id;
+      }
+
+      const listEl = document.getElementById('job-list');
+      const detailEl = document.getElementById('job-detail');
+
+      if (visible.length === 0) {
+        listEl.innerHTML = `
+          <div class="rounded-2xl border border-dashed border-white/15 bg-slate-900/45 p-8 text-center space-y-2.5">
+            <i data-lucide="search-x" class="w-6 h-6 text-slate-400 mx-auto" aria-hidden="true"></i>
+            <div class="text-sm font-semibold text-white">No matching roles</div>
+            <p class="text-xs text-slate-400">Lower the salary floor or clear your active track filter.</p>
+          </div>
+        `;
+        detailEl.innerHTML = `
+          <div class="py-16 text-center space-y-3">
+            <div class="text-base font-bold text-white">Select or adjust filters to inspect a role dossier</div>
+            <button type="button" id="empty-reset-btn" class="accent-bg text-slate-950 px-4 py-2 rounded-xl text-xs font-bold cursor-pointer">
+              Reset Filters
+            </button>
+          </div>
+        `;
+        document.getElementById('empty-reset-btn').onclick = () => document.getElementById('reset-filters-btn').click();
+        if (window.lucide) lucide.createIcons();
+        return;
+      }
+
+      listEl.innerHTML = visible.map(job => {
+        const selected = job.id === state.selectedId;
+        const saved = state.savedIds.has(job.id);
+        const applied = state.appliedIds.has(job.id);
+        return `
+          <article class="relative rounded-2xl border p-4 transition ${selected ? 'bg-slate-900/95 border-emerald-400/60 shadow-xl ring-1 ring-emerald-400/30' : 'bg-slate-900/55 border-white/10 hover:border-white/25'}">
+            <div class="flex items-start justify-between gap-3">
+              <button
+                type="button"
+                data-select-job="${job.id}"
+                aria-pressed="${selected}"
+                class="flex items-start gap-3 min-w-0 text-left cursor-pointer flex-1"
+              >
+                <div class="w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold text-xs shrink-0 shadow" style="background-color: ${job.color}">
+                  ${job.monogram}
+                </div>
+                <div class="min-w-0">
+                  <div class="text-xs font-medium text-slate-400">${escapeHTML(job.company)} &middot; ${escapeHTML(job.postedLabel)}</div>
+                  <h2 class="text-sm font-bold text-white leading-snug mt-0.5">${escapeHTML(job.title)}</h2>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                data-save-job="${job.id}"
+                aria-label="${saved ? 'Remove from saved' : 'Save role'}: ${escapeHTML(job.title)}"
+                aria-pressed="${saved}"
+                class="p-1.5 rounded-lg hover:bg-white/10 transition cursor-pointer shrink-0 ${saved ? 'accent-text' : 'text-slate-400 hover:text-white'}"
+              >
+                <i data-lucide="bookmark" class="w-4 h-4" aria-hidden="true"></i>
+              </button>
+            </div>
+
+            <div class="mt-3 flex items-center justify-between gap-2 flex-wrap text-[11px]">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="px-2 py-0.5 rounded-md bg-white/5 border border-white/10 text-slate-300 font-mono">${job.mode}</span>
+                <span class="px-2 py-0.5 rounded-md bg-white/5 border border-white/10 text-white font-mono tabular-nums">$${job.minSalary}k&ndash;$${job.maxSalary}k</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                ${applied ? '<span class="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 font-mono font-semibold">Applied</span>' : ''}
+                <span class="font-mono font-bold accent-text tabular-nums">${job.match}% match</span>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      const active = visible.find(j => j.id === state.selectedId) || visible[0];
+      const isSaved = state.savedIds.has(active.id);
+      const isApplied = state.appliedIds.has(active.id);
+
+      detailEl.innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-6 border-b border-white/10">
+          <div class="flex items-start gap-4">
+            <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-white font-extrabold text-sm shadow-lg shrink-0" style="background-color: ${active.color}">
+              ${active.monogram}
+            </div>
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-xs font-semibold text-slate-300">${escapeHTML(active.company)}</span>
+                <span class="text-white/20">&middot;</span>
+                <span class="font-mono text-[11px] accent-text font-semibold">${escapeHTML(active.level)}</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-white/5 border border-white/10 text-slate-300">${escapeHTML(active.track)}</span>
+              </div>
+              <h2 class="text-xl sm:text-2xl font-extrabold text-white mt-1 leading-tight">${escapeHTML(active.title)}</h2>
+              <p class="text-xs text-slate-400 mt-1 flex items-center gap-1.5">
+                <i data-lucide="map-pin" class="w-3.5 h-3.5 accent-text" aria-hidden="true"></i>
+                <span>${escapeHTML(active.location)}</span>
+              </p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              id="detail-save-btn"
+              aria-pressed="${isSaved}"
+              class="p-2.5 rounded-xl border transition cursor-pointer ${isSaved ? 'accent-soft-bg accent-border accent-text' : 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10'}"
+              title="${isSaved ? 'Saved role' : 'Save role ( S )'}"
+            >
+              <i data-lucide="bookmark" class="w-4 h-4" aria-hidden="true"></i>
+            </button>
+            <button
+              type="button"
+              id="detail-apply-btn"
+              ${isApplied ? 'disabled' : ''}
+              class="px-5 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${isApplied ? 'bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 cursor-default' : 'accent-bg hover:brightness-110 text-slate-950 shadow-lg cursor-pointer'}"
+            >
+              <i data-lucide="${isApplied ? 'check-circle-2' : 'zap'}" class="w-4 h-4" aria-hidden="true"></i>
+              <span>${isApplied ? 'Application Sent' : 'Quick Apply Now'}</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Compensation & Transparency Grid -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="rounded-2xl bg-slate-950/65 border border-white/10 p-3.5">
+            <div class="text-[10px] font-mono uppercase tracking-wider text-slate-400">Base Salary Band</div>
+            <div class="text-lg font-extrabold font-mono text-white tabular-nums mt-0.5">$${active.minSalary}k &ndash; $${active.maxSalary}k</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">Equity: ${escapeHTML(active.equity)}</div>
+          </div>
+          <div class="rounded-2xl bg-slate-950/65 border border-white/10 p-3.5">
+            <div class="text-[10px] font-mono uppercase tracking-wider text-slate-400">Hiring Loop</div>
+            <div class="text-xs font-semibold text-white mt-1 leading-snug">${escapeHTML(active.loop)}</div>
+          </div>
+          <div class="rounded-2xl bg-slate-950/65 border border-white/10 p-3.5">
+            <div class="text-[10px] font-mono uppercase tracking-wider text-slate-400">Support &amp; Policy</div>
+            <div class="text-xs font-semibold text-emerald-300 mt-1 leading-snug">${escapeHTML(active.visa)}</div>
+          </div>
+        </div>
+
+        <!-- Match Score Breakdown -->
+        <div class="rounded-2xl bg-slate-950/55 border border-white/10 p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-white flex items-center gap-2">
+              <i data-lucide="sparkles" class="w-4 h-4 accent-text" aria-hidden="true"></i>
+              <span>Why You Match (${active.match}%)</span>
+            </span>
+            <span class="font-mono text-[11px] text-slate-400">Transparent Skill Telemetry</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            ${active.matchBreakdown.map(m => `
+              <div class="space-y-1">
+                <div class="flex justify-between text-[11px]">
+                  <span class="text-slate-300 truncate">${escapeHTML(m.label)}</span>
+                  <span class="font-mono accent-text font-semibold tabular-nums">${m.score}%</span>
+                </div>
+                <div class="h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                  <div class="h-full accent-bg rounded-full" style="width: ${m.score}%"></div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <!-- Role Overview & Deliverables -->
+        <div class="space-y-4">
+          <div>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Role Summary</h3>
+            <p class="text-sm text-slate-200 leading-relaxed">${escapeHTML(active.summary)}</p>
+          </div>
+          <div>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Core Impact &amp; Deliverables</h3>
+            <ul class="space-y-2">
+              ${active.deliverables.map(d => `
+                <li class="flex items-start gap-2.5 text-xs sm:text-sm text-slate-300 leading-relaxed">
+                  <i data-lucide="check" class="w-4 h-4 accent-text shrink-0 mt-0.5" aria-hidden="true"></i>
+                  <span>${escapeHTML(d)}</span>
+                </li>
+              `).join('')}
+            </ul>
+          </div>
+          <div class="pt-1 flex items-center gap-2 flex-wrap">
+            ${active.skills.map(s => `<span class="px-2.5 py-1 rounded-full text-[11px] font-mono bg-white/5 border border-white/10 text-slate-200">${escapeHTML(s)}</span>`).join('')}
+          </div>
+        </div>
+      `;
+
+      document.getElementById('detail-save-btn').onclick = () => toggleSave(active.id);
+      const applyBtn = document.getElementById('detail-apply-btn');
+      if (!isApplied) applyBtn.onclick = () => openApplyModal(active);
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function toggleSave(id) {
+      const job = JOBS.find(j => j.id === id);
+      if (state.savedIds.has(id)) {
+        state.savedIds.delete(id);
+        playTone(460);
+        showToast(`Removed ${job ? job.title : 'role'} from Saved`, 'bookmark-minus');
+      } else {
+        state.savedIds.add(id);
+        playTone(640);
+        showToast(`Saved ${job ? job.title : 'role'}`, 'bookmark-check');
+      }
+      renderControls();
+      renderJobExplorer();
+    }
+
+    // ==============================
+    // Quick Apply Modal
+    // ==============================
+    function openApplyModal(job) {
+      state.modalOpen = true;
+      state.lastFocusedEl = document.activeElement;
+      document.getElementById('apply-company-label').textContent = `${job.company} · ${job.mode}`;
+      document.getElementById('apply-modal-title').textContent = job.title;
+      document.getElementById('apply-error').classList.add('hidden');
+
+      const backdrop = document.getElementById('apply-backdrop');
+      const modal = document.getElementById('apply-modal');
+      backdrop.classList.remove('hidden');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      requestAnimationFrame(() => backdrop.classList.remove('opacity-0'));
+      document.getElementById('cand-name').focus();
+      playTone(580);
+    }
+
+    function closeApplyModal() {
+      if (!state.modalOpen) return;
+      state.modalOpen = false;
+      const backdrop = document.getElementById('apply-backdrop');
+      const modal = document.getElementById('apply-modal');
+      backdrop.classList.add('opacity-0');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      setTimeout(() => backdrop.classList.add('hidden'), 200);
+      if (state.lastFocusedEl && typeof state.lastFocusedEl.focus === 'function') {
+        state.lastFocusedEl.focus();
+      }
+    }
+
+    // ==============================
+    // Event Listeners & Keyboard Nav
+    // ==============================
+    document.getElementById('track-tabs').addEventListener('click', e => {
+      const btn = e.target.closest('[data-track]');
+      if (!btn) return;
+      state.track = btn.dataset.track;
+      playTone(520);
+      renderControls();
+      renderJobExplorer();
+    });
+
+    document.getElementById('mode-group').addEventListener('click', e => {
+      const btn = e.target.closest('[data-mode]');
+      if (!btn) return;
+      state.mode = btn.dataset.mode;
+      playTone(520);
+      renderControls();
+      renderJobExplorer();
+    });
+
+    document.getElementById('salary-slider').addEventListener('input', e => {
+      state.minSalary = Number(e.target.value);
+      renderControls();
+      renderJobExplorer();
+    });
+
+    document.getElementById('sort-select').addEventListener('change', e => {
+      state.sortBy = e.target.value;
+      playTone(500);
+      renderJobExplorer();
+    });
+
+    document.getElementById('job-search').addEventListener('input', e => {
+      state.search = e.target.value;
+      renderControls();
+      renderJobExplorer();
+    });
+
+    document.getElementById('saved-filter-btn').addEventListener('click', () => {
+      state.savedOnly = !state.savedOnly;
+      playTone(540);
+      renderControls();
+      renderJobExplorer();
+    });
+
+    document.getElementById('reset-filters-btn').addEventListener('click', () => {
+      state.track = 'All Roles';
+      state.mode = 'Any';
+      state.minSalary = 100;
+      state.sortBy = 'match';
+      state.search = '';
+      state.savedOnly = false;
+      document.getElementById('job-search').value = '';
+      document.getElementById('salary-slider').value = '100';
+      document.getElementById('sort-select').value = 'match';
+      playTone(480);
+      renderControls();
+      renderJobExplorer();
+    });
+
+    document.getElementById('job-list').addEventListener('click', e => {
+      const saveBtn = e.target.closest('[data-save-job]');
+      if (saveBtn) {
+        e.stopPropagation();
+        toggleSave(saveBtn.dataset.saveJob);
+        return;
+      }
+      const card = e.target.closest('[data-select-job]');
+      if (!card) return;
+      state.selectedId = card.dataset.selectJob;
+      playTone(500);
+      renderJobExplorer();
+    });
+
+    document.getElementById('apply-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const name = document.getElementById('cand-name').value.trim();
+      const email = document.getElementById('cand-email').value.trim();
+      const err = document.getElementById('apply-error');
+      if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+        err.textContent = 'Please provide your full name and a valid contact email.';
+        err.classList.remove('hidden');
+        playTone(340);
+        return;
+      }
+      state.appliedIds.add(state.selectedId);
+      closeApplyModal();
+      playTone(760, 0.08);
+      renderControls();
+      renderJobExplorer();
+      const job = JOBS.find(j => j.id === state.selectedId);
+      showToast(`Application sent to ${job ? job.company : 'hiring team'}!`, 'send');
+    });
+
+    document.getElementById('close-apply-btn').addEventListener('click', closeApplyModal);
+    document.getElementById('cancel-apply-btn').addEventListener('click', closeApplyModal);
+    document.getElementById('apply-backdrop').addEventListener('click', closeApplyModal);
+
+    document.getElementById('sound-toggle').addEventListener('click', () => {
+      state.soundEnabled = !state.soundEnabled;
+      const btn = document.getElementById('sound-toggle');
+      const wrap = document.getElementById('sound-icon-wrap');
+      btn.setAttribute('aria-pressed', String(state.soundEnabled));
+      wrap.innerHTML = `<i data-lucide="${state.soundEnabled ? 'volume-2' : 'volume-x'}" class="w-4 h-4 ${state.soundEnabled ? 'accent-text' : 'text-slate-400'}" aria-hidden="true"></i>`;
+      if (window.lucide) lucide.createIcons({ nodes: [btn] });
+      if (state.soundEnabled) playTone(660);
+      showToast(state.soundEnabled ? 'Tactile Web Audio enabled' : 'Sound muted', state.soundEnabled ? 'volume-2' : 'volume-x');
+    });
+
+    document.addEventListener('keydown', e => {
+      const tag = document.activeElement.tagName;
+      const editing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+      if (e.key === 'Escape' && state.modalOpen) {
+        closeApplyModal();
+      } else if (!editing && e.key === '/') {
+        e.preventDefault();
+        document.getElementById('job-search').focus();
+      } else if (!editing && (e.key === 's' || e.key === 'S')) {
+        if (state.selectedId) toggleSave(state.selectedId);
+      } else if (!editing && (e.key === 'j' || e.key === 'J' || e.key === 'k' || e.key === 'K')) {
+        const vis = getVisibleJobs();
+        if (vis.length === 0) return;
+        const currIdx = Math.max(0, vis.findIndex(j => j.id === state.selectedId));
+        const delta = (e.key === 'j' || e.key === 'J') ? 1 : -1;
+        const nextIdx = (currIdx + delta + vis.length) % vis.length;
+        state.selectedId = vis[nextIdx].id;
+        playTone(490);
+        renderJobExplorer();
+      }
+    });
+
+    // Boot
+    renderControls();
+    renderJobExplorer();
+  </script>
+</body>
+</html>
