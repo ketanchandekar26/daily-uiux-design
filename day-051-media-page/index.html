@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Day 051 &mdash; Media Page &amp; Interactive Streaming Showcase</title>
+  <meta name="description" content="Day 051 of Daily UI/UX & Frontend Challenge: Interactive Streaming Media Page with synchronized visual playback, live Closed Captions, clickable chapter & transcript scrubbing, playback speed/quality selectors, Theater mode, Watchlist triage, and WCAG 2.1 AA keyboard shortcuts." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --accent: #f43f5e;
+      --accent-soft: rgba(244, 63, 94, 0.16);
+      --accent-border: rgba(244, 63, 94, 0.40);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      background-color: #060911;
+      color: #f8fafc;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-image:
+        radial-gradient(circle at 18% 10%, var(--accent-soft), transparent 42%),
+        radial-gradient(circle at 86% 80%, rgba(99, 102, 241, 0.08), transparent 45%),
+        radial-gradient(rgba(148, 163, 184, 0.09) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 24px 24px;
+      min-height: 100vh;
+    }
+
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .accent-text { color: var(--accent); }
+    .accent-bg { background-color: var(--accent); }
+    .accent-soft-bg { background-color: var(--accent-soft); }
+    .accent-border { border-color: var(--accent-border); }
+
+    @keyframes eqPulse {
+      0%, 100% { transform: scaleY(0.32); }
+      50%      { transform: scaleY(1); }
+    }
+
+    .eq-bar {
+      transform-origin: bottom;
+      animation: eqPulse 0.85s ease-in-out infinite;
+      animation-play-state: paused;
+    }
+
+    .is-playing .eq-bar {
+      animation-play-state: running;
+    }
+
+    body.theater-mode .dim-on-theater {
+      opacity: 0.35;
+      transition: opacity 250ms ease;
+    }
+    body.theater-mode .dim-on-theater:hover,
+    body.theater-mode .dim-on-theater:focus-within {
+      opacity: 1;
+    }
+
+    *:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #070a12; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.24); border-radius: 999px; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .eq-bar { animation: none !important; transform: scaleY(0.65); }
+      * { transition: none !important; }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-rose-500/30 selection:text-white">
+  <a href="#media-stage" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-slate-900 focus:text-white focus:border focus:border-rose-400">
+    Skip to Media Player Stage
+  </a>
+
+  <!-- Top Navigation -->
+  <header class="sticky top-0 z-30 border-b border-white/10 bg-[#070a12]/90 backdrop-blur-xl">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <div class="w-10 h-10 rounded-xl accent-soft-bg border accent-border flex items-center justify-center">
+          <i data-lucide="clapperboard" class="w-5 h-5 accent-text" aria-hidden="true"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-mono text-[11px] uppercase tracking-wider px-2 py-0.5 rounded-full accent-soft-bg accent-text border accent-border font-semibold">Day 051</span>
+            <span class="text-xs text-slate-400 hidden sm:inline">Aetheris Originals &middot; Engineering Cinema</span>
+          </div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white mt-0.5">Media Page &amp; Interactive Streaming Showcase</h1>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5 flex-wrap">
+        <!-- Search Episodes -->
+        <div class="relative">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true"></i>
+          <input
+            id="media-search"
+            type="search"
+            placeholder="Find episodes... ( / )"
+            aria-label="Filter episodes by title or topic"
+            class="w-44 sm:w-56 pl-9 pr-3 py-2 text-xs sm:text-sm rounded-xl bg-slate-900/90 border border-white/10 text-slate-100 placeholder:text-slate-500"
+          />
+        </div>
+
+        <!-- Theater Focus Toggle -->
+        <button
+          id="theater-toggle"
+          type="button"
+          aria-pressed="false"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-white/10 bg-slate-900/85 text-slate-200 hover:bg-slate-800 transition cursor-pointer"
+          title="Dim surrounding UI chrome for focused watching ( T )"
+        >
+          <i data-lucide="tv" class="w-4 h-4 accent-text" aria-hidden="true"></i>
+          <span>Theater Mode</span>
+        </button>
+
+        <!-- Sound FX Opt-in -->
+        <button
+          id="sound-toggle"
+          type="button"
+          aria-pressed="false"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-white/10 bg-slate-900/80 text-slate-300 hover:bg-slate-800 transition cursor-pointer"
+          title="Toggle subtle Web Audio cues"
+        >
+          <span id="sound-icon-wrap" class="inline-flex"><i data-lucide="volume-x" class="w-4 h-4 text-slate-400" aria-hidden="true"></i></span>
+          <span class="hidden md:inline">Audio UI</span>
+        </button>
+
+        <a
+          href="https://github.com/ketanchandekar26/daily-uiux-design/tree/main/day-051-media-page"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-white/10 bg-white/5 text-slate-200 hover:bg-white/10 transition"
+        >
+          <i data-lucide="github" class="w-4 h-4" aria-hidden="true"></i>
+          <span class="hidden lg:inline">Docs</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+    <div id="layout-grid" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Left Primary Column: Player Stage + Show Info & Chapters -->
+      <section id="media-column" aria-label="Streaming Player and Show Notes" class="lg:col-span-8 space-y-5">
+        <!-- Player Card -->
+        <div id="media-stage" class="rounded-3xl border border-white/12 bg-slate-950 overflow-hidden shadow-2xl">
+          <!-- Simulated Cinema Canvas Viewport -->
+          <div id="stage-viewport" class="relative aspect-video w-full overflow-hidden flex flex-col justify-between p-5 sm:p-8 select-none" style="background: radial-gradient(circle at 25% 25%, rgba(244, 63, 94, 0.25), transparent 55%), linear-gradient(135deg, #090d1a, #111827);">
+            <!-- Top Stream HUD -->
+            <div class="flex items-center justify-between gap-3 z-10">
+              <div class="flex items-center gap-2">
+                <span id="stage-badge" class="px-2.5 py-1 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider bg-black/50 backdrop-blur-md border border-white/15 text-white">S1 &middot; E01</span>
+                <span id="stage-quality-pill" class="px-2 py-0.5 rounded-md text-[10px] font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/35">4K HDR</span>
+              </div>
+              <span id="stage-state-pill" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono bg-black/55 backdrop-blur-md border border-white/10 text-slate-200">
+                <span id="play-status-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+                <span id="play-status-label">Paused</span>
+              </span>
+            </div>
+
+            <!-- Center Artwork + Synchronized Waveform Visual -->
+            <div class="my-auto flex flex-col items-center text-center space-y-4 z-10 py-4">
+              <button
+                id="center-play-btn"
+                type="button"
+                aria-label="Toggle playback"
+                class="w-16 h-16 rounded-full accent-bg hover:scale-105 text-white shadow-2xl flex items-center justify-center transition cursor-pointer ring-4 ring-white/15"
+              >
+                <span id="center-play-icon" class="inline-flex"><i data-lucide="play" class="w-7 h-7 fill-current ml-0.5" aria-hidden="true"></i></span>
+              </button>
+
+              <div class="space-y-1 max-w-xl">
+                <div id="stage-chapter-now" class="font-mono text-[11px] uppercase tracking-widest accent-text font-semibold">Chapter 1 &middot; Foundations</div>
+                <h2 id="stage-title" class="text-lg sm:text-2xl font-extrabold text-white tracking-tight">Designing Zero-Latency Spatial Interfaces</h2>
+              </div>
+
+              <!-- Animated Equalizer Bars -->
+              <div class="flex items-end justify-center gap-1.5 h-8" aria-hidden="true" id="eq-visualizer">
+                <span class="eq-bar w-1.5 h-4 rounded-full accent-bg" style="animation-delay: 0ms;"></span>
+                <span class="eq-bar w-1.5 h-7 rounded-full accent-bg" style="animation-delay: 140ms;"></span>
+                <span class="eq-bar w-1.5 h-5 rounded-full accent-bg" style="animation-delay: 280ms;"></span>
+                <span class="eq-bar w-1.5 h-8 rounded-full accent-bg" style="animation-delay: 90ms;"></span>
+                <span class="eq-bar w-1.5 h-6 rounded-full accent-bg" style="animation-delay: 210ms;"></span>
+                <span class="eq-bar w-1.5 h-7 rounded-full accent-bg" style="animation-delay: 340ms;"></span>
+                <span class="eq-bar w-1.5 h-4 rounded-full accent-bg" style="animation-delay: 180ms;"></span>
+              </div>
+            </div>
+
+            <!-- Synchronized Closed Captions Overlay -->
+            <div class="z-10 flex justify-center min-h-[40px]">
+              <div
+                id="caption-overlay"
+                aria-live="off"
+                class="px-3.5 py-1.5 rounded-xl bg-black/75 backdrop-blur-md border border-white/10 text-xs sm:text-sm font-medium text-white text-center max-w-xl shadow-lg"
+              >
+                Press Space or click Play to begin synchronized caption stream.
+              </div>
+            </div>
+          </div>
+
+          <!-- Transport & Seek Bar Controls -->
+          <div class="bg-[#0b101d] border-t border-white/10 p-4 space-y-3">
+            <!-- Scrub Range -->
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-[11px] font-mono text-slate-400 tabular-nums">
+                <span id="time-elapsed">00:00</span>
+                <span id="active-chapter-readout" class="text-slate-300 truncate px-2">Intro &amp; Spatial Canvas Architecture</span>
+                <span id="time-total">04:00</span>
+              </div>
+              <input
+                id="seek-slider"
+                type="range"
+                min="0"
+                max="240"
+                value="0"
+                aria-label="Video playback progress"
+                class="w-full accent-rose-500 cursor-pointer"
+              />
+            </div>
+
+            <!-- Controls Row -->
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-1.5 sm:gap-2">
+                <button id="play-btn" type="button" aria-label="Play or pause media" class="p-2 rounded-xl accent-bg text-white hover:brightness-110 transition cursor-pointer">
+                  <span id="play-icon-wrap" class="inline-flex"><i data-lucide="play" class="w-4 h-4 fill-current" aria-hidden="true"></i></span>
+                </button>
+                <button id="rew-btn" type="button" aria-label="Rewind 10 seconds" class="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-200 transition cursor-pointer text-xs font-mono" title="Rewind 10s ( J )">-10s</button>
+                <button id="fwd-btn" type="button" aria-label="Forward 10 seconds" class="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-200 transition cursor-pointer text-xs font-mono" title="Forward 10s ( L )">+10s</button>
+
+                <!-- Mute & Volume -->
+                <div class="hidden sm:flex items-center gap-1.5 pl-2">
+                  <button id="mute-btn" type="button" aria-label="Toggle mute" aria-pressed="false" class="p-1.5 rounded-lg hover:bg-white/10 text-slate-300 cursor-pointer">
+                    <span id="mute-icon-wrap" class="inline-flex"><i data-lucide="volume-2" class="w-4 h-4" aria-hidden="true"></i></span>
+                  </button>
+                  <input id="volume-slider" type="range" min="0" max="100" value="80" aria-label="Playback volume" class="w-20 accent-rose-500 cursor-pointer" />
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2 flex-wrap">
+                <!-- CC Toggle -->
+                <button
+                  id="cc-btn"
+                  type="button"
+                  aria-pressed="true"
+                  class="px-2.5 py-1.5 rounded-lg text-xs font-mono font-bold border transition cursor-pointer accent-soft-bg accent-border text-white"
+                  title="Toggle Closed Captions ( C )"
+                >CC</button>
+
+                <!-- Speed Selector -->
+                <select id="speed-select" aria-label="Playback speed" class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-white/10 text-xs font-mono text-slate-200 cursor-pointer">
+                  <option value="0.75">0.75x</option>
+                  <option value="1" selected>1.0x</option>
+                  <option value="1.25">1.25x</option>
+                  <option value="1.5">1.5x</option>
+                  <option value="2">2.0x</option>
+                </select>
+
+                <!-- Quality Selector -->
+                <select id="quality-select" aria-label="Stream video quality" class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-white/10 text-xs font-mono text-slate-200 cursor-pointer">
+                  <option value="4K HDR">4K HDR</option>
+                  <option value="1080p HD">1080p HD</option>
+                  <option value="720p Saver">720p Saver</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Episode Metadata & Interactive Action Bar -->
+        <div class="dim-on-theater rounded-2xl border border-white/10 bg-slate-900/65 backdrop-blur-xl p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2 text-xs text-slate-400 font-mono">
+                <span id="ep-meta-series">Season 1 · Episode 01</span>
+                <span>&middot;</span>
+                <span id="ep-meta-host">Directed by Maya Lin</span>
+              </div>
+              <h2 id="ep-detail-title" class="text-xl font-bold text-white">Designing Zero-Latency Spatial Interfaces</h2>
+              <p id="ep-detail-desc" class="text-xs sm:text-sm text-slate-300 leading-relaxed"></p>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+              <button id="like-ep-btn" type="button" aria-pressed="false" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-white/10 bg-white/5 hover:bg-white/10 text-slate-200 transition cursor-pointer">
+                <i data-lucide="thumbs-up" class="w-4 h-4" aria-hidden="true"></i>
+                <span id="like-count">418</span>
+              </button>
+              <button id="save-ep-btn" type="button" aria-pressed="false" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-white/10 bg-white/5 hover:bg-white/10 text-slate-200 transition cursor-pointer">
+                <i data-lucide="bookmark" class="w-4 h-4 accent-text" aria-hidden="true"></i>
+                <span id="save-label">Watchlist</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Sub-Tabs: Chapters vs Interactive Transcript -->
+          <div class="pt-3 border-t border-white/10 space-y-4">
+            <div role="tablist" aria-label="Episode details views" class="inline-flex rounded-xl bg-slate-950/75 p-1 border border-white/10" id="detail-tabs">
+              <button type="button" role="tab" aria-selected="true" data-dtab="chapters" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer accent-bg text-white">Chapters</button>
+              <button type="button" role="tab" aria-selected="false" data-dtab="transcript" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-400 hover:text-white">Interactive Transcript</button>
+            </div>
+
+            <div id="detail-panel-body">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Sidebar: Up Next Queue & Season Explorer -->
+      <aside aria-label="Streaming Queue and Season Catalog" class="dim-on-theater lg:col-span-4 space-y-4">
+        <div class="rounded-2xl border border-white/10 bg-slate-900/70 backdrop-blur-xl p-4 sm:p-5 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-white">Up Next Queue</h2>
+              <p class="text-[11px] text-slate-400">Select an episode to load or jump chapters</p>
+            </div>
+            <button
+              id="autoplay-toggle"
+              type="button"
+              role="switch"
+              aria-checked="true"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold accent-soft-bg border accent-border accent-text cursor-pointer"
+            >
+              Auto-Next: On
+            </button>
+          </div>
+
+          <!-- Season / Saved Filter Pills -->
+          <div id="season-tabs" role="tablist" aria-label="Filter playlist by season or saved" class="flex items-center gap-1.5 flex-wrap"></div>
+
+          <!-- Queue List -->
+          <div id="playlist-items" class="space-y-2.5">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="dim-on-theater max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 border-t border-white/10 mt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+    <p>Day 051 &mdash; Media Page &amp; Interactive Streaming Showcase &middot; Semantic HTML5, Tailwind CSS &amp; Vanilla ES6.</p>
+    <div class="flex items-center gap-4 font-mono flex-wrap justify-center">
+      <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-200">Space</kbd>/<kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-200">K</kbd> Play</span>
+      <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-200">J</kbd>/<kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-200">L</kbd> &plusmn;10s</span>
+      <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-200">M</kbd> Mute</span>
+      <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-200">C</kbd> Captions</span>
+      <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-200">T</kbd> Theater</span>
+    </div>
+  </footer>
+
+  <!-- Live Toast Region -->
+  <div id="toast-region" aria-live="polite" aria-atomic="true" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    // ==============================
+    // Media Catalog & Chapters
+    // ==============================
+    const EPISODES = [
+      {
+        id: 'ep-1',
+        season: 'S1',
+        code: 'S1 · E01',
+        title: 'Designing Zero-Latency Spatial Interfaces',
+        host: 'Maya Lin',
+        durationSec: 240,
+        likes: 418,
+        gradient: 'radial-gradient(circle at 25% 25%, rgba(244, 63, 94, 0.28), transparent 58%), linear-gradient(135deg, #090d1a, #111827)',
+        desc: 'How high-frame-rate panning surfaces, deterministic CSS transitions, and optimistic local state eliminate perceived UI lag.',
+        chapters: [
+          { start: 0,   label: 'Intro & Spatial Canvas Architecture', caption: 'Every millisecond below 16ms keeps direct manipulation feeling physical.' },
+          { start: 60,  label: 'Optimistic Local State & Reconciliation', caption: 'Update the UI immediately while background queues persist silently.' },
+          { start: 135, label: 'Reduced Motion Accessibility Guardrails', caption: 'Honor prefers-reduced-motion without removing essential spatial orientation cues.' }
+        ]
+      },
+      {
+        id: 'ep-2',
+        season: 'S1',
+        code: 'S1 · E02',
+        title: 'Tabular Numerals & Financial Ledger Clarity',
+        host: 'Ketan Chandekar',
+        durationSec: 195,
+        likes: 352,
+        gradient: 'radial-gradient(circle at 75% 25%, rgba(16, 185, 129, 0.26), transparent 58%), linear-gradient(135deg, #071318, #0f172a)',
+        desc: 'Deep dive into currency localization, proportional tax bases, and @media print document isolation for enterprise fintech.',
+        chapters: [
+          { start: 0,   label: 'Eliminating Horizontal Digit Jitter', caption: 'Fixed-width tabular glyphs anchor vertical accounting columns during live edits.' },
+          { start: 65,  label: 'Proportional Discount & Tax Integrity', caption: 'Split taxable vs. exempt items cleanly using deterministic rounding rules.' },
+          { start: 130, label: 'Dual-Surface Paper Print Isolations', caption: 'Transform interactive dark-mode editors into crisp white-paper A4 sheets automatically.' }
+        ]
+      },
+      {
+        id: 'ep-3',
+        season: 'S2',
+        code: 'S2 · E01',
+        title: 'Humane Real-Time Notification & Stream Routing',
+        host: 'Devon Park',
+        durationSec: 210,
+        likes: 509,
+        gradient: 'radial-gradient(circle at 30% 70%, rgba(14, 165, 233, 0.26), transparent 58%), linear-gradient(135deg, #080e1d, #131c31)',
+        desc: 'Preventing scroll hijacking during burst telemetry events and building hover-paused WCAG 2.2.1 compliant toast notifications.',
+        chapters: [
+          { start: 0,   label: 'Buffered Stream Banners vs Auto-Jump', caption: 'Never hijack vertical scroll when a developer is inspecting historical traces.' },
+          { start: 75,  label: 'Smart Run Grouping for Noise Reduction', caption: 'Collapse consecutive read pings into expandable cluster summaries.' },
+          { start: 145, label: 'Focus-Paused Actionable Undo Toasts', caption: 'Pause auto-dismiss timers on hover or keyboard focus so no Undo is ever missed.' }
+        ]
+      },
+      {
+        id: 'ep-4',
+        season: 'S2',
+        code: 'S2 · E02',
+        title: 'Inclusive ARIA Patterns in Complex Dashboards',
+        host: 'Alex Rivera',
+        durationSec: 180,
+        likes: 287,
+        gradient: 'radial-gradient(circle at 70% 30%, rgba(139, 92, 246, 0.28), transparent 58%), linear-gradient(135deg, #0c0a1d, #16182c)',
+        desc: 'Why avoiding nested interactive elements inside listboxes, pairing icons with color, and managing modal focus return change real UX.',
+        chapters: [
+          { start: 0,   label: 'Non-Nested Sibling Button Topology', caption: 'Keep primary selection buttons and secondary save actions cleanly separated inside articles.' },
+          { start: 60,  label: 'Live-Region Pacing Without Chatter', caption: 'Reserve role=alert for critical disruptions while letting counters update quietly.' },
+          { start: 120, label: 'Keyboard Navigation Power Shortcuts', caption: 'Pair discoverable footer key caps with input-guarded keyboard listeners.' }
+        ]
+      }
+    ];
+
+    const SEASON_FILTERS = ['All', 'S1', 'S2', 'Saved'];
+
+    // ==============================
+    // State
+    // ==============================
+    const state = {
+      currentId: 'ep-1',
+      seasonFilter: 'All',
+      search: '',
+      detailTab: 'chapters',
+      playing: false,
+      currentTime: 0,
+      speed: 1,
+      volume: 80,
+      muted: false,
+      captionsOn: true,
+      quality: '4K HDR',
+      autoplay: true,
+      theaterMode: false,
+      soundEnabled: false,
+      savedIds: new Set(['ep-1', 'ep-3']),
+      likedIds: new Set(),
+      watchedProgress: { 'ep-1': 0, 'ep-2': 100, 'ep-3': 35, 'ep-4': 0 }
+    };
+
+    // ==============================
+    // Helpers
+    // ==============================
+    function escapeHTML(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function fmtTime(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      const m = Math.floor(s / 60);
+      const rem = s % 60;
+      return `${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+    }
+
+    function getActiveEpisode() {
+      return EPISODES.find(e => e.id === state.currentId) || EPISODES[0];
+    }
+
+    function getActiveChapter(ep, sec) {
+      let current = ep.chapters[0];
+      for (const ch of ep.chapters) {
+        if (sec >= ch.start) current = ch;
+      }
+      return current;
+    }
+
+    let audioCtx = null;
+    function playTone(freq = 560, duration = 0.045) {
+      if (!state.soundEnabled) return;
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        if (!audioCtx) audioCtx = new Ctx();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.035, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (_) {}
+    }
+
+    function showToast(msg, icon = 'check-circle-2') {
+      const region = document.getElementById('toast-region');
+      const el = document.createElement('div');
+      el.className = 'pointer-events-auto flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-slate-900/95 border border-white/15 shadow-2xl text-xs font-medium text-white transition-all duration-200 translate-y-2 opacity-0';
+      el.innerHTML = `<i data-lucide="${icon}" class="w-4 h-4 accent-text shrink-0" aria-hidden="true"></i><span>${escapeHTML(msg)}</span>`;
+      region.appendChild(el);
+      if (window.lucide) lucide.createIcons({ nodes: [el] });
+      requestAnimationFrame(() => el.classList.remove('translate-y-2', 'opacity-0'));
+      setTimeout(() => {
+        el.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => el.remove(), 220);
+      }, 2400);
+    }
+
+    // ==============================
+    // Render Functions
+    // ==============================
+    function renderPlayerStage() {
+      const ep = getActiveEpisode();
+      const ch = getActiveChapter(ep, state.currentTime);
+      const viewport = document.getElementById('stage-viewport');
+
+      viewport.style.background = ep.gradient;
+      viewport.classList.toggle('is-playing', state.playing);
+
+      document.getElementById('stage-badge').textContent = ep.code;
+      document.getElementById('stage-quality-pill').textContent = state.quality;
+      document.getElementById('stage-title').textContent = ep.title;
+      document.getElementById('stage-chapter-now').textContent = ch.label;
+      document.getElementById('active-chapter-readout').textContent = ch.label;
+
+      document.getElementById('play-status-dot').className = `w-2 h-2 rounded-full ${state.playing ? 'bg-rose-400 animate-pulse' : 'bg-slate-400'}`;
+      document.getElementById('play-status-label').textContent = state.playing ? `Playing ${state.speed}x` : 'Paused';
+
+      const capEl = document.getElementById('caption-overlay');
+      capEl.classList.toggle('hidden', !state.captionsOn);
+      capEl.textContent = ch.caption;
+
+      const seek = document.getElementById('seek-slider');
+      seek.max = String(ep.durationSec);
+      seek.value = String(Math.floor(state.currentTime));
+      seek.setAttribute('aria-valuetext', `${fmtTime(state.currentTime)} of ${fmtTime(ep.durationSec)}`);
+      document.getElementById('time-elapsed').textContent = fmtTime(state.currentTime);
+      document.getElementById('time-total').textContent = fmtTime(ep.durationSec);
+
+      // Update play/pause icons safely via wrappers
+      const iconName = state.playing ? 'pause' : 'play';
+      document.getElementById('play-icon-wrap').innerHTML = `<i data-lucide="${iconName}" class="w-4 h-4 fill-current" aria-hidden="true"></i>`;
+      document.getElementById('center-play-icon').innerHTML = `<i data-lucide="${iconName}" class="w-7 h-7 fill-current ${state.playing ? '' : 'ml-0.5'}" aria-hidden="true"></i>`;
+
+      // CC button state
+      const ccBtn = document.getElementById('cc-btn');
+      ccBtn.setAttribute('aria-pressed', String(state.captionsOn));
+      ccBtn.className = `px-2.5 py-1.5 rounded-lg text-xs font-mono font-bold border transition cursor-pointer ${state.captionsOn ? 'accent-soft-bg accent-border text-white' : 'bg-slate-900 border-white/10 text-slate-400'}`;
+
+      // Mute button
+      const muteBtn = document.getElementById('mute-btn');
+      const isMuted = state.muted || state.volume === 0;
+      muteBtn.setAttribute('aria-pressed', String(isMuted));
+      document.getElementById('mute-icon-wrap').innerHTML = `<i data-lucide="${isMuted ? 'volume-x' : 'volume-2'}" class="w-4 h-4" aria-hidden="true"></i>`;
+
+      if (window.lucide) {
+        lucide.createIcons({ nodes: [document.getElementById('media-stage')] });
+      }
+    }
+
+    function renderEpisodeMetaAndDetails() {
+      const ep = getActiveEpisode();
+      const currCh = getActiveChapter(ep, state.currentTime);
+      const isSaved = state.savedIds.has(ep.id);
+      const isLiked = state.likedIds.has(ep.id);
+
+      document.getElementById('ep-meta-series').textContent = ep.code;
+      document.getElementById('ep-meta-host').textContent = `Hosted by ${ep.host}`;
+      document.getElementById('ep-detail-title').textContent = ep.title;
+      document.getElementById('ep-detail-desc').textContent = ep.desc;
+
+      const likeBtn = document.getElementById('like-ep-btn');
+      likeBtn.setAttribute('aria-pressed', String(isLiked));
+      likeBtn.className = `inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition cursor-pointer ${isLiked ? 'accent-soft-bg accent-border text-white' : 'border-white/10 bg-white/5 hover:bg-white/10 text-slate-200'}`;
+      document.getElementById('like-count').textContent = String(ep.likes + (isLiked ? 1 : 0));
+
+      const saveBtn = document.getElementById('save-ep-btn');
+      saveBtn.setAttribute('aria-pressed', String(isSaved));
+      saveBtn.className = `inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition cursor-pointer ${isSaved ? 'accent-soft-bg accent-border text-white' : 'border-white/10 bg-white/5 hover:bg-white/10 text-slate-200'}`;
+      document.getElementById('save-label').textContent = isSaved ? 'In Watchlist' : 'Watchlist';
+
+      // Detail tabs
+      document.querySelectorAll('#detail-tabs [data-dtab]').forEach(btn => {
+        const active = btn.dataset.dtab === state.detailTab;
+        btn.setAttribute('aria-selected', String(active));
+        btn.className = `px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${active ? 'accent-bg text-white shadow' : 'text-slate-400 hover:text-white'}`;
+      });
+
+      const body = document.getElementById('detail-panel-body');
+      if (state.detailTab === 'chapters') {
+        body.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            ${ep.chapters.map((ch, i) => {
+              const active = ch.start === currCh.start;
+              return `
+                <button
+                  type="button"
+                  data-jump-sec="${ch.start}"
+                  class="rounded-xl border p-3.5 text-left transition cursor-pointer ${active ? 'accent-soft-bg accent-border' : 'bg-slate-950/60 border-white/10 hover:border-white/25'}"
+                >
+                  <div class="flex items-center justify-between text-[11px] font-mono">
+                    <span class="accent-text font-semibold">Ch. 0${i + 1}</span>
+                    <span class="text-slate-400 tabular-nums">${fmtTime(ch.start)}</span>
+                  </div>
+                  <div class="text-xs font-bold text-white mt-1.5 leading-snug">${escapeHTML(ch.label)}</div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } else {
+        body.innerHTML = `
+          <div class="space-y-2">
+            ${ep.chapters.map(ch => {
+              const active = ch.start === currCh.start;
+              return `
+                <button
+                  type="button"
+                  data-jump-sec="${ch.start}"
+                  class="w-full rounded-xl border p-3 text-left transition cursor-pointer flex items-start gap-3 ${active ? 'accent-soft-bg accent-border' : 'bg-slate-950/55 border-white/10 hover:border-white/20'}"
+                >
+                  <span class="font-mono text-[11px] accent-text font-bold tabular-nums pt-0.5 shrink-0">${fmtTime(ch.start)}</span>
+                  <div class="space-y-0.5">
+                    <div class="text-xs font-semibold text-white">${escapeHTML(ch.label)}</div>
+                    <p class="text-xs text-slate-300 leading-relaxed">"${escapeHTML(ch.caption)}"</p>
+                  </div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+    }
+
+    function renderPlaylist() {
+      document.getElementById('season-tabs').innerHTML = SEASON_FILTERS.map(sf => {
+        const active = state.seasonFilter === sf;
+        return `
+          <button
+            type="button"
+            role="tab"
+            aria-selected="${active}"
+            data-season="${sf}"
+            class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer ${active ? 'accent-bg text-white shadow' : 'bg-white/5 text-slate-300 hover:bg-white/10 border border-white/5'}"
+          >${sf}</button>
+        `;
+      }).join('');
+
+      const q = state.search.trim().toLowerCase();
+      const filtered = EPISODES.filter(ep => {
+        if (state.seasonFilter === 'Saved' && !state.savedIds.has(ep.id)) return false;
+        if ((state.seasonFilter === 'S1' || state.seasonFilter === 'S2') && ep.season !== state.seasonFilter) return false;
+        if (!q) return true;
+        return ep.title.toLowerCase().includes(q) || ep.host.toLowerCase().includes(q) || ep.desc.toLowerCase().includes(q);
+      });
+
+      const container = document.getElementById('playlist-items');
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="rounded-xl border border-dashed border-white/15 p-6 text-center text-xs text-slate-400">No episodes match this view.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(ep => {
+        const active = ep.id === state.currentId;
+        const pct = ep.id === state.currentId ? Math.round((state.currentTime / ep.durationSec) * 100) : (state.watchedProgress[ep.id] || 0);
+        const saved = state.savedIds.has(ep.id);
+
+        return `
+          <article class="rounded-xl border p-3 transition ${active ? 'bg-slate-900 border-rose-500/50 shadow-lg' : 'bg-slate-950/60 border-white/10 hover:border-white/25'}">
+            <div class="flex items-start justify-between gap-2.5">
+              <button
+                type="button"
+                data-play-ep="${ep.id}"
+                aria-pressed="${active}"
+                class="flex items-start gap-3 min-w-0 text-left flex-1 cursor-pointer"
+              >
+                <div class="w-16 h-11 rounded-lg border border-white/10 shrink-0 flex items-center justify-center relative overflow-hidden" style="background: ${ep.gradient}">
+                  <i data-lucide="${active && state.playing ? 'pause' : 'play'}" class="w-4 h-4 text-white" aria-hidden="true"></i>
+                </div>
+                <div class="min-w-0">
+                  <div class="text-[10px] font-mono accent-text font-semibold">${ep.code} &middot; ${fmtTime(ep.durationSec)}</div>
+                  <h3 class="text-xs font-bold text-white leading-snug line-clamp-2 mt-0.5">${escapeHTML(ep.title)}</h3>
+                </div>
+              </button>
+              <button
+                type="button"
+                data-toggle-save="${ep.id}"
+                aria-label="${saved ? 'Remove from watchlist' : 'Save to watchlist'}: ${escapeHTML(ep.title)}"
+                aria-pressed="${saved}"
+                class="p-1.5 rounded-lg hover:bg-white/10 cursor-pointer shrink-0 ${saved ? 'accent-text' : 'text-slate-400 hover:text-white'}"
+              >
+                <i data-lucide="bookmark" class="w-3.5 h-3.5" aria-hidden="true"></i>
+              </button>
+            </div>
+            <div class="mt-2.5 h-1 rounded-full bg-slate-800 overflow-hidden">
+              <div class="h-full accent-bg rounded-full" style="width: ${pct}%"></div>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      if (window.lucide) lucide.createIcons({ nodes: [container] });
+    }
+
+    // ==============================
+    // Playback Controls & Loop
+    // ==============================
+    function togglePlay() {
+      state.playing = !state.playing;
+      playTone(state.playing ? 620 : 440);
+      renderPlayerStage();
+      renderPlaylist();
+    }
+
+    function loadEpisode(id, autoPlay = true) {
+      const prev = getActiveEpisode();
+      state.watchedProgress[prev.id] = Math.round((state.currentTime / prev.durationSec) * 100);
+      state.currentId = id;
+      state.currentTime = 0;
+      state.playing = autoPlay;
+      playTone(640);
+      renderPlayerStage();
+      renderEpisodeMetaAndDetails();
+      renderPlaylist();
+      const next = getActiveEpisode();
+      showToast(`Now streaming ${next.code}: ${next.title}`, 'play');
+    }
+
+    function scrubTo(sec) {
+      const ep = getActiveEpisode();
+      state.currentTime = Math.max(0, Math.min(ep.durationSec, sec));
+      renderPlayerStage();
+      renderEpisodeMetaAndDetails();
+    }
+
+    setInterval(() => {
+      if (!state.playing) return;
+      const ep = getActiveEpisode();
+      const prevChStart = getActiveChapter(ep, state.currentTime).start;
+      state.currentTime += 0.5 * state.speed;
+      if (state.currentTime >= ep.durationSec) {
+        state.watchedProgress[ep.id] = 100;
+        if (state.autoplay) {
+          const idx = EPISODES.findIndex(e => e.id === ep.id);
+          const nextEp = EPISODES[(idx + 1) % EPISODES.length];
+          loadEpisode(nextEp.id, true);
+        } else {
+          state.currentTime = ep.durationSec;
+          state.playing = false;
+          renderPlayerStage();
+          renderPlaylist();
+        }
+        return;
+      }
+      renderPlayerStage();
+      const nextChStart = getActiveChapter(ep, state.currentTime).start;
+      if (nextChStart !== prevChStart) {
+        renderEpisodeMetaAndDetails();
+      }
+    }, 500);
+
+    // ==============================
+    // Event Listeners
+    // ==============================
+    document.getElementById('play-btn').addEventListener('click', togglePlay);
+    document.getElementById('center-play-btn').addEventListener('click', togglePlay);
+
+    document.getElementById('rew-btn').addEventListener('click', () => {
+      scrubTo(state.currentTime - 10);
+      playTone(460);
+    });
+    document.getElementById('fwd-btn').addEventListener('click', () => {
+      scrubTo(state.currentTime + 10);
+      playTone(580);
+    });
+
+    document.getElementById('seek-slider').addEventListener('input', e => {
+      scrubTo(Number(e.target.value));
+    });
+
+    document.getElementById('mute-btn').addEventListener('click', () => {
+      state.muted = !state.muted;
+      playTone(480);
+      renderPlayerStage();
+    });
+
+    document.getElementById('volume-slider').addEventListener('input', e => {
+      state.volume = Number(e.target.value);
+      state.muted = state.volume === 0;
+      renderPlayerStage();
+    });
+
+    document.getElementById('cc-btn').addEventListener('click', () => {
+      state.captionsOn = !state.captionsOn;
+      playTone(540);
+      renderPlayerStage();
+      showToast(state.captionsOn ? 'Closed Captions enabled' : 'Closed Captions hidden', 'subtitles');
+    });
+
+    document.getElementById('speed-select').addEventListener('change', e => {
+      state.speed = Number(e.target.value);
+      playTone(560);
+      renderPlayerStage();
+    });
+
+    document.getElementById('quality-select').addEventListener('change', e => {
+      state.quality = e.target.value;
+      playTone(560);
+      renderPlayerStage();
+      showToast(`Stream switched to ${state.quality}`);
+    });
+
+    document.getElementById('like-ep-btn').addEventListener('click', () => {
+      const id = state.currentId;
+      if (state.likedIds.has(id)) state.likedIds.delete(id);
+      else state.likedIds.add(id);
+      playTone(660);
+      renderEpisodeMetaAndDetails();
+    });
+
+    document.getElementById('save-ep-btn').addEventListener('click', () => {
+      const id = state.currentId;
+      if (state.savedIds.has(id)) {
+        state.savedIds.delete(id);
+        showToast('Removed from Watchlist', 'bookmark-minus');
+      } else {
+        state.savedIds.add(id);
+        showToast('Added to Watchlist', 'bookmark-check');
+      }
+      playTone(600);
+      renderEpisodeMetaAndDetails();
+      renderPlaylist();
+    });
+
+    document.getElementById('detail-tabs').addEventListener('click', e => {
+      const btn = e.target.closest('[data-dtab]');
+      if (!btn) return;
+      state.detailTab = btn.dataset.dtab;
+      playTone(510);
+      renderEpisodeMetaAndDetails();
+    });
+
+    document.getElementById('detail-panel-body').addEventListener('click', e => {
+      const btn = e.target.closest('[data-jump-sec]');
+      if (!btn) return;
+      scrubTo(Number(btn.dataset.jumpSec));
+      if (!state.playing) state.playing = true;
+      playTone(620);
+      renderPlayerStage();
+      renderPlaylist();
+    });
+
+    document.getElementById('season-tabs').addEventListener('click', e => {
+      const btn = e.target.closest('[data-season]');
+      if (!btn) return;
+      state.seasonFilter = btn.dataset.season;
+      playTone(500);
+      renderPlaylist();
+    });
+
+    document.getElementById('playlist-items').addEventListener('click', e => {
+      const saveBtn = e.target.closest('[data-toggle-save]');
+      if (saveBtn) {
+        const id = saveBtn.dataset.toggleSave;
+        if (state.savedIds.has(id)) state.savedIds.delete(id);
+        else state.savedIds.add(id);
+        playTone(580);
+        renderEpisodeMetaAndDetails();
+        renderPlaylist();
+        return;
+      }
+      const playBtn = e.target.closest('[data-play-ep]');
+      if (!playBtn) return;
+      const id = playBtn.dataset.playEp;
+      if (id === state.currentId) togglePlay();
+      else loadEpisode(id, true);
+    });
+
+    document.getElementById('media-search').addEventListener('input', e => {
+      state.search = e.target.value;
+      renderPlaylist();
+    });
+
+    document.getElementById('autoplay-toggle').addEventListener('click', () => {
+      state.autoplay = !state.autoplay;
+      const btn = document.getElementById('autoplay-toggle');
+      btn.setAttribute('aria-checked', String(state.autoplay));
+      btn.textContent = `Auto-Next: ${state.autoplay ? 'On' : 'Off'}`;
+      playTone(520);
+    });
+
+    document.getElementById('theater-toggle').addEventListener('click', () => {
+      state.theaterMode = !state.theaterMode;
+      document.body.classList.toggle('theater-mode', state.theaterMode);
+      const btn = document.getElementById('theater-toggle');
+      btn.setAttribute('aria-pressed', String(state.theaterMode));
+      btn.classList.toggle('accent-soft-bg', state.theaterMode);
+      btn.classList.toggle('accent-border', state.theaterMode);
+      playTone(540);
+      showToast(state.theaterMode ? 'Theater Mode focused' : 'Standard cinema layout', 'tv');
+    });
+
+    document.getElementById('sound-toggle').addEventListener('click', () => {
+      state.soundEnabled = !state.soundEnabled;
+      const btn = document.getElementById('sound-toggle');
+      const wrap = document.getElementById('sound-icon-wrap');
+      btn.setAttribute('aria-pressed', String(state.soundEnabled));
+      wrap.innerHTML = `<i data-lucide="${state.soundEnabled ? 'volume-2' : 'volume-x'}" class="w-4 h-4 ${state.soundEnabled ? 'accent-text' : 'text-slate-400'}" aria-hidden="true"></i>`;
+      if (window.lucide) lucide.createIcons({ nodes: [btn] });
+      if (state.soundEnabled) playTone(660);
+      showToast(state.soundEnabled ? 'Audio UI feedback enabled' : 'Audio UI muted', state.soundEnabled ? 'volume-2' : 'volume-x');
+    });
+
+    document.addEventListener('keydown', e => {
+      const tag = document.activeElement.tagName;
+      const editing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+      if (editing) return;
+      if (e.key === '/') {
+        e.preventDefault();
+        document.getElementById('media-search').focus();
+      } else if (e.key === ' ' || e.key === 'k' || e.key === 'K') {
+        e.preventDefault();
+        togglePlay();
+      } else if (e.key === 'j' || e.key === 'J') {
+        scrubTo(state.currentTime - 10);
+      } else if (e.key === 'l' || e.key === 'L') {
+        scrubTo(state.currentTime + 10);
+      } else if (e.key === 'm' || e.key === 'M') {
+        document.getElementById('mute-btn').click();
+      } else if (e.key === 'c' || e.key === 'C') {
+        document.getElementById('cc-btn').click();
+      } else if (e.key === 't' || e.key === 'T') {
+        document.getElementById('theater-toggle').click();
+      }
+    });
+
+    // Boot
+    renderPlayerStage();
+    renderEpisodeMetaAndDetails();
+    renderPlaylist();
+    if (window.lucide) lucide.createIcons();
+  </script>
+</body>
+</html>
