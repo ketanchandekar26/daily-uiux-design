@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Day 053 &mdash; Header &amp; Mega Navigation Studio</title>
+  <meta name="description" content="Day 053 of Daily UI/UX & Frontend Challenge: Interactive Header & Mega Navigation Studio featuring 3 real-world nav presets, Desktop/Tablet/Mobile viewport frame switcher, hover-intent mega dropdowns, Ctrl/Cmd+K command palette, and WCAG 2.1 AA disclosure semantics." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --accent: #06b6d4;
+      --accent-soft: rgba(6, 182, 212, 0.14);
+      --accent-border: rgba(6, 182, 212, 0.38);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      background-color: #060911;
+      color: #f8fafc;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-image:
+        radial-gradient(circle at 14% 8%, var(--accent-soft), transparent 40%),
+        radial-gradient(circle at 86% 80%, rgba(99, 102, 241, 0.08), transparent 42%),
+        radial-gradient(rgba(148, 163, 184, 0.10) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 24px 24px;
+      min-height: 100vh;
+    }
+
+    .accent-text { color: var(--accent); }
+    .accent-bg { background-color: var(--accent); }
+    .accent-soft-bg { background-color: var(--accent-soft); }
+    .accent-border { border-color: var(--accent-border); }
+
+    .preview-shell {
+      transition: max-width 280ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    *:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #070a12; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.24); border-radius: 999px; }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; animation: none !important; }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-cyan-500/30 selection:text-white">
+  <a href="#nav-sandbox" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-slate-900 focus:text-white focus:border focus:border-cyan-400">
+    Skip to Header Navigation Sandbox
+  </a>
+
+  <!-- Studio Control Header -->
+  <header class="border-b border-white/10 bg-[#070a12]/90 backdrop-blur-xl">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <div class="w-10 h-10 rounded-xl accent-soft-bg border accent-border flex items-center justify-center">
+          <i data-lucide="panel-top" class="w-5 h-5 accent-text" aria-hidden="true"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-mono text-[11px] uppercase tracking-wider px-2 py-0.5 rounded-full accent-soft-bg accent-text border accent-border font-semibold">Day 053</span>
+            <span class="text-xs text-slate-400 hidden sm:inline">Daily UI/UX &amp; Frontend Challenge</span>
+          </div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white mt-0.5">Header &amp; Mega Navigation Studio</h1>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <!-- Quick Command Palette Trigger -->
+        <button
+          id="open-cmd-btn"
+          type="button"
+          class="inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium border border-white/10 bg-slate-900/85 hover:bg-slate-800 text-slate-300 transition cursor-pointer"
+          title="Open Global Command Palette ( Ctrl+K or / )"
+        >
+          <i data-lucide="search" class="w-3.5 h-3.5 accent-text" aria-hidden="true"></i>
+          <span>Quick Jump</span>
+          <kbd class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-slate-300">/</kbd>
+        </button>
+
+        <!-- Sound FX Opt-in -->
+        <button
+          id="sound-toggle"
+          type="button"
+          aria-pressed="false"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-white/10 bg-slate-900/80 text-slate-300 hover:bg-slate-800 transition cursor-pointer"
+          title="Toggle subtle Web Audio cues"
+        >
+          <span id="sound-icon-wrap" class="inline-flex"><i data-lucide="volume-x" class="w-4 h-4 text-slate-400" aria-hidden="true"></i></span>
+          <span class="hidden md:inline">Sound</span>
+        </button>
+
+        <a
+          href="https://github.com/ketanchandekar26/daily-uiux-design/tree/main/day-053-header-nav"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-white/10 bg-white/5 text-slate-200 hover:bg-white/10 transition"
+        >
+          <i data-lucide="github" class="w-4 h-4" aria-hidden="true"></i>
+          <span class="hidden lg:inline">Docs</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+    <!-- Sandbox Controls Bar -->
+    <section aria-label="Navigation Architecture Configuration" class="rounded-2xl border border-white/10 bg-slate-900/65 backdrop-blur-xl p-4 sm:p-5 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+      <!-- Architecture Presets -->
+      <div class="flex items-center gap-2 flex-wrap">
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mr-1">Archetype</span>
+        <div id="preset-tabs" role="tablist" aria-label="Navigation archetypes" class="flex items-center gap-1.5 flex-wrap"></div>
+      </div>
+
+      <!-- Breakpoint & Surface Toggles -->
+      <div class="flex items-center gap-3 flex-wrap justify-between xl:justify-end">
+        <!-- Responsive Viewport Frame -->
+        <div class="flex items-center gap-2">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Viewport</span>
+          <div id="viewport-group" role="group" aria-label="Simulated viewport breakpoint" class="inline-flex rounded-lg bg-slate-950/85 p-0.5 border border-white/10"></div>
+        </div>
+
+        <!-- Surface Theme -->
+        <div class="flex items-center gap-2">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Surface</span>
+          <div id="surface-group" role="group" aria-label="Header surface theme" class="inline-flex rounded-lg bg-slate-950/85 p-0.5 border border-white/10"></div>
+        </div>
+
+        <!-- Announcement Toggle -->
+        <button
+          id="banner-toggle"
+          type="button"
+          aria-pressed="true"
+          class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-white/10 bg-white/5 hover:bg-white/10 text-slate-200 transition cursor-pointer"
+        >
+          Ribbon: On
+        </button>
+      </div>
+    </section>
+
+    <!-- Live Simulated Browser Preview Canvas -->
+    <section id="nav-sandbox" aria-label="Interactive Header Preview Browser Frame" class="flex justify-center">
+      <div id="preview-frame" class="preview-shell w-full rounded-3xl border border-white/15 bg-[#0a0f1d] shadow-2xl overflow-visible relative">
+        <!-- Simulated Browser Chrome Top Strip -->
+        <div class="px-4 py-2.5 border-b border-white/10 bg-[#050810] rounded-t-3xl flex items-center justify-between gap-3">
+          <div class="flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-500/80"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-400/80"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400/80"></span>
+          </div>
+          <div id="browser-url-bar" class="px-3 py-1 rounded-lg bg-white/5 border border-white/10 font-mono text-[11px] text-slate-300 truncate max-w-xs sm:max-w-md">
+            https://aetheris.dev/products/spatial-engine
+          </div>
+          <span id="viewport-badge" class="font-mono text-[10px] accent-text font-semibold uppercase">Desktop</span>
+        </div>
+
+        <!-- Optional Dismissible Announcement Ribbon -->
+        <div id="promo-ribbon" class="px-4 py-2 text-center text-xs font-medium flex items-center justify-center gap-3 border-b">
+          <!-- Rendered by JS -->
+        </div>
+
+        <!-- Preview Navigation Header Container -->
+        <div id="preview-header-wrapper" class="relative z-20">
+          <!-- Rendered dynamically -->
+        </div>
+
+        <!-- Simulated Mobile Drawer (inside frame!) -->
+        <div id="mobile-drawer" class="hidden border-t border-white/10 p-4 space-y-3" aria-label="Mobile Navigation Drawer">
+          <!-- Rendered by JS -->
+        </div>
+
+        <!-- Simulated Page Body Below Header (for route feedback & heuristics) -->
+        <div id="preview-page-body" class="p-6 sm:p-10 rounded-b-3xl space-y-6">
+          <!-- Rendered dynamically -->
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 border-t border-white/10 mt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+    <p>Day 053 &mdash; Header &amp; Mega Navigation Studio &middot; Hover-Intent Grace Window, Breakpoint Frame Simulator &amp; ARIA Disclosure Patterns.</p>
+    <div class="flex items-center gap-4 font-mono">
+      <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-200">/</kbd> Command Jump</span>
+      <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-200">V</kbd> Cycle Viewport</span>
+      <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-200">Esc</kbd> Close Menus</span>
+    </div>
+  </footer>
+
+  <!-- Command Palette Search Modal -->
+  <div id="cmd-backdrop" class="fixed inset-0 z-40 bg-black/75 backdrop-blur-sm hidden opacity-0 transition-opacity duration-200" aria-hidden="true"></div>
+  <div
+    id="cmd-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Global Navigation Command Search"
+    class="fixed inset-0 z-50 hidden items-start justify-center pt-20 px-4"
+  >
+    <div class="w-full max-w-lg rounded-2xl bg-[#0b101d] border border-white/15 shadow-2xl overflow-hidden">
+      <div class="p-3 border-b border-white/10 flex items-center gap-2.5">
+        <i data-lucide="search" class="w-4 h-4 accent-text ml-1 shrink-0" aria-hidden="true"></i>
+        <input
+          id="cmd-input"
+          type="search"
+          placeholder="Jump to any page, tool, or route..."
+          aria-label="Search navigation routes"
+          class="flex-1 bg-transparent text-sm text-white placeholder:text-slate-500 focus:outline-none"
+        />
+        <button id="close-cmd-btn" type="button" class="px-2 py-1 rounded bg-white/10 text-[10px] font-mono text-slate-300 cursor-pointer">Esc</button>
+      </div>
+      <div id="cmd-results" class="max-h-72 overflow-y-auto p-2 space-y-1">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Toast Region -->
+  <div id="toast-region" aria-live="polite" aria-atomic="true" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    // ==============================
+    // Presets & Navigation Maps
+    // ==============================
+    const PRESETS = {
+      saas: {
+        label: 'Enterprise SaaS',
+        brand: 'Aetheris',
+        badge: 'v2.4',
+        domain: 'https://aetheris.dev',
+        ribbon: 'Announcing Spatial OS v2.4 — Sub-8ms token synchronization is now generally available.',
+        ctaPrimary: 'Start Free',
+        ctaSecondary: 'Sign In',
+        activePath: '/platform/spatial-engine',
+        navItems: [
+          {
+            id: 'platform',
+            label: 'Platform',
+            hasMega: true,
+            promo: { badge: 'Release v2.4', title: 'X-Ray Telemetry Inspector', desc: 'Debug spacing tokens and WCAG contrast boundaries right inside live frames.', path: '/platform/xray-inspector' },
+            links: [
+              { title: 'Spatial Engine', desc: '60fps multi-user canvas core', path: '/platform/spatial-engine', icon: 'cpu' },
+              { title: 'Design Tokens', desc: 'Figma variables to CSS bridge', path: '/platform/design-tokens', icon: 'palette' },
+              { title: 'Edge Security', desc: 'Zero-trust SAML & key rotation', path: '/platform/edge-security', icon: 'shield-check' },
+              { title: 'Audit Streams', desc: 'Non-blocking webhook telemetry', path: '/platform/audit-streams', icon: 'radio' }
+            ]
+          },
+          {
+            id: 'solutions',
+            label: 'Solutions',
+            hasMega: true,
+            promo: { badge: 'Case Study', title: 'Meridian FinServe Scaled 40 Squads', desc: 'Cut layout bugs by 62% with automated Bento governance.', path: '/solutions/fintech' },
+            links: [
+              { title: 'FinTech & Billing', desc: 'Multi-currency tabular clarity', path: '/solutions/fintech', icon: 'landmark' },
+              { title: 'AI Workspaces', desc: 'Streaming checklists & guardrails', path: '/solutions/ai-agents', icon: 'sparkles' }
+            ]
+          },
+          { id: 'pricing', label: 'Pricing', hasMega: false, path: '/pricing' },
+          { id: 'changelog', label: 'Changelog', hasMega: false, path: '/changelog' }
+        ]
+      },
+      editorial: {
+        label: 'Editorial Media',
+        brand: 'Aperture',
+        badge: 'Issue 53',
+        domain: 'https://aperture.press',
+        ribbon: 'Weekend Longread: How Modern Navigation Architectures Reduce Cognitive Choice Load.',
+        ctaPrimary: 'Subscribe',
+        ctaSecondary: 'Archive',
+        activePath: '/sections/interaction-craft',
+        navItems: [
+          {
+            id: 'sections',
+            label: 'Sections',
+            hasMega: true,
+            promo: { badge: 'Featured Essay', title: 'Diagonal Hover-Intent Geometry', desc: 'Why a 140ms triangle buffer prevents accidental mega-menu closures.', path: '/sections/hover-intent' },
+            links: [
+              { title: 'Interaction Craft', desc: 'Motion physics & direct manipulation', path: '/sections/interaction-craft', icon: 'mouse-pointer-click' },
+              { title: 'Typography & Grid', desc: 'Swiss grids & tabular legibility', path: '/sections/typography', icon: 'type' },
+              { title: 'Accessibility First', desc: 'WCAG 2.1 AA patterns & focus', path: '/sections/accessibility', icon: 'accessibility' },
+              { title: 'Systems Design', desc: 'Scaling multi-brand design kits', path: '/sections/systems', icon: 'layers' }
+            ]
+          },
+          { id: 'podcasts', label: 'Podcasts', hasMega: false, path: '/podcasts' },
+          { id: 'events', label: 'Design Clinics', hasMega: false, path: '/events' },
+          { id: 'about', label: 'Editorial Ethics', hasMega: false, path: '/about' }
+        ]
+      },
+      docs: {
+        label: 'Developer Docs',
+        brand: 'KitUI Docs',
+        badge: 'Core API',
+        domain: 'https://docs.kitui.dev',
+        ribbon: 'Zero-dependency ES6 Primitives · Copy HTML snippets cleanly with zero bundler lock-in.',
+        ctaPrimary: 'Get Started',
+        ctaSecondary: 'GitHub',
+        activePath: '/docs/components/navigation-menu',
+        navItems: [
+          {
+            id: 'components',
+            label: 'Primitives',
+            hasMega: true,
+            promo: { badge: 'New Primitive', title: 'Accessible Mega Disclosure', desc: 'Built-in aria-expanded wiring, Escape dismissal, and touch fallback.', path: '/docs/components/navigation-menu' },
+            links: [
+              { title: 'Navigation Menu', desc: 'WAI-ARIA disclosure mega menu', path: '/docs/components/navigation-menu', icon: 'panel-top' },
+              { title: 'Command Palette', desc: 'Keyboard-driven route jumper', path: '/docs/components/command-k', icon: 'terminal' },
+              { title: 'Drawer & Sheet', desc: 'Focus-trapped mobile overlay', path: '/docs/components/drawer', icon: 'sidebar-open' },
+              { title: 'Toast Stack', desc: 'Timing-adjustable polite alerts', path: '/docs/components/toast', icon: 'bell' }
+            ]
+          },
+          { id: 'tokens', label: 'Tokens', hasMega: false, path: '/docs/tokens' },
+          { id: 'a11y', label: 'WCAG Guide', hasMega: false, path: '/docs/accessibility' }
+        ]
+      }
+    };
+
+    const VIEWPORTS = [
+      { id: 'desktop', label: 'Desktop', maxW: 'max-w-full', mobile: false },
+      { id: 'tablet',  label: 'Tablet',  maxW: 'max-w-3xl',  mobile: true },
+      { id: 'mobile',  label: 'Mobile',  maxW: 'max-w-[390px]', mobile: true }
+    ];
+
+    const SURFACES = [
+      { id: 'glass', label: 'Glass', light: false },
+      { id: 'dark',  label: 'Matte', light: false },
+      { id: 'light', label: 'Light', light: true }
+    ];
+
+    // ==============================
+    // State
+    // ==============================
+    const state = {
+      presetKey: 'saas',
+      viewport: 'desktop',
+      surface: 'glass',
+      showRibbon: true,
+      openMegaId: null,
+      mobileOpen: false,
+      mobileAccordions: new Set(['platform']),
+      activeRoute: '/platform/spatial-engine',
+      cmdOpen: false,
+      cmdQuery: '',
+      soundEnabled: false,
+      lastFocusedEl: null,
+      hoverCloseTimer: null
+    };
+
+    // ==============================
+    // Utilities
+    // ==============================
+    function escapeHTML(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function getPreset() {
+      return PRESETS[state.presetKey] || PRESETS.saas;
+    }
+
+    function isCompactViewport() {
+      return state.viewport !== 'desktop';
+    }
+
+    let audioCtx = null;
+    function playTone(freq = 560, duration = 0.045) {
+      if (!state.soundEnabled) return;
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        if (!audioCtx) audioCtx = new Ctx();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.035, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (_) {}
+    }
+
+    function showToast(msg, icon = 'check-circle-2') {
+      const region = document.getElementById('toast-region');
+      const el = document.createElement('div');
+      el.className = 'pointer-events-auto flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-slate-900/95 border border-white/15 shadow-2xl text-xs font-medium text-white transition-all duration-200 translate-y-2 opacity-0';
+      el.innerHTML = `<i data-lucide="${icon}" class="w-4 h-4 accent-text shrink-0" aria-hidden="true"></i><span>${escapeHTML(msg)}</span>`;
+      region.appendChild(el);
+      if (window.lucide) lucide.createIcons({ nodes: [el] });
+      requestAnimationFrame(() => el.classList.remove('translate-y-2', 'opacity-0'));
+      setTimeout(() => {
+        el.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => el.remove(), 220);
+      }, 2400);
+    }
+
+    // ==============================
+    // Render Studio & Preview
+    // ==============================
+    function renderControls() {
+      document.getElementById('preset-tabs').innerHTML = Object.entries(PRESETS).map(([k, val]) => {
+        const active = state.presetKey === k;
+        return `
+          <button
+            type="button"
+            role="tab"
+            aria-selected="${active}"
+            data-preset="${k}"
+            class="px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${active ? 'accent-bg text-slate-950 shadow' : 'bg-white/5 text-slate-300 hover:bg-white/10 border border-white/5'}"
+          >${val.label}</button>
+        `;
+      }).join('');
+
+      document.getElementById('viewport-group').innerHTML = VIEWPORTS.map(v => {
+        const active = state.viewport === v.id;
+        return `
+          <button
+            type="button"
+            data-vp="${v.id}"
+            aria-pressed="${active}"
+            class="px-2.5 py-1 rounded-md text-[11px] font-semibold transition cursor-pointer ${active ? 'bg-white/15 text-white' : 'text-slate-400 hover:text-slate-200'}"
+          >${v.label}</button>
+        `;
+      }).join('');
+
+      document.getElementById('surface-group').innerHTML = SURFACES.map(s => {
+        const active = state.surface === s.id;
+        return `
+          <button
+            type="button"
+            data-surf="${s.id}"
+            aria-pressed="${active}"
+            class="px-2.5 py-1 rounded-md text-[11px] font-semibold transition cursor-pointer ${active ? 'bg-white/15 text-white' : 'text-slate-400 hover:text-slate-200'}"
+          >${s.label}</button>
+        `;
+      }).join('');
+
+      const ribBtn = document.getElementById('banner-toggle');
+      ribBtn.setAttribute('aria-pressed', String(state.showRibbon));
+      ribBtn.textContent = state.showRibbon ? 'Ribbon: On' : 'Ribbon: Off';
+    }
+
+    function renderPreviewFrame() {
+      const p = getPreset();
+      const vp = VIEWPORTS.find(v => v.id === state.viewport) || VIEWPORTS[0];
+      const light = state.surface === 'light';
+      const glass = state.surface === 'glass';
+
+      const frame = document.getElementById('preview-frame');
+      frame.className = `preview-shell w-full ${vp.maxW} rounded-3xl border ${light ? 'border-slate-300 bg-slate-50 text-slate-900' : 'border-white/15 bg-[#0a0f1d] text-white'} shadow-2xl relative`;
+
+      document.getElementById('browser-url-bar').textContent = `${p.domain}${state.activeRoute}`;
+      document.getElementById('viewport-badge').textContent = vp.label;
+
+      // Announcement Ribbon
+      const ribEl = document.getElementById('promo-ribbon');
+      if (!state.showRibbon) {
+        ribEl.classList.add('hidden');
+      } else {
+        ribEl.classList.remove('hidden');
+        ribEl.className = `px-4 py-2 text-center text-xs font-medium flex items-center justify-center gap-3 border-b ${light ? 'bg-cyan-50 text-cyan-950 border-cyan-200' : 'bg-cyan-500/15 text-cyan-200 border-cyan-500/25'}`;
+        ribEl.innerHTML = `
+          <span>${escapeHTML(p.ribbon)}</span>
+          <button type="button" id="dismiss-ribbon-btn" aria-label="Dismiss announcement ribbon" class="p-0.5 rounded hover:bg-black/10 cursor-pointer shrink-0">
+            <i data-lucide="x" class="w-3.5 h-3.5" aria-hidden="true"></i>
+          </button>
+        `;
+      }
+
+      // Preview Header Surface Styling
+      const headerCls = light
+        ? 'bg-white/95 border-slate-200 text-slate-900'
+        : glass
+          ? 'bg-slate-900/75 backdrop-blur-xl border-white/10 text-white'
+          : 'bg-slate-950 border-white/10 text-white';
+
+      const compact = isCompactViewport();
+      const activeMega = !compact ? p.navItems.find(n => n.hasMega && n.id === state.openMegaId) : null;
+
+      document.getElementById('preview-header-wrapper').innerHTML = `
+        <nav aria-label="Simulated primary site navigation" class="border-b px-4 sm:px-6 py-3.5 flex items-center justify-between gap-4 ${headerCls}">
+          <div class="flex items-center gap-6">
+            <!-- Brand -->
+            <button type="button" data-route="/" class="flex items-center gap-2.5 text-left cursor-pointer">
+              <div class="w-8 h-8 rounded-lg accent-bg text-slate-950 flex items-center justify-center font-black text-xs shadow">
+                ${p.brand.slice(0, 2).toUpperCase()}
+              </div>
+              <span class="font-extrabold tracking-tight text-base">${escapeHTML(p.brand)}</span>
+              <span class="font-mono text-[10px] px-1.5 py-0.5 rounded ${light ? 'bg-slate-100 text-slate-600' : 'bg-white/10 text-slate-300'}">${escapeHTML(p.badge)}</span>
+            </button>
+
+            <!-- Desktop Inline Links -->
+            ${compact ? '' : `
+              <ul class="flex items-center gap-1" id="desktop-nav-list">
+                ${p.navItems.map(item => {
+                  const open = state.openMegaId === item.id;
+                  const active = item.path === state.activeRoute || (item.links && item.links.some(l => l.path === state.activeRoute));
+                  if (item.hasMega) {
+                    return `
+                      <li>
+                        <button
+                          type="button"
+                          data-mega-trigger="${item.id}"
+                          aria-expanded="${open}"
+                          class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${open || active ? (light ? 'bg-slate-100 text-cyan-700' : 'bg-white/10 text-white') : (light ? 'text-slate-600 hover:bg-slate-100' : 'text-slate-300 hover:bg-white/5 hover:text-white')}"
+                        >
+                          <span>${escapeHTML(item.label)}</span>
+                          <i data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform ${open ? 'rotate-180' : ''}" aria-hidden="true"></i>
+                        </button>
+                      </li>
+                    `;
+                  }
+                  return `
+                    <li>
+                      <button
+                        type="button"
+                        data-route="${item.path}"
+                        class="px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${active ? (light ? 'bg-slate-100 text-cyan-700' : 'bg-white/10 text-white') : (light ? 'text-slate-600 hover:bg-slate-100' : 'text-slate-300 hover:bg-white/5 hover:text-white')}"
+                      >${escapeHTML(item.label)}</button>
+                    </li>
+                  `;
+                }).join('')}
+              </ul>
+            `}
+          </div>
+
+          <!-- Right Utilities -->
+          <div class="flex items-center gap-2">
+            ${compact ? `
+              <button
+                type="button"
+                id="mobile-menu-btn"
+                aria-expanded="${state.mobileOpen}"
+                aria-label="Toggle mobile navigation menu"
+                class="p-2 rounded-xl border ${light ? 'border-slate-200 bg-slate-100 text-slate-900' : 'border-white/10 bg-white/5 text-white'} cursor-pointer"
+              >
+                <i data-lucide="${state.mobileOpen ? 'x' : 'menu'}" class="w-4 h-4" aria-hidden="true"></i>
+              </button>
+            ` : `
+              <button type="button" id="preview-cmd-btn" class="px-2.5 py-1.5 rounded-lg text-xs font-medium border ${light ? 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100' : 'border-white/10 bg-white/5 text-slate-300 hover:bg-white/10'} inline-flex items-center gap-1.5 cursor-pointer">
+                <i data-lucide="search" class="w-3.5 h-3.5" aria-hidden="true"></i>
+                <span class="font-mono text-[10px]">⌘K</span>
+              </button>
+              <button type="button" data-route="/login" class="px-3 py-1.5 rounded-lg text-xs font-semibold ${light ? 'text-slate-700 hover:bg-slate-100' : 'text-slate-300 hover:bg-white/5'} transition cursor-pointer">
+                ${escapeHTML(p.ctaSecondary)}
+              </button>
+              <button type="button" data-route="/signup" class="px-3.5 py-1.5 rounded-lg text-xs font-bold accent-bg text-slate-950 hover:brightness-110 transition cursor-pointer shadow">
+                ${escapeHTML(p.ctaPrimary)}
+              </button>
+            `}
+          </div>
+        </nav>
+
+        <!-- Mega Dropdown Panel -->
+        ${activeMega ? `
+          <div id="mega-dropdown-panel" class="absolute left-0 right-0 top-full mt-1 mx-4 sm:mx-6 rounded-2xl border p-5 shadow-2xl grid grid-cols-1 md:grid-cols-12 gap-5 ${light ? 'bg-white border-slate-200 text-slate-900' : 'bg-[#0b1120]/98 backdrop-blur-2xl border-white/15 text-white'}">
+            <div class="md:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              ${activeMega.links.map(link => `
+                <button
+                  type="button"
+                  data-route="${link.path}"
+                  class="flex items-start gap-3 p-3 rounded-xl text-left transition cursor-pointer ${light ? 'hover:bg-slate-100' : 'hover:bg-white/5'}"
+                >
+                  <div class="w-8 h-8 rounded-lg accent-soft-bg border accent-border flex items-center justify-center shrink-0 mt-0.5">
+                    <i data-lucide="${link.icon}" class="w-4 h-4 accent-text" aria-hidden="true"></i>
+                  </div>
+                  <div>
+                    <div class="text-xs font-bold">${escapeHTML(link.title)}</div>
+                    <div class="text-[11px] ${light ? 'text-slate-500' : 'text-slate-400'} mt-0.5">${escapeHTML(link.desc)}</div>
+                  </div>
+                </button>
+              `).join('')}
+            </div>
+
+            <div class="md:col-span-4 rounded-xl p-4 flex flex-col justify-between gap-3 border ${light ? 'bg-slate-50 border-slate-200' : 'bg-white/[0.04] border-white/10'}">
+              <div class="space-y-1.5">
+                <span class="font-mono text-[10px] uppercase tracking-wider accent-text font-bold">${escapeHTML(activeMega.promo.badge)}</span>
+                <div class="text-xs font-bold">${escapeHTML(activeMega.promo.title)}</div>
+                <p class="text-[11px] ${light ? 'text-slate-600' : 'text-slate-400'} leading-relaxed">${escapeHTML(activeMega.promo.desc)}</p>
+              </div>
+              <button type="button" data-route="${activeMega.promo.path}" class="inline-flex items-center gap-1 text-xs font-bold accent-text hover:underline cursor-pointer">
+                <span>Explore highlight</span>
+                <i data-lucide="arrow-right" class="w-3.5 h-3.5" aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
+        ` : ''}
+      `;
+
+      // Mobile Drawer Rendering
+      const mobEl = document.getElementById('mobile-drawer');
+      if (compact && state.mobileOpen) {
+        mobEl.classList.remove('hidden');
+        mobEl.className = `border-b p-4 space-y-2.5 ${light ? 'bg-white border-slate-200 text-slate-900' : 'bg-[#090f1d] border-white/10 text-white'}`;
+        mobEl.innerHTML = p.navItems.map(item => {
+          if (!item.hasMega) {
+            return `<button type="button" data-route="${item.path}" class="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold ${light ? 'hover:bg-slate-100' : 'hover:bg-white/5'} cursor-pointer">${escapeHTML(item.label)}</button>`;
+          }
+          const exp = state.mobileAccordions.has(item.id);
+          return `
+            <div class="rounded-xl border ${light ? 'border-slate-200 bg-slate-50' : 'border-white/10 bg-white/[0.02]'}">
+              <button type="button" data-mob-acc="${item.id}" aria-expanded="${exp}" class="w-full px-3 py-2.5 flex items-center justify-between text-xs font-bold cursor-pointer">
+                <span>${escapeHTML(item.label)}</span>
+                <i data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform ${exp ? 'rotate-180' : ''}" aria-hidden="true"></i>
+              </button>
+              ${exp ? `
+                <div class="px-2 pb-2 space-y-1">
+                  ${item.links.map(l => `
+                    <button type="button" data-route="${l.path}" class="w-full text-left px-3 py-2 rounded-lg text-xs ${light ? 'text-slate-600 hover:bg-slate-200/70' : 'text-slate-300 hover:bg-white/10'} cursor-pointer">
+                      ${escapeHTML(l.title)}
+                    </button>
+                  `).join('')}
+                </div>
+              ` : ''}
+            </div>
+          `;
+        }).join('') + `
+          <div class="pt-2 grid grid-cols-2 gap-2">
+            <button type="button" data-route="/login" class="py-2 rounded-xl text-xs font-semibold border ${light ? 'border-slate-300 text-slate-800' : 'border-white/15 text-slate-200'} cursor-pointer">${escapeHTML(p.ctaSecondary)}</button>
+            <button type="button" data-route="/signup" class="py-2 rounded-xl text-xs font-bold accent-bg text-slate-950 cursor-pointer">${escapeHTML(p.ctaPrimary)}</button>
+          </div>
+        `;
+      } else {
+        mobEl.classList.add('hidden');
+      }
+
+      // Simulated Active Page Body & Route Breadcrumb Feedback
+      const segments = state.activeRoute.split('/').filter(Boolean);
+      const bodyEl = document.getElementById('preview-page-body');
+      bodyEl.className = `p-6 sm:p-10 rounded-b-3xl space-y-6 ${light ? 'bg-slate-50 text-slate-900' : 'bg-[#0a0f1d] text-white'}`;
+      bodyEl.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <nav aria-label="Active route breadcrumb" class="flex items-center gap-1.5 text-xs font-mono ${light ? 'text-slate-500' : 'text-slate-400'}">
+            <span>${escapeHTML(p.brand)}</span>
+            ${segments.map(seg => `<span>/</span><span class="${light ? 'text-slate-900' : 'text-white'} font-semibold">${escapeHTML(seg)}</span>`).join('')}
+          </nav>
+          <span class="font-mono text-[11px] px-2.5 py-1 rounded-full ${light ? 'bg-cyan-100 text-cyan-800' : 'accent-soft-bg accent-text border accent-border'}">
+            ${compact ? 'Responsive Drawer Pattern' : 'Desktop Mega-Menu Active'}
+          </span>
+        </div>
+
+        <div class="rounded-2xl border p-6 space-y-3 ${light ? 'bg-white border-slate-200' : 'bg-slate-900/60 border-white/10'}">
+          <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight">Route Active: <code class="font-mono accent-text">${escapeHTML(state.activeRoute)}</code></h2>
+          <p class="text-xs sm:text-sm ${light ? 'text-slate-600' : 'text-slate-400'} leading-relaxed max-w-2xl">
+            Interact with the navigation bar above! Notice how hovering or clicking top-level categories opens mega disclosures with a <strong class="${light ? 'text-slate-900' : 'text-slate-200'}">140ms diagonal exit tolerance</strong>, switching to <strong class="${light ? 'text-slate-900' : 'text-slate-200'}">Tablet / Mobile</strong> swaps cleanly into accordion drawers, and pressing <kbd class="px-1.5 py-0.5 rounded bg-black/20 font-mono text-[11px]">/</kbd> opens global search.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+          <div class="rounded-xl border p-4 ${light ? 'bg-white border-slate-200' : 'bg-slate-900/45 border-white/10'}">
+            <div class="font-bold mb-1">Hick's Law Slot Limit</div>
+            <p class="${light ? 'text-slate-600' : 'text-slate-400'}">Top bar holds at most 4 concise anchors so primary decision latency stays minimal.</p>
+          </div>
+          <div class="rounded-xl border p-4 ${light ? 'bg-white border-slate-200' : 'bg-slate-900/45 border-white/10'}">
+            <div class="font-bold mb-1">WAI-ARIA Disclosure</div>
+            <p class="${light ? 'text-slate-600' : 'text-slate-400'}">Dropdown buttons expose explicit <code>aria-expanded</code> rather than abusing <code>role="menu"</code> on links.</p>
+          </div>
+          <div class="rounded-xl border p-4 ${light ? 'bg-white border-slate-200' : 'bg-slate-900/45 border-white/10'}">
+            <div class="font-bold mb-1">Multi-Surface Contrast</div>
+            <p class="${light ? 'text-slate-600' : 'text-slate-400'}">Preview light paper chrome vs. translucent obsidian glass without losing focus clarity.</p>
+          </div>
+        </div>
+      `;
+
+      if (window.lucide) lucide.createIcons({ nodes: [frame] });
+
+      // Bind dynamic header interactions cleanly
+      const dismissBtn = document.getElementById('dismiss-ribbon-btn');
+      if (dismissBtn) {
+        dismissBtn.onclick = () => {
+          state.showRibbon = false;
+          playTone(440);
+          renderControls();
+          renderPreviewFrame();
+          showToast('Announcement ribbon dismissed');
+        };
+      }
+
+      const mobBtn = document.getElementById('mobile-menu-btn');
+      if (mobBtn) {
+        mobBtn.onclick = () => {
+          state.mobileOpen = !state.mobileOpen;
+          playTone(state.mobileOpen ? 580 : 440);
+          renderPreviewFrame();
+        };
+      }
+
+      const preCmd = document.getElementById('preview-cmd-btn');
+      if (preCmd) preCmd.onclick = openCmdModal;
+    }
+
+    // ==============================
+    // Hover-Intent Mega Menu Wiring
+    // ==============================
+    const headerWrapper = document.getElementById('preview-header-wrapper');
+    headerWrapper.addEventListener('pointerover', e => {
+      if (isCompactViewport()) return;
+      const trig = e.target.closest('[data-mega-trigger]');
+      if (trig) {
+        clearTimeout(state.hoverCloseTimer);
+        const id = trig.dataset.megaTrigger;
+        if (state.openMegaId !== id) {
+          state.openMegaId = id;
+          renderPreviewFrame();
+        }
+        return;
+      }
+      if (e.target.closest('#mega-dropdown-panel')) {
+        clearTimeout(state.hoverCloseTimer);
+      }
+    });
+
+    headerWrapper.addEventListener('pointerout', e => {
+      if (isCompactViewport() || !state.openMegaId) return;
+      const related = e.relatedTarget;
+      if (related && headerWrapper.contains(related)) return;
+      clearTimeout(state.hoverCloseTimer);
+      state.hoverCloseTimer = setTimeout(() => {
+        state.openMegaId = null;
+        renderPreviewFrame();
+      }, 140);
+    });
+
+    document.getElementById('preview-frame').addEventListener('click', e => {
+      const trig = e.target.closest('[data-mega-trigger]');
+      if (trig) {
+        const id = trig.dataset.megaTrigger;
+        state.openMegaId = state.openMegaId === id ? null : id;
+        playTone(540);
+        renderPreviewFrame();
+        return;
+      }
+
+      const mobAcc = e.target.closest('[data-mob-acc]');
+      if (mobAcc) {
+        const id = mobAcc.dataset.mobAcc;
+        if (state.mobileAccordions.has(id)) state.mobileAccordions.delete(id);
+        else state.mobileAccordions.add(id);
+        playTone(500);
+        renderPreviewFrame();
+        return;
+      }
+
+      const routeEl = e.target.closest('[data-route]');
+      if (routeEl) {
+        state.activeRoute = routeEl.dataset.route;
+        state.openMegaId = null;
+        state.mobileOpen = false;
+        playTone(620);
+        renderPreviewFrame();
+        showToast(`Navigated to ${state.activeRoute}`, 'navigation');
+      }
+    });
+
+    // ==============================
+    // Command Palette Modal
+    // ==============================
+    function getAllPresetRoutes() {
+      const p = getPreset();
+      const routes = [];
+      p.navItems.forEach(item => {
+        if (item.hasMega) {
+          item.links.forEach(l => routes.push({ label: l.title, group: item.label, path: l.path }));
+          routes.push({ label: item.promo.title, group: 'Featured', path: item.promo.path });
+        } else {
+          routes.push({ label: item.label, group: 'Top Level', path: item.path });
+        }
+      });
+      return routes;
+    }
+
+    function renderCmdResults() {
+      const q = state.cmdQuery.trim().toLowerCase();
+      const matches = getAllPresetRoutes().filter(r =>
+        !q || r.label.toLowerCase().includes(q) || r.path.toLowerCase().includes(q) || r.group.toLowerCase().includes(q)
+      );
+      const container = document.getElementById('cmd-results');
+      if (matches.length === 0) {
+        container.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">No routes match "${escapeHTML(q)}".</div>`;
+        return;
+      }
+      container.innerHTML = matches.map(m => `
+        <button type="button" data-cmd-path="${escapeHTML(m.path)}" class="w-full px-3 py-2.5 rounded-xl flex items-center justify-between gap-2 text-left hover:bg-white/10 transition cursor-pointer">
+          <div>
+            <div class="text-xs font-semibold text-white">${escapeHTML(m.label)}</div>
+            <div class="font-mono text-[10px] text-slate-400">${escapeHTML(m.path)}</div>
+          </div>
+          <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-white/5 text-slate-300">${escapeHTML(m.group)}</span>
+        </button>
+      `).join('');
+    }
+
+    function openCmdModal() {
+      state.cmdOpen = true;
+      state.cmdQuery = '';
+      state.lastFocusedEl = document.activeElement;
+      document.getElementById('cmd-input').value = '';
+      renderCmdResults();
+      const backdrop = document.getElementById('cmd-backdrop');
+      const modal = document.getElementById('cmd-modal');
+      backdrop.classList.remove('hidden');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      requestAnimationFrame(() => backdrop.classList.remove('opacity-0'));
+      document.getElementById('cmd-input').focus();
+      playTone(580);
+    }
+
+    function closeCmdModal() {
+      if (!state.cmdOpen) return;
+      state.cmdOpen = false;
+      const backdrop = document.getElementById('cmd-backdrop');
+      const modal = document.getElementById('cmd-modal');
+      backdrop.classList.add('opacity-0');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      setTimeout(() => backdrop.classList.add('hidden'), 200);
+      if (state.lastFocusedEl && typeof state.lastFocusedEl.focus === 'function') {
+        state.lastFocusedEl.focus();
+      }
+    }
+
+    // ==============================
+    // Top Studio Controls Wiring
+    // ==============================
+    document.getElementById('preset-tabs').addEventListener('click', e => {
+      const btn = e.target.closest('[data-preset]');
+      if (!btn) return;
+      state.presetKey = btn.dataset.preset;
+      state.activeRoute = getPreset().activePath;
+      state.openMegaId = null;
+      state.mobileOpen = false;
+      playTone(540);
+      renderControls();
+      renderPreviewFrame();
+    });
+
+    document.getElementById('viewport-group').addEventListener('click', e => {
+      const btn = e.target.closest('[data-vp]');
+      if (!btn) return;
+      state.viewport = btn.dataset.vp;
+      state.openMegaId = null;
+      state.mobileOpen = btn.dataset.vp === 'mobile';
+      playTone(520);
+      renderControls();
+      renderPreviewFrame();
+    });
+
+    document.getElementById('surface-group').addEventListener('click', e => {
+      const btn = e.target.closest('[data-surf]');
+      if (!btn) return;
+      state.surface = btn.dataset.surf;
+      playTone(520);
+      renderControls();
+      renderPreviewFrame();
+    });
+
+    document.getElementById('banner-toggle').addEventListener('click', () => {
+      state.showRibbon = !state.showRibbon;
+      playTone(500);
+      renderControls();
+      renderPreviewFrame();
+    });
+
+    document.getElementById('open-cmd-btn').addEventListener('click', openCmdModal);
+    document.getElementById('close-cmd-btn').addEventListener('click', closeCmdModal);
+    document.getElementById('cmd-backdrop').addEventListener('click', closeCmdModal);
+
+    document.getElementById('cmd-input').addEventListener('input', e => {
+      state.cmdQuery = e.target.value;
+      renderCmdResults();
+    });
+
+    document.getElementById('cmd-results').addEventListener('click', e => {
+      const btn = e.target.closest('[data-cmd-path]');
+      if (!btn) return;
+      state.activeRoute = btn.dataset.cmdPath;
+      closeCmdModal();
+      playTone(660);
+      renderPreviewFrame();
+      showToast(`Jumped to ${state.activeRoute}`, 'navigation');
+    });
+
+    document.getElementById('sound-toggle').addEventListener('click', () => {
+      state.soundEnabled = !state.soundEnabled;
+      const btn = document.getElementById('sound-toggle');
+      const wrap = document.getElementById('sound-icon-wrap');
+      btn.setAttribute('aria-pressed', String(state.soundEnabled));
+      wrap.innerHTML = `<i data-lucide="${state.soundEnabled ? 'volume-2' : 'volume-x'}" class="w-4 h-4 ${state.soundEnabled ? 'accent-text' : 'text-slate-400'}" aria-hidden="true"></i>`;
+      if (window.lucide) lucide.createIcons({ nodes: [btn] });
+      if (state.soundEnabled) playTone(660);
+      showToast(state.soundEnabled ? 'Tactile Web Audio enabled' : 'Sound muted', state.soundEnabled ? 'volume-2' : 'volume-x');
+    });
+
+    document.addEventListener('click', e => {
+      if (state.openMegaId && !e.target.closest('#preview-header-wrapper')) {
+        state.openMegaId = null;
+        renderPreviewFrame();
+      }
+    });
+
+    document.addEventListener('keydown', e => {
+      const tag = document.activeElement.tagName;
+      const editing = tag === 'INPUT' || tag === 'TEXTAREA';
+
+      if (e.key === 'Escape') {
+        if (state.cmdOpen) closeCmdModal();
+        else if (state.openMegaId || state.mobileOpen) {
+          state.openMegaId = null;
+          state.mobileOpen = false;
+          renderPreviewFrame();
+        }
+      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (state.cmdOpen) closeCmdModal();
+        else openCmdModal();
+      } else if (!editing && e.key === '/') {
+        e.preventDefault();
+        openCmdModal();
+      } else if (!editing && !state.cmdOpen && (e.key === 'v' || e.key === 'V')) {
+        const idx = VIEWPORTS.findIndex(v => v.id === state.viewport);
+        const next = VIEWPORTS[(idx + 1) % VIEWPORTS.length];
+        state.viewport = next.id;
+        state.openMegaId = null;
+        state.mobileOpen = next.id === 'mobile';
+        playTone(520);
+        renderControls();
+        renderPreviewFrame();
+      }
+    });
+
+    // Boot
+    renderControls();
+    renderPreviewFrame();
+    if (window.lucide) lucide.createIcons();
+  </script>
+</body>
+</html>
