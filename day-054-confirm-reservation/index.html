@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Day 054 &mdash; Confirm &amp; Reservation Verification Studio</title>
+  <meta name="description" content="Day 054 of Daily UI/UX & Frontend Challenge: Interactive Confirm & Reservation Verification Studio with 3 booking scenarios, live 10-minute hold timer, transparent fee & add-on ledger, destructive release guard modal, QR digital pass, and .ICS calendar export." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --accent: #10b981;
+      --accent-soft: rgba(16, 185, 129, 0.14);
+      --accent-border: rgba(16, 185, 129, 0.38);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      background-color: #060911;
+      color: #f8fafc;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-image:
+        radial-gradient(circle at 15% 10%, var(--accent-soft), transparent 40%),
+        radial-gradient(circle at 85% 80%, rgba(59, 130, 246, 0.08), transparent 42%),
+        radial-gradient(rgba(148, 163, 184, 0.10) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 24px 24px;
+      min-height: 100vh;
+    }
+
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .accent-text { color: var(--accent); }
+    .accent-bg { background-color: var(--accent); }
+    .accent-soft-bg { background-color: var(--accent-soft); }
+    .accent-border { border-color: var(--accent-border); }
+
+    *:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #070a12; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.24); border-radius: 999px; }
+
+    @media print {
+      body { background: #ffffff !important; background-image: none !important; color: #0f172a !important; }
+      .no-print { display: none !important; }
+      #reservation-stage, #reservation-stage * { color: #0f172a !important; background: transparent !important; border-color: #cbd5e1 !important; box-shadow: none !important; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .animate-pulse { animation: none !important; }
+      * { transition: none !important; }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-emerald-500/30 selection:text-white">
+  <a href="#reservation-stage" class="no-print sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-slate-900 focus:text-white focus:border focus:border-emerald-400">
+    Skip to Reservation Verification
+  </a>
+
+  <!-- Header -->
+  <header class="no-print sticky top-0 z-30 border-b border-white/10 bg-[#070a12]/90 backdrop-blur-xl">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <div class="w-10 h-10 rounded-xl accent-soft-bg border accent-border flex items-center justify-center">
+          <i data-lucide="calendar-check-2" class="w-5 h-5 accent-text" aria-hidden="true"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-mono text-[11px] uppercase tracking-wider px-2 py-0.5 rounded-full accent-soft-bg accent-text border accent-border font-semibold">Day 054</span>
+            <span class="text-xs text-slate-400 hidden sm:inline">Daily UI/UX &amp; Frontend Challenge</span>
+          </div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white mt-0.5">Confirm &amp; Reservation Verification Studio</h1>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5 flex-wrap">
+        <!-- Live Hold Clock Pill -->
+        <div id="hold-pill" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/35 text-xs font-mono text-amber-200">
+          <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          <span>Rate Hold: <strong id="hold-clock" class="tabular-nums text-white">09:45</strong></span>
+        </div>
+
+        <!-- Sound FX Opt-in -->
+        <button
+          id="sound-toggle"
+          type="button"
+          aria-pressed="false"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-white/10 bg-slate-900/80 text-slate-300 hover:bg-slate-800 transition cursor-pointer"
+          title="Toggle subtle Web Audio cues"
+        >
+          <span id="sound-icon-wrap" class="inline-flex"><i data-lucide="volume-x" class="w-4 h-4 text-slate-400" aria-hidden="true"></i></span>
+          <span class="hidden md:inline">Sound</span>
+        </button>
+
+        <a
+          href="https://github.com/ketanchandekar26/daily-uiux-design/tree/main/day-054-confirm-reservation"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-white/10 bg-white/5 text-slate-200 hover:bg-white/10 transition"
+        >
+          <i data-lucide="github" class="w-4 h-4" aria-hidden="true"></i>
+          <span class="hidden lg:inline">Docs</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+    <!-- Scenario Selector Bar -->
+    <section aria-label="Booking Scenario Switcher" class="no-print rounded-2xl border border-white/10 bg-slate-900/65 backdrop-blur-xl p-4 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-2 flex-wrap">
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mr-1">Booking Type</span>
+        <div id="scenario-tabs" role="tablist" aria-label="Reservation types" class="flex items-center gap-1.5 flex-wrap"></div>
+      </div>
+
+      <button id="reset-demo-btn" type="button" class="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium text-slate-200 cursor-pointer">
+        Reset Review Flow
+      </button>
+    </section>
+
+    <!-- Primary Confirmation Verification Workspace -->
+    <section id="reservation-stage" aria-label="Reservation Details and Verification" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Populated dynamically based on phase ('review' | 'confirmed' | 'cancelled') -->
+    </section>
+  </main>
+
+  <footer class="no-print max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 border-t border-white/10 mt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+    <p>Day 054 &mdash; Confirm &amp; Reservation Verification Studio &middot; Semantic HTML5, Zero-Surprise Fee Audit &amp; `.ICS` Pass Export.</p>
+    <div class="flex items-center gap-4 font-mono">
+      <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-200">Esc</kbd> Close Guard Modal</span>
+      <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-200">Ctrl+P</kbd> Print Pass</span>
+    </div>
+  </footer>
+
+  <!-- Destructive Cancel / Release Guard Modal -->
+  <div id="guard-backdrop" class="no-print fixed inset-0 z-40 bg-black/75 backdrop-blur-sm hidden opacity-0 transition-opacity duration-200" aria-hidden="true"></div>
+  <div
+    id="guard-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="guard-title"
+    class="no-print fixed inset-0 z-50 hidden items-center justify-center p-4"
+  >
+    <div class="w-full max-w-md rounded-3xl bg-[#0b101d] border border-rose-500/35 shadow-2xl overflow-hidden">
+      <div class="p-6 space-y-4">
+        <div class="w-11 h-11 rounded-2xl bg-rose-500/15 border border-rose-500/35 flex items-center justify-center">
+          <i data-lucide="alert-triangle" class="w-5 h-5 text-rose-400" aria-hidden="true"></i>
+        </div>
+        <div class="space-y-1.5">
+          <h2 id="guard-title" class="text-base font-bold text-white">Release Held Reservation?</h2>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            Releasing your current rate lock returns inventory back to the public queue and clears your selected add-ons. Are you sure you want to cancel?
+          </p>
+        </div>
+        <div class="flex items-center justify-end gap-2.5 pt-2">
+          <button type="button" id="keep-hold-btn" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-white cursor-pointer">
+            Keep Hold Active
+          </button>
+          <button type="button" id="confirm-release-btn" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-bold text-white cursor-pointer">
+            Yes, Release Hold
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Toast Region -->
+  <div id="toast-region" aria-live="polite" aria-atomic="true" class="no-print fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    // ==============================
+    // Reservation Scenarios
+    // ==============================
+    const SCENARIOS = {
+      hotel: {
+        id: 'hotel',
+        tabLabel: 'Boutique Hotel',
+        icon: 'bed-double',
+        badge: 'Luxury Hospitality',
+        venue: 'Kuroshio Timber Suite',
+        subtitle: 'Higashiyama Ward, Kyoto · Garden View Balcony',
+        checkInLabel: 'Check-In',
+        checkInVal: 'Tue, Dec 22 · 15:00',
+        checkOutLabel: 'Check-Out',
+        checkOutVal: 'Fri, Dec 25 · 11:00 (3 Nights)',
+        policy: 'Free cancellation until Dec 20, 18:00 JST. Zero surprise resort fees.',
+        payMethod: 'Visa Corporate •••• 4242 (No charge until verify)',
+        baseLabel: '3 Nights × $240',
+        basePrice: 720,
+        taxFee: 86,
+        icsStart: '20261222T150000',
+        icsEnd: '20261225T110000',
+        addons: [
+          { id: 'breakfast', label: 'Daily Artisan Breakfast (+$45)', price: 45, enabled: true },
+          { id: 'transfer',  label: 'Private Rail Station Transfer (+$60)', price: 60, enabled: false }
+        ]
+      },
+      flight: {
+        id: 'flight',
+        tabLabel: 'Express Flight',
+        icon: 'plane-takeoff',
+        badge: 'Aviation Boarding',
+        venue: 'Aether Air Flight AE-402',
+        subtitle: 'Mumbai (BOM) -> Singapore (SIN) · Non-Stop Airbus A350',
+        checkInLabel: 'Departure',
+        checkInVal: 'Wed, Dec 23 · 08:35 IST (T2)',
+        checkOutLabel: 'Arrival',
+        checkOutVal: 'Wed, Dec 23 · 16:45 SGT · Seat 14A',
+        policy: '24-hour full refund guarantee + free date swap once.',
+        payMethod: 'Apple Pay / Mastercard •••• 9918',
+        baseLabel: 'Priority Economy Fare (1 Adult)',
+        basePrice: 410,
+        taxFee: 54,
+        icsStart: '20261223T083500',
+        icsEnd: '20261223T164500',
+        addons: [
+          { id: 'baggage', label: 'Extra 23kg Checked Bag (+$40)', price: 40, enabled: false },
+          { id: 'lounge',  label: 'BOM T2 Executive Lounge Pass (+$35)', price: 35, enabled: true }
+        ]
+      },
+      dining: {
+        id: 'dining',
+        tabLabel: 'Chef Tasting Table',
+        icon: 'utensils',
+        badge: 'Fine Dining',
+        venue: 'Osteria Ember · Waterfront Room',
+        subtitle: '7-Course Winter Hearth Menu · Corner Booth #04',
+        checkInLabel: 'Seating Time',
+        checkInVal: 'Thu, Dec 24 · 19:30 Local',
+        checkOutLabel: 'Party Size',
+        checkOutVal: '4 Guests · Indoor Sommelier Wing',
+        policy: 'Complimentary reschedule up to 6 hours prior to seating.',
+        payMethod: 'Table Deposit Hold ($0 charged today)',
+        baseLabel: '4 Guests Tasting Deposit',
+        basePrice: 320,
+        taxFee: 32,
+        icsStart: '20261224T193000',
+        icsEnd: '20261224T220000',
+        addons: [
+          { id: 'pairing', label: 'Zero-Proof Botanical Pairing (+$85)', price: 85, enabled: true },
+          { id: 'cake',    label: 'Celebration Dessert Platter (+$28)', price: 28, enabled: false }
+        ]
+      }
+    };
+
+    // ==============================
+    // Application State
+    // ==============================
+    const state = {
+      scenarioKey: 'hotel',
+      phase: 'review', // 'review' | 'confirmed' | 'cancelled'
+      guestName: 'Ketan Chandekar',
+      guestEmail: 'ketan@studio.dev',
+      specialNote: 'Quiet corner room preferred if available.',
+      policyAgreed: true,
+      holdSeconds: 585,
+      confCode: 'RES-8K49M',
+      soundEnabled: false,
+      modalOpen: false,
+      lastFocusedEl: null,
+      addonState: {
+        hotel:  { breakfast: true, transfer: false },
+        flight: { baggage: false, lounge: true },
+        dining: { pairing: true, cake: false }
+      }
+    };
+
+    // ==============================
+    // Utilities
+    // ==============================
+    function escapeHTML(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function fmtClock(secs) {
+      const s = Math.max(0, secs);
+      const m = Math.floor(s / 60);
+      const rem = s % 60;
+      return `${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+    }
+
+    function getScenario() {
+      return SCENARIOS[state.scenarioKey] || SCENARIOS.hotel;
+    }
+
+    function computeTotals() {
+      const sc = getScenario();
+      const map = state.addonState[sc.id];
+      const addonsTotal = sc.addons.reduce((sum, a) => sum + (map[a.id] ? a.price : 0), 0);
+      const total = sc.basePrice + addonsTotal + sc.taxFee;
+      return { base: sc.basePrice, addons: addonsTotal, taxes: sc.taxFee, total };
+    }
+
+    let audioCtx = null;
+    function playTone(freq = 560, duration = 0.05) {
+      if (!state.soundEnabled) return;
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        if (!audioCtx) audioCtx = new Ctx();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.035, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (_) {}
+    }
+
+    function showToast(msg, icon = 'check-circle-2') {
+      const region = document.getElementById('toast-region');
+      const el = document.createElement('div');
+      el.className = 'pointer-events-auto flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-slate-900/95 border border-white/15 shadow-2xl text-xs font-medium text-white transition-all duration-200 translate-y-2 opacity-0';
+      el.innerHTML = `<i data-lucide="${icon}" class="w-4 h-4 accent-text shrink-0" aria-hidden="true"></i><span>${escapeHTML(msg)}</span>`;
+      region.appendChild(el);
+      if (window.lucide) lucide.createIcons({ nodes: [el] });
+      requestAnimationFrame(() => el.classList.remove('translate-y-2', 'opacity-0'));
+      setTimeout(() => {
+        el.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => el.remove(), 220);
+      }, 2400);
+    }
+
+    function buildQRMatrixSVG() {
+      // Deterministic crisp 7x7 vector pass pattern
+      const cells = [
+        [1,1,1,0,1,1,1],
+        [1,0,1,1,1,0,1],
+        [1,1,1,0,1,1,1],
+        [0,1,0,1,0,1,0],
+        [1,1,1,0,1,0,1],
+        [1,0,1,1,0,1,0],
+        [1,1,1,0,1,1,1]
+      ];
+      let rects = '';
+      cells.forEach((row, r) => row.forEach((val, c) => {
+        if (val) rects += `<rect x="${c * 8 + 4}" y="${r * 8 + 4}" width="6.5" height="6.5" rx="1.2" fill="#0f172a" />`;
+      }));
+      return `<svg viewBox="0 0 64 64" width="76" height="76" class="rounded-xl bg-white p-1.5 shadow" role="img" aria-label="Check-in digital QR pass">${rects}</svg>`;
+    }
+
+    function downloadICS() {
+      const sc = getScenario();
+      const ics = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//DailyUIUX//Day054//EN',
+        'BEGIN:VEVENT',
+        `UID:${state.confCode}@dailyuiux.dev`,
+        `SUMMARY:${sc.venue} (${state.confCode})`,
+        `DESCRIPTION:Guest: ${state.guestName.replace(/[\r\n]+/g, ' ')} | ${sc.subtitle}`,
+        `DTSTART:${sc.icsStart}`,
+        `DTEND:${sc.icsEnd}`,
+        'END:VEVENT',
+        'END:VCALENDAR'
+      ].join('\r\n');
+      const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${state.confCode}.ics`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      playTone(680);
+      showToast(`Exported ${state.confCode}.ics calendar invite`, 'calendar-plus');
+    }
+
+    // ==============================
+    // Renderers
+    // ==============================
+    function renderTopBar() {
+      document.getElementById('scenario-tabs').innerHTML = Object.values(SCENARIOS).map(sc => {
+        const active = state.scenarioKey === sc.id;
+        return `
+          <button
+            type="button"
+            role="tab"
+            aria-selected="${active}"
+            data-scenario="${sc.id}"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${active ? 'accent-bg text-slate-950 shadow' : 'bg-white/5 text-slate-300 hover:bg-white/10 border border-white/5'}"
+          >
+            <i data-lucide="${sc.icon}" class="w-3.5 h-3.5" aria-hidden="true"></i>
+            <span>${sc.tabLabel}</span>
+          </button>
+        `;
+      }).join('');
+
+      const holdPill = document.getElementById('hold-pill');
+      holdPill.classList.toggle('hidden', state.phase !== 'review');
+      document.getElementById('hold-clock').textContent = fmtClock(state.holdSeconds);
+    }
+
+    function renderStage() {
+      const sc = getScenario();
+      const t = computeTotals();
+      const map = state.addonState[sc.id];
+      const stage = document.getElementById('reservation-stage');
+
+      if (state.phase === 'cancelled') {
+        stage.innerHTML = `
+          <div class="lg:col-span-12 rounded-3xl border border-white/12 bg-slate-900/70 backdrop-blur-xl p-10 text-center max-w-xl mx-auto space-y-4 shadow-2xl">
+            <div class="w-14 h-14 rounded-2xl bg-slate-800 border border-white/10 flex items-center justify-center mx-auto">
+              <i data-lucide="rotate-ccw" class="w-6 h-6 text-slate-300" aria-hidden="true"></i>
+            </div>
+            <h2 class="text-xl font-bold text-white">Hold Safely Released</h2>
+            <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">
+              Your held inventory for <strong class="text-slate-200">${escapeHTML(sc.venue)}</strong> has been returned with zero charge. Want to re-verify or test another scenario?
+            </p>
+            <button type="button" id="restore-hold-btn" class="accent-bg hover:brightness-110 text-slate-950 px-5 py-2.5 rounded-xl text-xs font-bold cursor-pointer">
+              Restore Booking Review
+            </button>
+          </div>
+        `;
+        document.getElementById('restore-hold-btn').onclick = () => {
+          state.phase = 'review';
+          state.holdSeconds = 585;
+          renderTopBar();
+          renderStage();
+          showToast('Reservation hold restored for review');
+        };
+        if (window.lucide) lucide.createIcons();
+        return;
+      }
+
+      if (state.phase === 'confirmed') {
+        stage.innerHTML = `
+          <div class="lg:col-span-12 max-w-3xl mx-auto w-full rounded-3xl border border-emerald-500/40 bg-slate-900/85 backdrop-blur-2xl overflow-hidden shadow-2xl">
+            <div class="bg-emerald-500/15 border-b border-emerald-500/30 px-6 sm:px-8 py-5 flex flex-wrap items-center justify-between gap-4">
+              <div class="flex items-center gap-3.5">
+                <div class="w-11 h-11 rounded-2xl accent-bg text-slate-950 flex items-center justify-center shadow-lg">
+                  <i data-lucide="badge-check" class="w-6 h-6" aria-hidden="true"></i>
+                </div>
+                <div>
+                  <span class="font-mono text-[11px] uppercase tracking-wider accent-text font-bold">Reservation Confirmed</span>
+                  <h2 class="text-lg sm:text-xl font-extrabold text-white">Booking Verified &amp; Locked</h2>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <span class="font-mono text-sm font-bold px-3 py-1.5 rounded-xl bg-slate-950/80 border border-white/15 text-white">${state.confCode}</span>
+                <button type="button" id="copy-code-btn" class="p-2 rounded-xl bg-white/10 hover:bg-white/15 text-white cursor-pointer" aria-label="Copy confirmation code">
+                  <i data-lucide="copy" class="w-4 h-4" aria-hidden="true"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="p-6 sm:p-8 space-y-6">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-5 pb-6 border-b border-white/10">
+                <div class="space-y-1">
+                  <div class="font-mono text-[11px] accent-text uppercase font-semibold">${escapeHTML(sc.badge)}</div>
+                  <h3 class="text-xl font-extrabold text-white">${escapeHTML(sc.venue)}</h3>
+                  <p class="text-xs sm:text-sm text-slate-300">${escapeHTML(sc.subtitle)}</p>
+                </div>
+                <div class="shrink-0">${buildQRMatrixSVG()}</div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+                <div class="rounded-2xl bg-slate-950/65 border border-white/10 p-3.5">
+                  <div class="text-[10px] font-mono uppercase text-slate-400">${escapeHTML(sc.checkInLabel)}</div>
+                  <div class="font-semibold text-white mt-1">${escapeHTML(sc.checkInVal)}</div>
+                </div>
+                <div class="rounded-2xl bg-slate-950/65 border border-white/10 p-3.5">
+                  <div class="text-[10px] font-mono uppercase text-slate-400">${escapeHTML(sc.checkOutLabel)}</div>
+                  <div class="font-semibold text-white mt-1">${escapeHTML(sc.checkOutVal)}</div>
+                </div>
+                <div class="rounded-2xl bg-slate-950/65 border border-white/10 p-3.5">
+                  <div class="text-[10px] font-mono uppercase text-slate-400">Primary Guest</div>
+                  <div class="font-semibold text-white mt-1">${escapeHTML(state.guestName)}</div>
+                  <div class="text-[11px] text-slate-400 truncate">${escapeHTML(state.guestEmail)}</div>
+                </div>
+              </div>
+
+              <div class="rounded-2xl bg-slate-950/55 border border-white/10 p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div>
+                  <span class="text-slate-400">Total Authorized:</span>
+                  <strong class="font-mono text-base font-extrabold text-white ml-1.5 tabular-nums">$${t.total}.00</strong>
+                </div>
+                <span class="text-emerald-300 font-medium">${escapeHTML(sc.policy)}</span>
+              </div>
+
+              <div class="no-print flex flex-wrap items-center justify-between gap-3 pt-2">
+                <button type="button" id="back-review-btn" class="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-slate-200 cursor-pointer">
+                  Modify / Test Another
+                </button>
+                <div class="flex items-center gap-2.5">
+                  <button type="button" id="export-ics-btn" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-semibold text-white cursor-pointer">
+                    <i data-lucide="calendar-plus" class="w-4 h-4 accent-text" aria-hidden="true"></i>
+                    <span>Add to Calendar (.ICS)</span>
+                  </button>
+                  <button type="button" id="print-pass-btn" class="accent-bg hover:brightness-110 text-slate-950 inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold cursor-pointer">
+                    <i data-lucide="printer" class="w-4 h-4" aria-hidden="true"></i>
+                    <span>Print Pass</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+
+        document.getElementById('copy-code-btn').onclick = async () => {
+          try {
+            await navigator.clipboard.writeText(state.confCode);
+            playTone(680);
+            showToast(`Copied ${state.confCode}`);
+          } catch (_) {}
+        };
+        document.getElementById('export-ics-btn').onclick = downloadICS;
+        document.getElementById('print-pass-btn').onclick = () => window.print();
+        document.getElementById('back-review-btn').onclick = () => {
+          state.phase = 'review';
+          state.holdSeconds = 585;
+          renderTopBar();
+          renderStage();
+        };
+        if (window.lucide) lucide.createIcons();
+        return;
+      }
+
+      // 'review' phase: Split Verification Workbench & Fare Audit
+      stage.innerHTML = `
+        <!-- Left 7 Cols: Itinerary Verification & Guest Edit -->
+        <div class="lg:col-span-7 space-y-5">
+          <!-- Itinerary Card -->
+          <div class="rounded-3xl border border-white/12 bg-slate-900/75 backdrop-blur-xl p-6 space-y-5 shadow-xl">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <span class="font-mono text-[11px] uppercase tracking-wider accent-text font-semibold">Step 2 of 2 &middot; Final Verification</span>
+                <h2 class="text-xl font-extrabold text-white mt-0.5">${escapeHTML(sc.venue)}</h2>
+                <p class="text-xs sm:text-sm text-slate-400 mt-0.5">${escapeHTML(sc.subtitle)}</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-[10px] font-mono bg-white/5 border border-white/10 text-slate-300 shrink-0">${escapeHTML(sc.badge)}</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div class="rounded-2xl bg-slate-950/65 border border-white/10 p-3.5">
+                <div class="text-[10px] font-mono uppercase text-slate-400">${escapeHTML(sc.checkInLabel)}</div>
+                <div class="font-bold text-white mt-1">${escapeHTML(sc.checkInVal)}</div>
+              </div>
+              <div class="rounded-2xl bg-slate-950/65 border border-white/10 p-3.5">
+                <div class="text-[10px] font-mono uppercase text-slate-400">${escapeHTML(sc.checkOutLabel)}</div>
+                <div class="font-bold text-white mt-1">${escapeHTML(sc.checkOutVal)}</div>
+              </div>
+            </div>
+
+            <!-- Add-On Toggles -->
+            <div class="space-y-2 pt-1">
+              <div class="text-xs font-semibold text-slate-300">Optional Enhancements Before Lock-In</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                ${sc.addons.map(a => `
+                  <label class="flex items-center gap-2.5 rounded-xl border p-3 text-xs cursor-pointer transition ${map[a.id] ? 'accent-soft-bg accent-border text-white' : 'bg-slate-950/60 border-white/10 text-slate-300'}">
+                    <input type="checkbox" data-addon="${a.id}" ${map[a.id] ? 'checked' : ''} class="rounded border-white/20 bg-slate-950 accent-emerald-500 cursor-pointer" />
+                    <span class="font-medium">${escapeHTML(a.label)}</span>
+                  </label>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+
+          <!-- Guest & Confirmation Contact Card -->
+          <div class="rounded-3xl border border-white/12 bg-slate-900/75 backdrop-blur-xl p-6 space-y-4 shadow-xl">
+            <h2 class="text-sm font-bold text-white flex items-center gap-2">
+              <i data-lucide="user-check" class="w-4 h-4 accent-text" aria-hidden="true"></i>
+              <span>Verify Guest &amp; Receipt Delivery</span>
+            </h2>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="guest-name-input" class="block text-[11px] font-medium text-slate-400 mb-1">Full Legal Name (matches ID)</label>
+                <input id="guest-name-input" type="text" value="${escapeHTML(state.guestName)}" class="w-full px-3 py-2 rounded-xl bg-slate-950/90 border border-white/10 text-xs text-white" />
+              </div>
+              <div>
+                <label for="guest-email-input" class="block text-[11px] font-medium text-slate-400 mb-1">Pass Delivery Email</label>
+                <input id="guest-email-input" type="email" value="${escapeHTML(state.guestEmail)}" class="w-full px-3 py-2 rounded-xl bg-slate-950/90 border border-white/10 text-xs text-white" />
+              </div>
+            </div>
+
+            <div>
+              <label for="special-note-input" class="block text-[11px] font-medium text-slate-400 mb-1">Accessibility or Special Arrival Note</label>
+              <input id="special-note-input" type="text" value="${escapeHTML(state.specialNote)}" class="w-full px-3 py-2 rounded-xl bg-slate-950/90 border border-white/10 text-xs text-white" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Right 5 Cols: Transparent Ledger & Confirm CTA -->
+        <aside class="lg:col-span-5 rounded-3xl border border-white/12 bg-slate-900/80 backdrop-blur-2xl p-6 space-y-5 shadow-2xl">
+          <h2 class="text-sm font-bold text-white flex items-center gap-2">
+            <i data-lucide="shield-check" class="w-4 h-4 accent-text" aria-hidden="true"></i>
+            <span>Zero-Surprise Summary</span>
+          </h2>
+
+          <dl class="space-y-2.5 text-xs tabular-nums pb-4 border-b border-white/10">
+            <div class="flex justify-between text-slate-300"><dt>${escapeHTML(sc.baseLabel)}</dt><dd class="font-mono">$${t.base}.00</dd></div>
+            <div class="flex justify-between text-slate-300"><dt>Selected Add-Ons</dt><dd class="font-mono">$${t.addons}.00</dd></div>
+            <div class="flex justify-between text-slate-300"><dt>Taxes &amp; Municipal Levies</dt><dd class="font-mono">$${t.taxes}.00</dd></div>
+            <div class="pt-2.5 mt-2 border-t border-white/10 flex justify-between text-base font-extrabold text-white">
+              <dt>Final Guaranteed Total</dt>
+              <dd class="font-mono accent-text">$${t.total}.00</dd>
+            </div>
+          </dl>
+
+          <div class="rounded-2xl bg-emerald-500/10 border border-emerald-500/30 p-3.5 space-y-1.5 text-xs">
+            <div class="font-semibold text-emerald-300 flex items-center gap-1.5">
+              <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span>Flexible Protection Included</span>
+            </div>
+            <p class="text-slate-300 leading-relaxed">${escapeHTML(sc.policy)}</p>
+            <div class="text-[11px] font-mono text-slate-400 pt-1">${escapeHTML(sc.payMethod)}</div>
+          </div>
+
+          <label class="flex items-start gap-2.5 text-xs text-slate-300 cursor-pointer select-none">
+            <input id="agree-policy-chk" type="checkbox" ${state.policyAgreed ? 'checked' : ''} class="mt-0.5 rounded border-white/20 bg-slate-950 accent-emerald-500 cursor-pointer" />
+            <span>I verified my dates, legal guest name, and free cancellation policy window.</span>
+          </label>
+
+          <p id="confirm-error" role="alert" class="hidden text-xs text-rose-400 font-medium"></p>
+
+          <div class="space-y-2.5 pt-1">
+            <button
+              type="button"
+              id="confirm-booking-btn"
+              class="w-full accent-bg hover:brightness-110 text-slate-950 py-3.5 px-5 rounded-xl text-sm font-extrabold shadow-lg transition cursor-pointer flex items-center justify-center gap-2"
+            >
+              <i data-lucide="lock" class="w-4 h-4" aria-hidden="true"></i>
+              <span>Confirm &amp; Lock $${t.total}.00</span>
+            </button>
+
+            <button
+              type="button"
+              id="release-hold-btn"
+              class="w-full py-2.5 px-4 rounded-xl bg-white/5 hover:bg-rose-500/15 border border-white/10 hover:border-rose-500/35 text-xs font-semibold text-slate-300 hover:text-rose-200 transition cursor-pointer"
+            >
+              Release Hold &amp; Cancel
+            </button>
+          </div>
+        </aside>
+      `;
+
+      // Bind interactive handlers inside Review phase
+      stage.querySelectorAll('[data-addon]').forEach(chk => {
+        chk.addEventListener('change', e => {
+          map[chk.dataset.addon] = e.target.checked;
+          playTone(e.target.checked ? 600 : 460);
+          renderStage();
+        });
+      });
+
+      document.getElementById('guest-name-input').addEventListener('input', e => { state.guestName = e.target.value; });
+      document.getElementById('guest-email-input').addEventListener('input', e => { state.guestEmail = e.target.value; });
+      document.getElementById('special-note-input').addEventListener('input', e => { state.specialNote = e.target.value; });
+      document.getElementById('agree-policy-chk').addEventListener('change', e => { state.policyAgreed = e.target.checked; });
+
+      document.getElementById('confirm-booking-btn').onclick = () => {
+        const errEl = document.getElementById('confirm-error');
+        const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(state.guestEmail.trim());
+        if (!state.guestName.trim() || !emailOk) {
+          errEl.textContent = 'Please verify a valid guest name and delivery email above.';
+          errEl.classList.remove('hidden');
+          playTone(320);
+          return;
+        }
+        if (!state.policyAgreed) {
+          errEl.textContent = 'Please confirm you reviewed the itinerary and cancellation terms.';
+          errEl.classList.remove('hidden');
+          playTone(320);
+          return;
+        }
+        state.confCode = 'RES-' + Math.random().toString(36).substring(2, 7).toUpperCase();
+        state.phase = 'confirmed';
+        playTone(760, 0.08);
+        renderTopBar();
+        renderStage();
+        showToast(`Confirmed! Pass ${state.confCode} ready`, 'badge-check');
+      };
+
+      document.getElementById('release-hold-btn').onclick = openGuardModal;
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // ==============================
+    // Destructive Release Guard Modal
+    // ==============================
+    function openGuardModal() {
+      state.modalOpen = true;
+      state.lastFocusedEl = document.activeElement;
+      const backdrop = document.getElementById('guard-backdrop');
+      const modal = document.getElementById('guard-modal');
+      backdrop.classList.remove('hidden');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      requestAnimationFrame(() => backdrop.classList.remove('opacity-0'));
+      document.getElementById('keep-hold-btn').focus();
+      playTone(420);
+    }
+
+    function closeGuardModal() {
+      if (!state.modalOpen) return;
+      state.modalOpen = false;
+      const backdrop = document.getElementById('guard-backdrop');
+      const modal = document.getElementById('guard-modal');
+      backdrop.classList.add('opacity-0');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      setTimeout(() => backdrop.classList.add('hidden'), 200);
+      if (state.lastFocusedEl && typeof state.lastFocusedEl.focus === 'function') {
+        state.lastFocusedEl.focus();
+      }
+    }
+
+    // ==============================
+    // Global Events & Clock
+    // ==============================
+    document.getElementById('scenario-tabs').addEventListener('click', e => {
+      const btn = e.target.closest('[data-scenario]');
+      if (!btn) return;
+      state.scenarioKey = btn.dataset.scenario;
+      state.phase = 'review';
+      state.holdSeconds = 585;
+      playTone(540);
+      renderTopBar();
+      renderStage();
+    });
+
+    document.getElementById('reset-demo-btn').addEventListener('click', () => {
+      state.phase = 'review';
+      state.holdSeconds = 585;
+      state.policyAgreed = true;
+      playTone(500);
+      renderTopBar();
+      renderStage();
+      showToast('Verification flow reset to review stage', 'rotate-ccw');
+    });
+
+    document.getElementById('keep-hold-btn').addEventListener('click', closeGuardModal);
+    document.getElementById('guard-backdrop').addEventListener('click', closeGuardModal);
+    document.getElementById('confirm-release-btn').addEventListener('click', () => {
+      closeGuardModal();
+      state.phase = 'cancelled';
+      playTone(360);
+      renderTopBar();
+      renderStage();
+      showToast('Reservation hold released', 'alert-triangle');
+    });
+
+    document.getElementById('sound-toggle').addEventListener('click', () => {
+      state.soundEnabled = !state.soundEnabled;
+      const btn = document.getElementById('sound-toggle');
+      const wrap = document.getElementById('sound-icon-wrap');
+      btn.setAttribute('aria-pressed', String(state.soundEnabled));
+      wrap.innerHTML = `<i data-lucide="${state.soundEnabled ? 'volume-2' : 'volume-x'}" class="w-4 h-4 ${state.soundEnabled ? 'accent-text' : 'text-slate-400'}" aria-hidden="true"></i>`;
+      if (window.lucide) lucide.createIcons({ nodes: [btn] });
+      if (state.soundEnabled) playTone(660);
+      showToast(state.soundEnabled ? 'Tactile Web Audio enabled' : 'Sound muted', state.soundEnabled ? 'volume-2' : 'volume-x');
+    });
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && state.modalOpen) closeGuardModal();
+    });
+
+    setInterval(() => {
+      if (state.phase !== 'review' || state.holdSeconds <= 0) return;
+      state.holdSeconds--;
+      const el = document.getElementById('hold-clock');
+      if (el) el.textContent = fmtClock(state.holdSeconds);
+    }, 1000);
+
+    // Boot
+    renderTopBar();
+    renderStage();
+    if (window.lucide) lucide.createIcons();
+  </script>
+</body>
+</html>
