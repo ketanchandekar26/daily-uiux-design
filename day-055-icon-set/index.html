@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Day 055 &mdash; Icon Set &amp; Interactive Symbol Studio</title>
+  <meta name="description" content="Day 055 of Daily UI/UX & Frontend Challenge: Interactive 24x24 Vector Icon Set Studio featuring 16 bespoke KitMono symbols, live stroke/size/cap/duotone stylists, 24x24 pixel-grid inspector drawer, SVG/JSX copy, and multi-icon SVG Sprite bundle export." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --accent: #8b5cf6;
+      --accent-soft: rgba(139, 92, 246, 0.16);
+      --accent-border: rgba(139, 92, 246, 0.40);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      background-color: #060911;
+      color: #f8fafc;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-image:
+        radial-gradient(circle at 14% 8%, var(--accent-soft), transparent 40%),
+        radial-gradient(circle at 86% 82%, rgba(6, 182, 212, 0.08), transparent 42%),
+        radial-gradient(rgba(148, 163, 184, 0.10) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 24px 24px;
+      min-height: 100vh;
+    }
+
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .accent-text { color: var(--accent); }
+    .accent-bg { background-color: var(--accent); }
+    .accent-soft-bg { background-color: var(--accent-soft); }
+    .accent-border { border-color: var(--accent-border); }
+
+    *:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #070a12; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.24); border-radius: 999px; }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; animation: none !important; }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-violet-500/30 selection:text-white">
+  <a href="#symbol-matrix" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-slate-900 focus:text-white focus:border focus:border-violet-400">
+    Skip to Symbol Matrix
+  </a>
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 border-b border-white/10 bg-[#070a12]/90 backdrop-blur-xl">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <div class="w-10 h-10 rounded-xl accent-soft-bg border accent-border flex items-center justify-center">
+          <i data-lucide="shapes" class="w-5 h-5 accent-text" aria-hidden="true"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-mono text-[11px] uppercase tracking-wider px-2 py-0.5 rounded-full accent-soft-bg accent-text border accent-border font-semibold">Day 055</span>
+            <span class="text-xs text-slate-400 hidden sm:inline">KitMono 24&times;24 Optical Vector System</span>
+          </div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white mt-0.5">Icon Set &amp; Interactive Symbol Studio</h1>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <!-- Search -->
+        <div class="relative">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true"></i>
+          <input
+            id="icon-search"
+            type="search"
+            placeholder="Search symbols... ( / )"
+            aria-label="Filter icon symbols by name or keyword"
+            class="w-44 sm:w-56 pl-9 pr-3 py-2 text-xs sm:text-sm rounded-xl bg-slate-900/90 border border-white/10 text-slate-100 placeholder:text-slate-500"
+          />
+        </div>
+
+        <!-- Sprite Bundle Export -->
+        <button
+          id="export-sprite-btn"
+          type="button"
+          class="accent-bg hover:brightness-110 text-white inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold shadow-lg transition cursor-pointer"
+        >
+          <i data-lucide="package-plus" class="w-4 h-4" aria-hidden="true"></i>
+          <span>Export Sprite (<span id="tray-count">0</span>)</span>
+        </button>
+
+        <!-- Sound FX Opt-in -->
+        <button
+          id="sound-toggle"
+          type="button"
+          aria-pressed="false"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-white/10 bg-slate-900/80 text-slate-300 hover:bg-slate-800 transition cursor-pointer"
+          title="Toggle subtle Web Audio cues"
+        >
+          <span id="sound-icon-wrap" class="inline-flex"><i data-lucide="volume-x" class="w-4 h-4 text-slate-400" aria-hidden="true"></i></span>
+          <span class="hidden md:inline">Sound</span>
+        </button>
+
+        <a
+          href="https://github.com/ketanchandekar26/daily-uiux-design/tree/main/day-055-icon-set"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-white/10 bg-white/5 text-slate-200 hover:bg-white/10 transition"
+        >
+          <i data-lucide="github" class="w-4 h-4" aria-hidden="true"></i>
+          <span class="hidden lg:inline">Docs</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+    <!-- Global Icon Stylist Bar -->
+    <section aria-label="Vector Stylist and Category Controls" class="rounded-2xl border border-white/10 bg-slate-900/65 backdrop-blur-xl p-4 sm:p-5 space-y-4">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div id="category-tabs" role="tablist" aria-label="Icon categories" class="flex items-center gap-1.5 flex-wrap"></div>
+
+        <div class="flex items-center gap-3 text-xs text-slate-400">
+          <span id="icon-count-readout" class="font-mono text-slate-200">16 symbols</span>
+          <span class="text-white/15">|</span>
+          <button id="clear-tray-btn" type="button" class="text-slate-300 hover:text-white cursor-pointer">Clear Tray</button>
+          <button id="reset-stylist-btn" type="button" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 font-medium cursor-pointer">Reset Stylist</button>
+        </div>
+      </div>
+
+      <!-- Parametric Styling Bar -->
+      <div class="pt-3 border-t border-white/10 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4 items-center">
+        <!-- Stroke Weight -->
+        <div class="flex items-center gap-2.5">
+          <label for="stroke-slider" class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 shrink-0">Stroke</label>
+          <input id="stroke-slider" type="range" min="1.25" max="2.5" step="0.25" value="1.75" class="w-full accent-violet-500 cursor-pointer" />
+          <span id="stroke-val" class="font-mono text-xs text-white tabular-nums w-10 text-right">1.75</span>
+        </div>
+
+        <!-- Preview Scale -->
+        <div class="flex items-center justify-between sm:justify-start gap-2">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Size</span>
+          <div id="size-group" role="group" aria-label="Icon display size" class="inline-flex rounded-lg bg-slate-950/85 p-0.5 border border-white/10"></div>
+        </div>
+
+        <!-- Style Mode -->
+        <div class="flex items-center justify-between sm:justify-start gap-2">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Style</span>
+          <div id="style-group" role="group" aria-label="Icon line vs duotone style" class="inline-flex rounded-lg bg-slate-950/85 p-0.5 border border-white/10"></div>
+        </div>
+
+        <!-- Caps & Joins -->
+        <div class="flex items-center justify-between sm:justify-start gap-2">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Cap</span>
+          <div id="cap-group" role="group" aria-label="Stroke endcap geometry" class="inline-flex rounded-lg bg-slate-950/85 p-0.5 border border-white/10"></div>
+        </div>
+
+        <!-- Color Swatches -->
+        <div class="flex items-center justify-between xl:justify-end gap-1.5" id="ink-swatches" role="group" aria-label="Icon stroke ink color"></div>
+      </div>
+    </section>
+
+    <!-- 24x24 Symbol Grid -->
+    <section id="symbol-matrix" aria-label="Vector Symbol Matrix" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+      <!-- Populated dynamically -->
+    </section>
+
+    <!-- Empty State -->
+    <div id="empty-icons" class="hidden rounded-2xl border border-dashed border-white/15 bg-slate-900/45 p-12 text-center space-y-3">
+      <h2 class="text-base font-semibold text-white">No symbols match your filter</h2>
+      <p class="text-xs text-slate-400">Clear your query or switch back to <strong class="text-slate-200">All Symbols</strong>.</p>
+      <button id="reset-search-btn" type="button" class="accent-bg text-white px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">Show All Symbols</button>
+    </div>
+  </main>
+
+  <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 border-t border-white/10 mt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+    <p>Day 055 &mdash; Icon Set &amp; Interactive Symbol Studio &middot; Hand-Crafted 24&times;24 Optical Vector Primitives &amp; Sprite Export.</p>
+    <div class="flex items-center gap-4 font-mono">
+      <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-200">/</kbd> Search</span>
+      <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-200">D</kbd> Duotone</span>
+      <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-200">C</kbd> Cap Geometry</span>
+      <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-200">Esc</kbd> Close Inspector</span>
+    </div>
+  </footer>
+
+  <!-- Slide-Over 24x24 Pixel-Grid Vector Inspector Drawer -->
+  <div id="drawer-backdrop" class="fixed inset-0 z-40 bg-black/75 backdrop-blur-sm hidden opacity-0 transition-opacity duration-200" aria-hidden="true"></div>
+  <aside
+    id="icon-drawer"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="drawer-icon-name"
+    class="fixed top-0 right-0 z-50 h-full w-full max-w-md bg-[#0b101d] border-l border-white/15 shadow-2xl transform translate-x-full transition-transform duration-200 flex flex-col"
+  >
+    <div class="px-6 py-4 border-b border-white/10 flex items-center justify-between gap-3">
+      <div>
+        <span id="drawer-icon-cat" class="font-mono text-[11px] uppercase tracking-wider accent-text font-semibold">Vector Spec</span>
+        <h2 id="drawer-icon-name" class="text-base sm:text-lg font-bold text-white">icon-name</h2>
+      </div>
+      <button id="close-drawer-btn" type="button" aria-label="Close vector inspector drawer" class="p-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 hover:text-white cursor-pointer">
+        <i data-lucide="x" class="w-5 h-5" aria-hidden="true"></i>
+      </button>
+    </div>
+    <div id="drawer-body" class="flex-1 overflow-y-auto p-6 space-y-5"></div>
+  </aside>
+
+  <!-- Live Toast Region -->
+  <div id="toast-region" aria-live="polite" aria-atomic="true" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    // ==============================
+    // Bespoke 24x24 KitMono Vector Set
+    // ==============================
+    const ICONS = [
+      // Interface
+      {
+        id: 'bento-grid',
+        cat: 'Interface',
+        tags: ['layout', 'dashboard', 'cards', 'mosaic'],
+        duotone: `<rect x="3" y="3" width="8" height="10" rx="2" /><rect x="13" y="11" width="8" height="10" rx="2" />`,
+        paths: `<rect x="3" y="3" width="8" height="10" rx="2" /><rect x="13" y="3" width="8" height="6" rx="2" /><rect x="13" y="11" width="8" height="10" rx="2" /><rect x="3" y="15" width="8" height="6" rx="2" />`
+      },
+      {
+        id: 'command-node',
+        cat: 'Interface',
+        tags: ['shortcut', 'kbd', 'macro', 'key'],
+        duotone: `<rect x="9" y="9" width="6" height="6" rx="1" />`,
+        paths: `<path d="M18 3a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3H6a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3h12a3 3 0 0 0 3-3 3 3 0 0 0-3-3z" />`
+      },
+      {
+        id: 'layers-stack',
+        cat: 'Interface',
+        tags: ['z-index', 'elevation', 'depth', 'planes'],
+        duotone: `<polygon points="12 2 2 7 12 12 22 7 12 2" />`,
+        paths: `<polygon points="12 2 2 7 12 12 22 7 12 2" /><polyline points="2 12 12 17 22 12" /><polyline points="2 17 12 22 22 17" />`
+      },
+      {
+        id: 'sliders-tune',
+        cat: 'Interface',
+        tags: ['settings', 'tokens', 'controls', 'adjust'],
+        duotone: `<circle cx="9" cy="7" r="2.5" /><circle cx="15" cy="17" r="2.5" />`,
+        paths: `<line x1="4" y1="7" x2="6.5" y2="7" /><line x1="11.5" y1="7" x2="20" y2="7" /><circle cx="9" cy="7" r="2.5" /><line x1="4" y1="17" x2="12.5" y2="17" /><line x1="17.5" y1="17" x2="20" y2="17" /><circle cx="15" cy="17" r="2.5" />`
+      },
+      // Commerce
+      {
+        id: 'receipt-bill',
+        cat: 'Commerce',
+        tags: ['invoice', 'billing', 'ledger', 'payment'],
+        duotone: `<path d="M5 3h14v18l-3.5-2-3.5 2-3.5-2L5 21V3z" />`,
+        paths: `<path d="M5 3h14v18l-3.5-2-3.5 2-3.5-2L5 21V3z" /><line x1="9" y1="8" x2="15" y2="8" /><line x1="9" y1="12" x2="15" y2="12" /><line x1="9" y1="16" x2="12" y2="16" />`
+      },
+      {
+        id: 'credit-vault',
+        cat: 'Commerce',
+        tags: ['card', 'checkout', 'stripe', 'fintech'],
+        duotone: `<rect x="2" y="5" width="20" height="14" rx="3" />`,
+        paths: `<rect x="2" y="5" width="20" height="14" rx="3" /><line x1="2" y1="10" x2="22" y2="10" /><line x1="6" y1="15" x2="10" y2="15" />`
+      },
+      {
+        id: 'package-box',
+        cat: 'Commerce',
+        tags: ['shipping', 'order', 'bundle', 'delivery'],
+        duotone: `<polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2" />`,
+        paths: `<polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2" /><polyline points="3.3 7.2 12 12 20.7 7.2" /><line x1="12" y1="22" x2="12" y2="12" />`
+      },
+      {
+        id: 'price-tag',
+        cat: 'Commerce',
+        tags: ['discount', 'coupon', 'offer', 'badge'],
+        duotone: `<path d="M3 11V4a1 1 0 0 1 1-1h7l9.5 9.5a2 2 0 0 1 0 2.8l-5.2 5.2a2 2 0 0 1-2.8 0L3 11z" />`,
+        paths: `<path d="M3 11V4a1 1 0 0 1 1-1h7l9.5 9.5a2 2 0 0 1 0 2.8l-5.2 5.2a2 2 0 0 1-2.8 0L3 11z" /><circle cx="7.5" cy="7.5" r="1.2" />`
+      },
+      // Telemetry
+      {
+        id: 'pulse-wave',
+        cat: 'Telemetry',
+        tags: ['latency', 'health', 'activity', 'sparkline'],
+        duotone: `<circle cx="12" cy="12" r="9" />`,
+        paths: `<polyline points="3 12 7 12 9.5 6 14.5 18 17 12 21 12" />`
+      },
+      {
+        id: 'radar-ping',
+        cat: 'Telemetry',
+        tags: ['stream', 'live', 'beacon', 'broadcast'],
+        duotone: `<circle cx="12" cy="12" r="5" />`,
+        paths: `<circle cx="12" cy="12" r="2" /><path d="M16.2 7.8a6 6 0 0 1 0 8.4" /><path d="M7.8 16.2a6 6 0 0 1 0-8.4" /><path d="M19.1 4.9a10 10 0 0 1 0 14.2" /><path d="M4.9 19.1a10 10 0 0 1 0-14.2" />`
+      },
+      {
+        id: 'cpu-core',
+        cat: 'Telemetry',
+        tags: ['hardware', 'chip', 'compute', 'node'],
+        duotone: `<rect x="6" y="6" width="12" height="12" rx="2" />`,
+        paths: `<rect x="6" y="6" width="12" height="12" rx="2" /><rect x="10" y="10" width="4" height="4" /><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3" />`
+      },
+      {
+        id: 'cloud-sync',
+        cat: 'Telemetry',
+        tags: ['deploy', 'edge', 'cdn', 'upload'],
+        duotone: `<path d="M7 18h10a4 4 0 0 0 .8-7.9A5.5 5.5 0 0 0 7.2 8.7 4.5 4.5 0 0 0 7 18z" />`,
+        paths: `<path d="M7 18h10a4 4 0 0 0 .8-7.9A5.5 5.5 0 0 0 7.2 8.7 4.5 4.5 0 0 0 7 18z" /><polyline points="10 14 12 12 14 14" /><line x1="12" y1="12" x2="12" y2="17" />`
+      },
+      // Security
+      {
+        id: 'shield-lock',
+        cat: 'Security',
+        tags: ['auth', 'verify', 'guard', 'trust'],
+        duotone: `<path d="M12 2l8 4v6c0 5.2-3.4 9.5-8 10.8C7.4 21.5 4 17.2 4 12V6l8-4z" />`,
+        paths: `<path d="M12 2l8 4v6c0 5.2-3.4 9.5-8 10.8C7.4 21.5 4 17.2 4 12V6l8-4z" /><polyline points="9 12 11 14 15.5 9.5" />`
+      },
+      {
+        id: 'key-token',
+        cat: 'Security',
+        tags: ['api', 'secret', 'ssh', 'credential'],
+        duotone: `<circle cx="7.5" cy="15.5" r="4.5" />`,
+        paths: `<circle cx="7.5" cy="15.5" r="4.5" /><path d="M10.7 12.3L20 3" /><path d="M17 6l3 3" /><path d="M14.5 8.5l2.5 2.5" />`
+      },
+      {
+        id: 'eye-scan',
+        cat: 'Security',
+        tags: ['reveal', 'xray', 'privacy', 'inspect'],
+        duotone: `<circle cx="12" cy="12" r="3" />`,
+        paths: `<path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12z" /><circle cx="12" cy="12" r="3" />`
+      },
+      {
+        id: 'terminal-box',
+        cat: 'Security',
+        tags: ['cli', 'shell', 'logs', 'audit'],
+        duotone: `<rect x="3" y="4" width="18" height="16" rx="3" />`,
+        paths: `<rect x="3" y="4" width="18" height="16" rx="3" /><polyline points="8 9 11 12 8 15" /><line x1="13" y1="15" x2="16" y2="15" />`
+      }
+    ];
+
+    const CATEGORIES = ['All', 'Interface', 'Commerce', 'Telemetry', 'Security'];
+    const INKS = [
+      { id: 'violet',  hex: '#8b5cf6', label: 'Violet' },
+      { id: 'cyan',    hex: '#06b6d4', label: 'Cyan' },
+      { id: 'emerald', hex: '#10b981', label: 'Emerald' },
+      { id: 'amber',   hex: '#f59e0b', label: 'Amber' },
+      { id: 'rose',    hex: '#f43f5e', label: 'Rose' },
+      { id: 'white',   hex: '#f8fafc', label: 'White' }
+    ];
+
+    // ==============================
+    // State
+    // ==============================
+    const state = {
+      category: 'All',
+      search: '',
+      stroke: 1.75,
+      size: 28,
+      duotone: true,
+      cap: 'round',
+      ink: '#8b5cf6',
+      trayIds: new Set(['bento-grid', 'shield-lock']),
+      inspectedId: null,
+      codeFormat: 'svg',
+      showPixelGrid: true,
+      soundEnabled: false,
+      lastFocusedEl: null
+    };
+
+    // ==============================
+    // Helpers
+    // ==============================
+    function escapeHTML(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function buildVectorSVG(icon, { px = state.size, forExport = false, showGrid = false, jsx = false } = {}) {
+      const cap = state.cap;
+      const join = state.cap === 'round' ? 'round' : 'miter';
+      const duoLayer = state.duotone && icon.duotone
+        ? `<g fill="${state.ink}" fill-opacity="0.2" stroke="none">${icon.duotone}</g>`
+        : '';
+
+      const gridLines = showGrid ? `
+        <g stroke="rgba(148,163,184,0.22)" stroke-width="0.18" fill="none">
+          ${Array.from({ length: 23 }, (_, i) => `<line x1="${i + 1}" y1="0" x2="${i + 1}" y2="24" /><line x1="0" y1="${i + 1}" x2="24" y2="${i + 1}" />`).join('')}
+        </g>
+        <rect x="2" y="2" width="20" height="20" rx="2" fill="none" stroke="rgba(139,92,246,0.45)" stroke-width="0.25" stroke-dasharray="0.8 0.8" />
+      ` : '';
+
+      if (jsx) {
+        return `<svg
+  xmlns="http://www.w3.org/2000/svg"
+  width={${px}}
+  height={${px}}
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  strokeWidth={${state.stroke}}
+  strokeLinecap="${cap}"
+  strokeLinejoin="${join}"
+>
+  ${duoLayer ? duoLayer.replace(/fill-opacity/g, 'fillOpacity') + '\n  ' : ''}${icon.paths}
+</svg>`;
+      }
+
+      const attrs = forExport
+        ? `xmlns="http://www.w3.org/2000/svg" width="${px}" height="${px}" viewBox="0 0 24 24" fill="none" stroke="${state.ink}" stroke-width="${state.stroke}" stroke-linecap="${cap}" stroke-linejoin="${join}"`
+        : `width="${px}" height="${px}" viewBox="0 0 24 24" fill="none" stroke="${state.ink}" stroke-width="${state.stroke}" stroke-linecap="${cap}" stroke-linejoin="${join}" aria-hidden="true"`;
+
+      return `<svg ${attrs}>${gridLines}${duoLayer}${icon.paths}</svg>`;
+    }
+
+    let audioCtx = null;
+    function playTone(freq = 560, duration = 0.045) {
+      if (!state.soundEnabled) return;
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        if (!audioCtx) audioCtx = new Ctx();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.035, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (_) {}
+    }
+
+    function showToast(msg, icon = 'check-circle-2') {
+      const region = document.getElementById('toast-region');
+      const el = document.createElement('div');
+      el.className = 'pointer-events-auto flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-slate-900/95 border border-white/15 shadow-2xl text-xs font-medium text-white transition-all duration-200 translate-y-2 opacity-0';
+      el.innerHTML = `<i data-lucide="${icon}" class="w-4 h-4 accent-text shrink-0" aria-hidden="true"></i><span>${escapeHTML(msg)}</span>`;
+      region.appendChild(el);
+      if (window.lucide) lucide.createIcons({ nodes: [el] });
+      requestAnimationFrame(() => el.classList.remove('translate-y-2', 'opacity-0'));
+      setTimeout(() => {
+        el.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => el.remove(), 220);
+      }, 2400);
+    }
+
+    // ==============================
+    // Renderers
+    // ==============================
+    function renderControls() {
+      document.getElementById('tray-count').textContent = String(state.trayIds.size);
+      document.getElementById('stroke-val').textContent = String(state.stroke);
+
+      document.getElementById('category-tabs').innerHTML = CATEGORIES.map(cat => {
+        const active = state.category === cat;
+        return `
+          <button
+            type="button"
+            role="tab"
+            aria-selected="${active}"
+            data-cat="${cat}"
+            class="px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${active ? 'accent-bg text-white shadow' : 'bg-white/5 text-slate-300 hover:bg-white/10 border border-white/5'}"
+          >${cat}</button>
+        `;
+      }).join('');
+
+      document.getElementById('size-group').innerHTML = [16, 24, 28, 36].map(sz => `
+        <button type="button" data-size="${sz}" aria-pressed="${state.size === sz}" class="px-2 py-1 rounded-md text-[11px] font-mono font-semibold cursor-pointer ${state.size === sz ? 'bg-white/15 text-white' : 'text-slate-400 hover:text-white'}">${sz}</button>
+      `).join('');
+
+      document.getElementById('style-group').innerHTML = [
+        { id: 'outline', label: 'Outline', val: false },
+        { id: 'duotone', label: 'Duotone', val: true }
+      ].map(st => `
+        <button type="button" data-duo="${st.val}" aria-pressed="${state.duotone === st.val}" class="px-2.5 py-1 rounded-md text-[11px] font-semibold cursor-pointer ${state.duotone === st.val ? 'bg-white/15 text-white' : 'text-slate-400 hover:text-white'}">${st.label}</button>
+      `).join('');
+
+      document.getElementById('cap-group').innerHTML = ['round', 'square'].map(cp => `
+        <button type="button" data-cap="${cp}" aria-pressed="${state.cap === cp}" class="px-2.5 py-1 rounded-md text-[11px] font-semibold capitalize cursor-pointer ${state.cap === cp ? 'bg-white/15 text-white' : 'text-slate-400 hover:text-white'}">${cp}</button>
+      `).join('');
+
+      document.getElementById('ink-swatches').innerHTML = INKS.map(ink => {
+        const active = state.ink === ink.hex;
+        return `
+          <button
+            type="button"
+            data-ink="${ink.hex}"
+            aria-label="Ink color ${ink.label}"
+            aria-pressed="${active}"
+            class="w-5 h-5 rounded-full border border-white/20 transition cursor-pointer ${active ? 'ring-2 ring-white ring-offset-2 ring-offset-slate-900 scale-110' : 'opacity-75 hover:opacity-100'}"
+            style="background-color: ${ink.hex}"
+          ></button>
+        `;
+      }).join('');
+    }
+
+    function renderGrid() {
+      const q = state.search.trim().toLowerCase();
+      const filtered = ICONS.filter(ic => {
+        const catOk = state.category === 'All' || ic.cat === state.category;
+        const qOk = !q || ic.id.includes(q) || ic.cat.toLowerCase().includes(q) || ic.tags.some(t => t.includes(q));
+        return catOk && qOk;
+      });
+
+      document.getElementById('icon-count-readout').textContent = `${filtered.length} of ${ICONS.length} symbols`;
+      const grid = document.getElementById('symbol-matrix');
+      const empty = document.getElementById('empty-icons');
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      grid.innerHTML = filtered.map(ic => {
+        const inTray = state.trayIds.has(ic.id);
+        return `
+          <article class="relative rounded-2xl border p-4 transition flex flex-col justify-between gap-3 ${inTray ? 'bg-slate-900/90 border-violet-400/55 shadow-lg' : 'bg-slate-900/55 border-white/10 hover:border-white/25'}">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-mono text-[10px] uppercase tracking-wider text-slate-400">${ic.cat}</span>
+              <button
+                type="button"
+                data-tray="${ic.id}"
+                aria-label="${inTray ? 'Remove from sprite tray' : 'Add to sprite tray'}: ${ic.id}"
+                aria-pressed="${inTray}"
+                class="p-1.5 rounded-lg border transition cursor-pointer ${inTray ? 'accent-soft-bg accent-border accent-text' : 'bg-white/5 border-white/10 text-slate-400 hover:text-white'}"
+                title="${inTray ? 'In Sprite Bundle' : 'Add to Sprite Bundle'}"
+              >
+                <i data-lucide="${inTray ? 'check' : 'plus'}" class="w-3.5 h-3.5" aria-hidden="true"></i>
+              </button>
+            </div>
+
+            <button
+              type="button"
+              data-inspect="${ic.id}"
+              class="my-2 py-4 rounded-xl bg-slate-950/65 border border-white/5 hover:border-white/20 flex items-center justify-center transition cursor-pointer group"
+              aria-label="Inspect ${ic.id} vector pixel grid and code"
+            >
+              <span class="transition-transform group-hover:scale-110">${buildVectorSVG(ic)}</span>
+            </button>
+
+            <div class="flex items-center justify-between gap-2">
+              <code class="font-mono text-xs font-semibold text-white truncate">${ic.id}</code>
+              <button
+                type="button"
+                data-quick-copy="${ic.id}"
+                aria-label="Quick copy SVG for ${ic.id}"
+                class="p-1.5 rounded-lg hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer"
+                title="Quick Copy SVG"
+              >
+                <i data-lucide="copy" class="w-3.5 h-3.5" aria-hidden="true"></i>
+              </button>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      if (window.lucide) lucide.createIcons({ nodes: [grid] });
+    }
+
+    // ==============================
+    // Vector Inspector Drawer
+    // ==============================
+    function renderDrawer() {
+      const icon = ICONS.find(i => i.id === state.inspectedId);
+      if (!icon) return;
+
+      document.getElementById('drawer-icon-cat').textContent = `${icon.cat} · 24×24 ViewBox`;
+      document.getElementById('drawer-icon-name').textContent = icon.id;
+
+      const codeText = state.codeFormat === 'jsx'
+        ? buildVectorSVG(icon, { px: state.size, jsx: true })
+        : buildVectorSVG(icon, { px: state.size, forExport: true });
+
+      const body = document.getElementById('drawer-body');
+      body.innerHTML = `
+        <div class="rounded-2xl bg-slate-950 border border-white/10 p-5 space-y-3">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-mono text-slate-400">Optical Grid Specimen</span>
+            <button
+              type="button"
+              id="toggle-px-grid"
+              aria-pressed="${state.showPixelGrid}"
+              class="px-2.5 py-1 rounded-lg text-[11px] font-mono border cursor-pointer ${state.showPixelGrid ? 'accent-soft-bg accent-border text-white' : 'bg-white/5 border-white/10 text-slate-400'}"
+            >24×24 Grid: ${state.showPixelGrid ? 'On' : 'Off'}</button>
+          </div>
+          <div class="flex items-center justify-center py-4 bg-[#060911] rounded-xl border border-white/5">
+            ${buildVectorSVG(icon, { px: 168, showGrid: state.showPixelGrid })}
+          </div>
+          <div class="flex flex-wrap gap-1.5 justify-center">
+            ${icon.tags.map(t => `<span class="px-2 py-0.5 rounded-md bg-white/5 border border-white/10 font-mono text-[10px] text-slate-300">#${t}</span>`).join('')}
+          </div>
+        </div>
+
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="inline-flex rounded-lg bg-slate-950 p-0.5 border border-white/10" role="group" aria-label="Snippet syntax">
+              <button type="button" data-fmt="svg" aria-pressed="${state.codeFormat === 'svg'}" class="px-2.5 py-1 rounded-md text-xs font-mono font-semibold cursor-pointer ${state.codeFormat === 'svg' ? 'accent-bg text-white' : 'text-slate-400'}">SVG</button>
+              <button type="button" data-fmt="jsx" aria-pressed="${state.codeFormat === 'jsx'}" class="px-2.5 py-1 rounded-md text-xs font-mono font-semibold cursor-pointer ${state.codeFormat === 'jsx' ? 'accent-bg text-white' : 'text-slate-400'}">React JSX</button>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" id="drawer-copy-btn" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-xs font-semibold text-white cursor-pointer">Copy Code</button>
+              <button type="button" id="drawer-dl-btn" class="accent-bg text-white px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer">.SVG File</button>
+            </div>
+          </div>
+          <pre class="rounded-2xl bg-[#050810] border border-white/10 p-4 overflow-x-auto text-[11px] leading-relaxed font-mono text-violet-200"><code>${escapeHTML(codeText)}</code></pre>
+        </div>
+      `;
+
+      document.getElementById('toggle-px-grid').onclick = () => {
+        state.showPixelGrid = !state.showPixelGrid;
+        playTone(500);
+        renderDrawer();
+      };
+
+      body.querySelectorAll('[data-fmt]').forEach(btn => {
+        btn.onclick = () => {
+          state.codeFormat = btn.dataset.fmt;
+          playTone(520);
+          renderDrawer();
+        };
+      });
+
+      document.getElementById('drawer-copy-btn').onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(codeText);
+          playTone(680);
+          showToast(`Copied ${state.codeFormat.toUpperCase()} for ${icon.id}`);
+        } catch (_) {}
+      };
+
+      document.getElementById('drawer-dl-btn').onclick = () => {
+        const svgOut = buildVectorSVG(icon, { px: state.size, forExport: true });
+        downloadText(`${icon.id}.svg`, svgOut, 'image/svg+xml;charset=utf-8');
+        playTone(700);
+        showToast(`Downloaded ${icon.id}.svg`);
+      };
+    }
+
+    function openDrawer(iconId) {
+      state.inspectedId = iconId;
+      state.lastFocusedEl = document.activeElement;
+      renderDrawer();
+      const backdrop = document.getElementById('drawer-backdrop');
+      const drawer = document.getElementById('icon-drawer');
+      backdrop.classList.remove('hidden');
+      requestAnimationFrame(() => {
+        backdrop.classList.remove('opacity-0');
+        drawer.classList.remove('translate-x-full');
+      });
+      document.getElementById('close-drawer-btn').focus();
+      playTone(580);
+    }
+
+    function closeDrawer() {
+      if (!state.inspectedId) return;
+      state.inspectedId = null;
+      const backdrop = document.getElementById('drawer-backdrop');
+      const drawer = document.getElementById('icon-drawer');
+      backdrop.classList.add('opacity-0');
+      drawer.classList.add('translate-x-full');
+      setTimeout(() => backdrop.classList.add('hidden'), 200);
+      if (state.lastFocusedEl && typeof state.lastFocusedEl.focus === 'function') {
+        state.lastFocusedEl.focus();
+      }
+    }
+
+    function downloadText(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    // ==============================
+    // Event Listeners
+    // ==============================
+    document.getElementById('category-tabs').addEventListener('click', e => {
+      const btn = e.target.closest('[data-cat]');
+      if (!btn) return;
+      state.category = btn.dataset.cat;
+      playTone(520);
+      renderControls();
+      renderGrid();
+    });
+
+    document.getElementById('stroke-slider').addEventListener('input', e => {
+      state.stroke = Number(e.target.value);
+      renderControls();
+      renderGrid();
+      if (state.inspectedId) renderDrawer();
+    });
+
+    document.getElementById('size-group').addEventListener('click', e => {
+      const btn = e.target.closest('[data-size]');
+      if (!btn) return;
+      state.size = Number(btn.dataset.size);
+      playTone(510);
+      renderControls();
+      renderGrid();
+      if (state.inspectedId) renderDrawer();
+    });
+
+    document.getElementById('style-group').addEventListener('click', e => {
+      const btn = e.target.closest('[data-duo]');
+      if (!btn) return;
+      state.duotone = btn.dataset.duo === 'true';
+      playTone(540);
+      renderControls();
+      renderGrid();
+      if (state.inspectedId) renderDrawer();
+    });
+
+    document.getElementById('cap-group').addEventListener('click', e => {
+      const btn = e.target.closest('[data-cap]');
+      if (!btn) return;
+      state.cap = btn.dataset.cap;
+      playTone(540);
+      renderControls();
+      renderGrid();
+      if (state.inspectedId) renderDrawer();
+    });
+
+    document.getElementById('ink-swatches').addEventListener('click', e => {
+      const btn = e.target.closest('[data-ink]');
+      if (!btn) return;
+      state.ink = btn.dataset.ink;
+      playTone(600);
+      renderControls();
+      renderGrid();
+      if (state.inspectedId) renderDrawer();
+    });
+
+    document.getElementById('icon-search').addEventListener('input', e => {
+      state.search = e.target.value;
+      renderGrid();
+    });
+
+    document.getElementById('reset-search-btn').addEventListener('click', () => {
+      state.category = 'All';
+      state.search = '';
+      document.getElementById('icon-search').value = '';
+      renderControls();
+      renderGrid();
+    });
+
+    document.getElementById('clear-tray-btn').addEventListener('click', () => {
+      state.trayIds.clear();
+      playTone(440);
+      renderControls();
+      renderGrid();
+      showToast('Sprite selection tray cleared');
+    });
+
+    document.getElementById('reset-stylist-btn').addEventListener('click', () => {
+      state.stroke = 1.75;
+      state.size = 28;
+      state.duotone = true;
+      state.cap = 'round';
+      state.ink = '#8b5cf6';
+      document.getElementById('stroke-slider').value = '1.75';
+      playTone(480);
+      renderControls();
+      renderGrid();
+      if (state.inspectedId) renderDrawer();
+      showToast('Stylist tokens reset', 'rotate-ccw');
+    });
+
+    document.getElementById('symbol-matrix').addEventListener('click', async e => {
+      const trayBtn = e.target.closest('[data-tray]');
+      if (trayBtn) {
+        const id = trayBtn.dataset.tray;
+        if (state.trayIds.has(id)) state.trayIds.delete(id);
+        else state.trayIds.add(id);
+        playTone(600);
+        renderControls();
+        renderGrid();
+        return;
+      }
+
+      const copyBtn = e.target.closest('[data-quick-copy]');
+      if (copyBtn) {
+        const ic = ICONS.find(i => i.id === copyBtn.dataset.quickCopy);
+        if (!ic) return;
+        try {
+          await navigator.clipboard.writeText(buildVectorSVG(ic, { px: state.size, forExport: true }));
+          playTone(680);
+          showToast(`Copied <svg> for ${ic.id}`);
+        } catch (_) {}
+        return;
+      }
+
+      const inspectBtn = e.target.closest('[data-inspect]');
+      if (inspectBtn) {
+        openDrawer(inspectBtn.dataset.inspect);
+      }
+    });
+
+    document.getElementById('export-sprite-btn').addEventListener('click', () => {
+      const chosen = state.trayIds.size > 0
+        ? ICONS.filter(i => state.trayIds.has(i.id))
+        : ICONS;
+      const symbols = chosen.map(ic => {
+        const duo = state.duotone && ic.duotone ? `<g fill="${state.ink}" fill-opacity="0.2" stroke="none">${ic.duotone}</g>` : '';
+        return `  <symbol id="icon-${ic.id}" viewBox="0 0 24 24" fill="none" stroke="${state.ink}" stroke-width="${state.stroke}" stroke-linecap="${state.cap}" stroke-linejoin="${state.cap === 'round' ? 'round' : 'miter'}">\n    ${duo}${ic.paths}\n  </symbol>`;
+      }).join('\n');
+      const sprite = `<svg xmlns="http://www.w3.org/2000/svg" style="display:none">\n${symbols}\n</svg>`;
+      downloadText('kitmono-sprite.svg', sprite, 'image/svg+xml;charset=utf-8');
+      playTone(720);
+      showToast(`Exported ${chosen.length} icons to kitmono-sprite.svg`, 'package-check');
+    });
+
+    document.getElementById('close-drawer-btn').addEventListener('click', closeDrawer);
+    document.getElementById('drawer-backdrop').addEventListener('click', closeDrawer);
+
+    document.getElementById('sound-toggle').addEventListener('click', () => {
+      state.soundEnabled = !state.soundEnabled;
+      const btn = document.getElementById('sound-toggle');
+      const wrap = document.getElementById('sound-icon-wrap');
+      btn.setAttribute('aria-pressed', String(state.soundEnabled));
+      wrap.innerHTML = `<i data-lucide="${state.soundEnabled ? 'volume-2' : 'volume-x'}" class="w-4 h-4 ${state.soundEnabled ? 'accent-text' : 'text-slate-400'}" aria-hidden="true"></i>`;
+      if (window.lucide) lucide.createIcons({ nodes: [btn] });
+      if (state.soundEnabled) playTone(660);
+      showToast(state.soundEnabled ? 'Tactile Web Audio enabled' : 'Sound muted', state.soundEnabled ? 'volume-2' : 'volume-x');
+    });
+
+    document.addEventListener('keydown', e => {
+      const tag = document.activeElement.tagName;
+      const editing = tag === 'INPUT' || tag === 'TEXTAREA';
+      if (e.key === 'Escape' && state.inspectedId) {
+        closeDrawer();
+      } else if (!editing && e.key === '/') {
+        e.preventDefault();
+        document.getElementById('icon-search').focus();
+      } else if (!editing && (e.key === 'd' || e.key === 'D')) {
+        state.duotone = !state.duotone;
+        playTone(540);
+        renderControls();
+        renderGrid();
+        if (state.inspectedId) renderDrawer();
+      } else if (!editing && (e.key === 'c' || e.key === 'C')) {
+        state.cap = state.cap === 'round' ? 'square' : 'round';
+        playTone(540);
+        renderControls();
+        renderGrid();
+        if (state.inspectedId) renderDrawer();
+      }
+    });
+
+    // Boot
+    renderControls();
+    renderGrid();
+    if (window.lucide) lucide.createIcons();
+  </script>
+</body>
+</html>
