@@ -74,7 +74,8 @@ Every daily challenge is executed under four core engineering pillars:
 | **053** | **Header & Mega Navigation Studio** | Navigation / Layout | [Day 053 Prototype](./day-053-header-nav/index.html) | ✅ Completed |
 | **054** | **Confirm & Reservation Verification Studio** | Booking / Flow | [Day 054 Prototype](./day-054-confirm-reservation/index.html) | ✅ Completed |
 | **055** | **Icon Set & Interactive Symbol Studio** | Design Systems / Iconography | [Day 055 Prototype](./day-055-icon-set/index.html) | ✅ Completed |
-| **056** | Breadcrumbs & Hierarchical Trail Studio | Navigation / Wayfinding | *Upcoming* | ⏳ Queued |
+| **056** | **Breadcrumbs & Hierarchical Trail Studio** | Navigation / Wayfinding | [Day 056 Prototype](./day-056-breadcrumbs/index.html) | ✅ Completed |
+| **057** | Direct Messaging & Threaded Chat Studio | Communication / Messaging | *Upcoming* | ⏳ Queued |
 
 ---
 
