@@ -75,7 +75,8 @@ Every daily challenge is executed under four core engineering pillars:
 | **054** | **Confirm & Reservation Verification Studio** | Booking / Flow | [Day 054 Prototype](./day-054-confirm-reservation/index.html) | ✅ Completed |
 | **055** | **Icon Set & Interactive Symbol Studio** | Design Systems / Iconography | [Day 055 Prototype](./day-055-icon-set/index.html) | ✅ Completed |
 | **056** | **Breadcrumbs & Hierarchical Trail Studio** | Navigation / Wayfinding | [Day 056 Prototype](./day-056-breadcrumbs/index.html) | ✅ Completed |
-| **057** | Direct Messaging & Threaded Chat Studio | Communication / Messaging | *Upcoming* | ⏳ Queued |
+| **057** | **Direct Messaging & Threaded Chat Studio** | Communication / Messaging | [Day 057 Prototype](./day-057-direct-messaging/index.html) | ✅ Completed |
+| **058** | Shopping Cart & Side-Drawer Bag Studio | E-Commerce / Conversion | *Upcoming* | ⏳ Queued |
 
 ---
 
