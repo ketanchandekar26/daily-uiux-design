@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Day 058 &mdash; Shopping Cart &amp; Side-Drawer Bag Studio</title>
+  <meta name="description" content="Day 058 of Daily UI/UX & Frontend Challenge: Interactive Shopping Cart & Side-Drawer Bag Studio featuring variant swatches, live free-shipping threshold bar, tabular quantity controls, Save-for-Later recovery tray, promo code validation, and WCAG 2.1 AA compliance." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --accent: #f43f5e;
+      --accent-soft: rgba(244, 63, 94, 0.14);
+      --accent-border: rgba(244, 63, 94, 0.38);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      background-color: #060911;
+      color: #f8fafc;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-image:
+        radial-gradient(circle at 14% 8%, var(--accent-soft), transparent 40%),
+        radial-gradient(circle at 86% 80%, rgba(16, 185, 129, 0.08), transparent 42%),
+        radial-gradient(rgba(148, 163, 184, 0.10) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 24px 24px;
+      min-height: 100vh;
+    }
+
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .accent-text { color: var(--accent); }
+    .accent-bg { background-color: var(--accent); }
+    .accent-soft-bg { background-color: var(--accent-soft); }
+    .accent-border { border-color: var(--accent-border); }
+
+    *:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #070a12; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.24); border-radius: 999px; }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; animation: none !important; }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-rose-500/30 selection:text-white">
+  <a href="#cart-panel" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-slate-900 focus:text-white focus:border focus:border-rose-400">
+    Skip to Shopping Cart
+  </a>
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 border-b border-white/10 bg-[#070a12]/90 backdrop-blur-xl">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <div class="w-10 h-10 rounded-xl accent-soft-bg border accent-border flex items-center justify-center">
+          <i data-lucide="shopping-bag" class="w-5 h-5 accent-text" aria-hidden="true"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-mono text-[11px] uppercase tracking-wider px-2 py-0.5 rounded-full accent-soft-bg accent-text border accent-border font-semibold">Day 058</span>
+            <span class="text-xs text-slate-400 hidden sm:inline">Aetheris Hardware &amp; Gear</span>
+          </div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white mt-0.5">Shopping Cart &amp; Side-Drawer Bag Studio</h1>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5 flex-wrap">
+        <!-- Slide-Over Bag Drawer Trigger -->
+        <button
+          id="open-bag-drawer-btn"
+          type="button"
+          class="accent-bg hover:brightness-110 text-white inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold shadow-lg transition cursor-pointer"
+        >
+          <i data-lucide="shopping-cart" class="w-4 h-4" aria-hidden="true"></i>
+          <span>Bag Drawer (<span id="header-bag-count">0</span>)</span>
+        </button>
+
+        <!-- Sound FX Opt-in -->
+        <button
+          id="sound-toggle"
+          type="button"
+          aria-pressed="false"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-white/10 bg-slate-900/80 text-slate-300 hover:bg-slate-800 transition cursor-pointer"
+          title="Toggle subtle Web Audio cues"
+        >
+          <span id="sound-icon-wrap" class="inline-flex"><i data-lucide="volume-x" class="w-4 h-4 text-slate-400" aria-hidden="true"></i></span>
+          <span class="hidden md:inline">Sound</span>
+        </button>
+
+        <a
+          href="https://github.com/ketanchandekar26/daily-uiux-design/tree/main/day-058-shopping-cart"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-white/10 bg-white/5 text-slate-200 hover:bg-white/10 transition"
+        >
+          <i data-lucide="github" class="w-4 h-4" aria-hidden="true"></i>
+          <span class="hidden lg:inline">Docs</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <!-- Left Column: Studio Hardware Catalog + Save for Later -->
+    <section aria-label="Featured Studio Hardware Catalog" class="lg:col-span-7 space-y-6">
+      <div class="rounded-3xl border border-white/12 bg-slate-900/65 backdrop-blur-xl p-5 sm:p-6 space-y-4">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <div>
+            <span class="font-mono text-[11px] uppercase tracking-wider accent-text font-semibold">Quick Add Workbench</span>
+            <h2 class="text-lg font-bold text-white">Hardware &amp; Studio Essentials</h2>
+          </div>
+          <button id="restore-cart-btn" type="button" class="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium text-slate-200 cursor-pointer">
+            Reset Sample Bag
+          </button>
+        </div>
+
+        <div id="catalog-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+
+      <!-- Save for Later Recovery Tray -->
+      <section aria-label="Saved for Later Items" class="rounded-3xl border border-white/10 bg-slate-900/55 backdrop-blur-xl p-5 sm:p-6 space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-white flex items-center gap-2">
+            <i data-lucide="bookmark" class="w-4 h-4 accent-text" aria-hidden="true"></i>
+            <span>Saved for Later (<span id="saved-later-count">0</span>)</span>
+          </h2>
+          <span class="text-[11px] text-slate-400">Zero-friction cart recovery</span>
+        </div>
+        <div id="saved-later-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <!-- Rendered by JS -->
+        </div>
+      </section>
+    </section>
+
+    <!-- Right Column: Persistent Cart Ledger -->
+    <aside id="cart-panel" aria-label="Shopping Bag Summary and Checkout" class="lg:col-span-5 lg:sticky lg:top-24 rounded-3xl border border-white/12 bg-slate-900/80 backdrop-blur-2xl p-5 sm:p-6 shadow-2xl space-y-5">
+      <!-- Free Shipping Progress Banner -->
+      <div id="shipping-meter" class="rounded-2xl bg-slate-950/75 border border-white/10 p-4 space-y-2">
+        <!-- Rendered by JS -->
+      </div>
+
+      <!-- Cart Items -->
+      <div id="cart-items-container" class="space-y-3 max-h-[340px] overflow-y-auto pr-1">
+        <!-- Rendered by JS -->
+      </div>
+
+      <!-- Promo Code Bar -->
+      <form id="promo-form" class="pt-3 border-t border-white/10 space-y-2">
+        <div class="flex items-center justify-between text-xs">
+          <label for="promo-input" class="font-semibold text-slate-300">Promo / Partner Code</label>
+          <div class="flex items-center gap-1.5 font-mono text-[10px]">
+            <button type="button" data-code="KIT20" class="px-2 py-0.5 rounded bg-white/5 hover:bg-white/10 text-slate-300 cursor-pointer">KIT20</button>
+            <button type="button" data-code="FREESHIP" class="px-2 py-0.5 rounded bg-white/5 hover:bg-white/10 text-slate-300 cursor-pointer">FREESHIP</button>
+          </div>
+        </div>
+        <div class="flex gap-2">
+          <input id="promo-input" type="text" placeholder="Enter KIT20 or FREESHIP..." class="flex-1 px-3 py-2 rounded-xl bg-slate-950/90 border border-white/10 text-xs font-mono text-white uppercase placeholder:normal-case placeholder:text-slate-500" />
+          <button type="submit" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 text-xs font-bold text-white cursor-pointer">Apply</button>
+        </div>
+        <p id="promo-feedback" role="alert" class="hidden text-[11px] font-medium"></p>
+      </form>
+
+      <!-- Tabular Ledger Totals -->
+      <div id="cart-totals-panel" class="pt-3 border-t border-white/10 space-y-4">
+        <!-- Rendered by JS -->
+      </div>
+    </aside>
+  </main>
+
+  <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 border-t border-white/10 mt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+    <p>Day 058 &mdash; Shopping Cart &amp; Side-Drawer Bag Studio &middot; Tabular Commerce Ledger, Free-Shipping Progress &amp; Save-for-Later Recovery.</p>
+    <div class="flex items-center gap-4 font-mono">
+      <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-200">B</kbd> Open Bag Drawer</span>
+      <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-200">Esc</kbd> Close Drawer</span>
+    </div>
+  </footer>
+
+  <!-- Slide-Over Side-Drawer Bag (role="dialog") -->
+  <div id="bag-backdrop" class="fixed inset-0 z-40 bg-black/75 backdrop-blur-sm hidden opacity-0 transition-opacity duration-200" aria-hidden="true"></div>
+  <aside
+    id="bag-drawer"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="bag-drawer-title"
+    class="fixed top-0 right-0 z-50 h-full w-full max-w-md bg-[#0b101d] border-l border-white/15 shadow-2xl transform translate-x-full transition-transform duration-200 flex flex-col"
+  >
+    <div class="px-6 py-4 border-b border-white/10 flex items-center justify-between gap-3">
+      <div>
+        <span class="font-mono text-[11px] uppercase tracking-wider accent-text font-semibold">Express Slide-Over</span>
+        <h2 id="bag-drawer-title" class="text-base font-bold text-white">Your Shopping Bag (<span id="drawer-bag-count">0</span>)</h2>
+      </div>
+      <button id="close-bag-btn" type="button" aria-label="Close slide-over shopping bag" class="p-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 hover:text-white cursor-pointer">
+        <i data-lucide="x" class="w-5 h-5" aria-hidden="true"></i>
+      </button>
+    </div>
+    <div id="bag-drawer-body" class="flex-1 overflow-y-auto p-6 space-y-5"></div>
+  </aside>
+
+  <!-- Live Toast Region -->
+  <div id="toast-region" aria-live="polite" aria-atomic="true" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    // ==============================
+    // Product Catalog
+    // ==============================
+    const PRODUCTS = [
+      { id: 'p-keypad', title: 'CNC Macro Keypad', price: 148, colorMap: { Obsidian: '#1e293b', Silver: '#94a3b8', Crimson: '#e11d48' }, variants: ['Obsidian', 'Silver', 'Crimson'], badge: 'Bestseller' },
+      { id: 'p-dock',   title: 'Thunderbolt 4 Studio Dock', price: 92, colorMap: { Obsidian: '#1e293b', Titanium: '#64748b' }, variants: ['Obsidian', 'Titanium'], badge: 'Pro Gear' },
+      { id: 'p-mat',    title: 'Merino Acoustic Desk Mat', price: 44, colorMap: { Charcoal: '#334155', Forest: '#065f46' }, variants: ['Charcoal', 'Forest'], badge: 'Acoustic' },
+      { id: 'p-cable',  title: 'Braided USB4 Coiled Cable', price: 28, colorMap: { Rose: '#f43f5e', Onyx: '#0f172a' }, variants: ['Rose', 'Onyx'], badge: 'Accessory' }
+    ];
+
+    const SHIPPING_THRESHOLD = 180;
+    const BASE_SHIPPING = 14;
+
+    // ==============================
+    // State
+    // ==============================
+    const state = {
+      selectedVariant: { 'p-keypad': 'Obsidian', 'p-dock': 'Obsidian', 'p-mat': 'Charcoal', 'p-cable': 'Rose' },
+      cart: [
+        { prodId: 'p-keypad', variant: 'Obsidian', qty: 1 },
+        { prodId: 'p-cable',  variant: 'Rose',     qty: 1 }
+      ],
+      savedLater: [
+        { prodId: 'p-mat', variant: 'Charcoal' }
+      ],
+      promoCode: null, // 'KIT20' | 'FREESHIP'
+      drawerOpen: false,
+      orderPlaced: false,
+      soundEnabled: false,
+      lastFocusedEl: null,
+      lastRemoved: null
+    };
+
+    // ==============================
+    // Utilities
+    // ==============================
+    function escapeHTML(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function getProduct(id) {
+      return PRODUCTS.find(p => p.id === id);
+    }
+
+    function computeCartTotals() {
+      let itemCount = 0;
+      let subtotal = 0;
+      state.cart.forEach(line => {
+        const prod = getProduct(line.prodId);
+        if (!prod) return;
+        itemCount += line.qty;
+        subtotal += prod.price * line.qty;
+      });
+
+      const discount = state.promoCode === 'KIT20' ? subtotal * 0.2 : 0;
+      const afterDiscount = Math.max(0, subtotal - discount);
+      const freeByThreshold = subtotal >= SHIPPING_THRESHOLD;
+      const freeByPromo = state.promoCode === 'FREESHIP';
+      const shipping = (state.cart.length === 0 || freeByThreshold || freeByPromo) ? 0 : BASE_SHIPPING;
+      const tax = afterDiscount * 0.08;
+      const total = afterDiscount + tax + shipping;
+      const remainingForFree = Math.max(0, SHIPPING_THRESHOLD - subtotal);
+      const thresholdPct = Math.min(100, Math.round((subtotal / SHIPPING_THRESHOLD) * 100));
+
+      return { itemCount, subtotal, discount, tax, shipping, total, remainingForFree, thresholdPct, freeByThreshold, freeByPromo };
+    }
+
+    let audioCtx = null;
+    function playTone(freq = 560, duration = 0.045) {
+      if (!state.soundEnabled) return;
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        if (!audioCtx) audioCtx = new Ctx();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.035, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (_) {}
+    }
+
+    function showToast({ msg, icon = 'check-circle-2', actionLabel = null, onAction = null }) {
+      const region = document.getElementById('toast-region');
+      const el = document.createElement('div');
+      el.className = 'pointer-events-auto flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-slate-900/95 border border-white/15 shadow-2xl text-xs font-medium text-white transition-all duration-200 translate-y-2 opacity-0';
+      el.innerHTML = `
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="${icon}" class="w-4 h-4 accent-text shrink-0" aria-hidden="true"></i>
+          <span>${escapeHTML(msg)}</span>
+        </div>
+        ${actionLabel ? `<button type="button" class="toast-undo font-bold accent-text hover:underline cursor-pointer shrink-0">${escapeHTML(actionLabel)}</button>` : ''}
+      `;
+      region.appendChild(el);
+      if (window.lucide) lucide.createIcons({ nodes: [el] });
+      requestAnimationFrame(() => el.classList.remove('translate-y-2', 'opacity-0'));
+      const act = el.querySelector('.toast-undo');
+      if (act && onAction) act.onclick = () => { onAction(); el.remove(); };
+      setTimeout(() => {
+        el.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => el.remove(), 220);
+      }, 3200);
+    }
+
+    // ==============================
+    // Render Catalog & Saved Tray
+    // ==============================
+    function renderCatalog() {
+      document.getElementById('catalog-grid').innerHTML = PRODUCTS.map(p => {
+        const currVar = state.selectedVariant[p.id];
+        const swatchHex = p.colorMap[currVar] || '#1e293b';
+        return `
+          <article class="rounded-2xl border border-white/10 bg-slate-950/65 p-4 flex flex-col justify-between gap-3.5 hover:border-white/20 transition">
+            <div class="flex items-start justify-between gap-2">
+              <div class="w-11 h-11 rounded-xl border border-white/15 shadow-inner flex items-center justify-center" style="background-color: ${swatchHex}">
+                <span class="font-mono text-xs font-bold text-white/90">${p.title.slice(0, 2).toUpperCase()}</span>
+              </div>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-white/5 border border-white/10 text-slate-300">${p.badge}</span>
+            </div>
+
+            <div>
+              <h3 class="text-sm font-bold text-white">${escapeHTML(p.title)}</h3>
+              <div class="font-mono text-sm font-extrabold accent-text tabular-nums mt-0.5">$${p.price}.00</div>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 pt-1">
+              <div class="flex items-center gap-1.5" role="group" aria-label="Select finish for ${escapeHTML(p.title)}">
+                ${p.variants.map(v => `
+                  <button
+                    type="button"
+                    data-pick-var="${p.id}|${v}"
+                    aria-pressed="${currVar === v}"
+                    class="px-2 py-0.5 rounded-md text-[10px] font-mono transition cursor-pointer ${currVar === v ? 'bg-white/20 text-white font-semibold' : 'bg-white/5 text-slate-400 hover:text-white'}"
+                  >${v}</button>
+                `).join('')}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              data-add-cart="${p.id}"
+              class="w-full py-2 rounded-xl bg-white/10 hover:bg-rose-500 hover:text-white text-xs font-bold text-white transition cursor-pointer flex items-center justify-center gap-1.5"
+            >
+              <i data-lucide="plus" class="w-3.5 h-3.5" aria-hidden="true"></i>
+              <span>Add to Bag</span>
+            </button>
+          </article>
+        `;
+      }).join('');
+
+      document.getElementById('saved-later-count').textContent = String(state.savedLater.length);
+      const savedEl = document.getElementById('saved-later-list');
+      if (state.savedLater.length === 0) {
+        savedEl.innerHTML = `<div class="sm:col-span-2 text-xs text-slate-500 italic py-2">No items saved for later yet. Move an item from your bag anytime.</div>`;
+      } else {
+        savedEl.innerHTML = state.savedLater.map((s, idx) => {
+          const p = getProduct(s.prodId);
+          if (!p) return '';
+          return `
+            <div class="rounded-xl bg-slate-950/60 border border-white/10 p-3 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-white truncate">${escapeHTML(p.title)}</div>
+                <div class="text-[11px] font-mono text-slate-400">${escapeHTML(s.variant)} &middot; $${p.price}.00</div>
+              </div>
+              <button type="button" data-move-to-bag="${idx}" class="px-2.5 py-1.5 rounded-lg accent-soft-bg border accent-border accent-text text-[11px] font-bold hover:brightness-110 cursor-pointer shrink-0">
+                Move to Bag
+              </button>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    // ==============================
+    // Render Cart HTML (Reusable for Panel + Drawer!)
+    // ==============================
+    function renderShippingMeterHTML(t) {
+      const unlocked = t.freeByThreshold || t.freeByPromo;
+      const msg = t.freeByPromo
+        ? 'FREESHIP promo active — complimentary express shipping!'
+        : t.freeByThreshold
+          ? 'Free Express Shipping unlocked!'
+          : `Add $${t.remainingForFree.toFixed(2)} more to unlock Free Shipping`;
+      return `
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-semibold ${unlocked ? 'text-emerald-300' : 'text-slate-200'} flex items-center gap-1.5">
+            <i data-lucide="${unlocked ? 'truck' : 'sparkles'}" class="w-4 h-4 ${unlocked ? 'text-emerald-400' : 'accent-text'}" aria-hidden="true"></i>
+            <span>${escapeHTML(msg)}</span>
+          </span>
+          <span class="font-mono text-[11px] text-slate-400 tabular-nums">${t.thresholdPct}%</span>
+        </div>
+        <div class="h-2 w-full rounded-full bg-slate-800 overflow-hidden">
+          <div class="h-full rounded-full transition-all duration-300 ${unlocked ? 'bg-emerald-400' : 'accent-bg'}" style="width: ${unlocked ? 100 : t.thresholdPct}%"></div>
+        </div>
+      `;
+    }
+
+    function renderCartItemsHTML() {
+      if (state.orderPlaced) {
+        return `
+          <div class="rounded-2xl bg-emerald-500/15 border border-emerald-500/35 p-6 text-center space-y-3">
+            <i data-lucide="package-check" class="w-8 h-8 text-emerald-400 mx-auto" aria-hidden="true"></i>
+            <div class="text-sm font-extrabold text-white">Express Order Authorized!</div>
+            <p class="text-xs text-slate-300">Confirmation #ORD-5802 dispatched with zero surprise charges.</p>
+            <button type="button" data-action="restore-sample" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-white cursor-pointer">
+              Start Fresh Bag
+            </button>
+          </div>
+        `;
+      }
+
+      if (state.cart.length === 0) {
+        return `
+          <div class="rounded-2xl border border-dashed border-white/15 p-8 text-center space-y-2">
+            <i data-lucide="shopping-bag" class="w-7 h-7 text-slate-500 mx-auto" aria-hidden="true"></i>
+            <div class="text-sm font-semibold text-white">Your shopping bag is empty</div>
+            <p class="text-xs text-slate-400">Add hardware items on the left to inspect live thresholds &amp; promos.</p>
+          </div>
+        `;
+      }
+
+      return state.cart.map((line, idx) => {
+        const p = getProduct(line.prodId);
+        if (!p) return '';
+        const hex = p.colorMap[line.variant] || '#1e293b';
+        return `
+          <article class="rounded-2xl bg-slate-950/65 border border-white/10 p-3.5 flex items-start gap-3">
+            <div class="w-10 h-10 rounded-xl border border-white/15 shrink-0 flex items-center justify-center" style="background-color: ${hex}">
+              <span class="font-mono text-[10px] font-bold text-white">${p.title.slice(0, 2).toUpperCase()}</span>
+            </div>
+
+            <div class="min-w-0 flex-1 space-y-2">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <h3 class="text-xs font-bold text-white truncate">${escapeHTML(p.title)}</h3>
+                  <div class="text-[11px] font-mono text-slate-400">${escapeHTML(line.variant)}</div>
+                </div>
+                <div class="font-mono text-xs font-bold text-white tabular-nums shrink-0">$${(p.price * line.qty).toFixed(2)}</div>
+              </div>
+
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div class="inline-flex items-center rounded-lg bg-slate-900 border border-white/10" role="group" aria-label="Quantity for ${escapeHTML(p.title)}">
+                  <button type="button" data-qty-dec="${idx}" aria-label="Decrease quantity" class="px-2 py-1 text-xs font-mono text-slate-300 hover:text-white cursor-pointer">&minus;</button>
+                  <span class="px-2.5 py-1 text-xs font-mono font-bold text-white tabular-nums">${line.qty}</span>
+                  <button type="button" data-qty-inc="${idx}" aria-label="Increase quantity" class="px-2 py-1 text-xs font-mono text-slate-300 hover:text-white cursor-pointer">+</button>
+                </div>
+
+                <div class="flex items-center gap-2 text-[11px]">
+                  <button type="button" data-save-later="${idx}" class="text-slate-400 hover:text-white cursor-pointer">Save for later</button>
+                  <button type="button" data-remove-item="${idx}" aria-label="Remove ${escapeHTML(p.title)}" class="text-slate-500 hover:text-rose-400 cursor-pointer">Remove</button>
+                </div>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function renderTotalsHTML(t) {
+      if (state.orderPlaced) return '';
+      return `
+        <dl class="space-y-2 text-xs tabular-nums">
+          <div class="flex justify-between text-slate-300"><dt>Subtotal (${t.itemCount} item${t.itemCount === 1 ? '' : 's'})</dt><dd class="font-mono">$${t.subtotal.toFixed(2)}</dd></div>
+          ${t.discount > 0 ? `
+            <div class="flex justify-between text-emerald-400">
+              <dt class="flex items-center gap-1.5">
+                <span>Promo (${state.promoCode})</span>
+                <button type="button" data-action="clear-promo" class="underline text-[10px] text-slate-400 hover:text-white cursor-pointer">Remove</button>
+              </dt>
+              <dd class="font-mono">-$${t.discount.toFixed(2)}</dd>
+            </div>
+          ` : ''}
+          <div class="flex justify-between text-slate-300">
+            <dt class="flex items-center gap-1.5">
+              <span>Express Shipping</span>
+              ${state.promoCode === 'FREESHIP' ? '<button type="button" data-action="clear-promo" class="underline text-[10px] text-slate-400 hover:text-white cursor-pointer">Remove</button>' : ''}
+            </dt>
+            <dd class="font-mono ${t.shipping === 0 && state.cart.length > 0 ? 'text-emerald-400 font-semibold' : ''}">${state.cart.length === 0 ? '$0.00' : (t.shipping === 0 ? 'FREE' : `$${t.shipping.toFixed(2)}`)}</dd>
+          </div>
+          <div class="flex justify-between text-slate-400"><dt>Estimated Tax (8%)</dt><dd class="font-mono">$${t.tax.toFixed(2)}</dd></div>
+          <div class="pt-2.5 border-t border-white/10 flex justify-between text-base font-extrabold text-white">
+            <dt>Total</dt>
+            <dd class="font-mono accent-text">$${t.total.toFixed(2)}</dd>
+          </div>
+        </dl>
+
+        <button
+          type="button"
+          data-action="checkout"
+          ${state.cart.length === 0 ? 'disabled' : ''}
+          class="w-full accent-bg hover:brightness-110 disabled:opacity-40 disabled:cursor-not-allowed text-white py-3.5 px-5 rounded-xl text-xs sm:text-sm font-extrabold shadow-lg transition cursor-pointer flex items-center justify-center gap-2"
+        >
+          <i data-lucide="lock" class="w-4 h-4" aria-hidden="true"></i>
+          <span>Proceed to Checkout &middot; $${t.total.toFixed(2)}</span>
+        </button>
+      `;
+    }
+
+    function renderAll() {
+      const t = computeCartTotals();
+      document.getElementById('header-bag-count').textContent = String(t.itemCount);
+      document.getElementById('drawer-bag-count').textContent = String(t.itemCount);
+
+      renderCatalog();
+      document.getElementById('shipping-meter').innerHTML = renderShippingMeterHTML(t);
+      document.getElementById('cart-items-container').innerHTML = renderCartItemsHTML();
+      document.getElementById('cart-totals-panel').innerHTML = renderTotalsHTML(t);
+
+      if (state.drawerOpen) {
+        document.getElementById('bag-drawer-body').innerHTML = `
+          <div class="rounded-2xl bg-slate-950/75 border border-white/10 p-4 space-y-2">${renderShippingMeterHTML(t)}</div>
+          <div class="space-y-3">${renderCartItemsHTML()}</div>
+          <div class="pt-3 border-t border-white/10 space-y-4">${renderTotalsHTML(t)}</div>
+        `;
+      }
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // ==============================
+    // Shared Cart Interaction Handler
+    // ==============================
+    function handleCartClick(e) {
+      const incBtn = e.target.closest('[data-qty-inc]');
+      if (incBtn) {
+        const idx = Number(incBtn.dataset.qtyInc);
+        if (state.cart[idx]) {
+          state.cart[idx].qty++;
+          playTone(620);
+          renderAll();
+        }
+        return;
+      }
+
+      const decBtn = e.target.closest('[data-qty-dec]');
+      if (decBtn) {
+        const idx = Number(decBtn.dataset.qtyDec);
+        const item = state.cart[idx];
+        if (!item) return;
+        if (item.qty > 1) {
+          item.qty--;
+          playTone(480);
+        } else {
+          const [removed] = state.cart.splice(idx, 1);
+          const p = getProduct(removed.prodId);
+          state.lastRemoved = { removed, idx };
+          playTone(380);
+          showToast({
+            msg: `Removed ${p ? p.title : 'item'}`,
+            icon: 'trash-2',
+            actionLabel: 'Undo',
+            onAction: () => {
+              state.cart.splice(state.lastRemoved.idx, 0, state.lastRemoved.removed);
+              renderAll();
+            }
+          });
+        }
+        renderAll();
+        return;
+      }
+
+      const removeBtn = e.target.closest('[data-remove-item]');
+      if (removeBtn) {
+        const idx = Number(removeBtn.dataset.removeItem);
+        const [removed] = state.cart.splice(idx, 1);
+        const p = getProduct(removed.prodId);
+        state.lastRemoved = { removed, idx };
+        playTone(380);
+        renderAll();
+        showToast({
+          msg: `Removed ${p ? p.title : 'item'}`,
+          icon: 'trash-2',
+          actionLabel: 'Undo',
+          onAction: () => {
+            state.cart.splice(state.lastRemoved.idx, 0, state.lastRemoved.removed);
+            renderAll();
+          }
+        });
+        return;
+      }
+
+      const saveBtn = e.target.closest('[data-save-later]');
+      if (saveBtn) {
+        const idx = Number(saveBtn.dataset.saveLater);
+        const [moved] = state.cart.splice(idx, 1);
+        state.savedLater.push({ prodId: moved.prodId, variant: moved.variant });
+        playTone(540);
+        renderAll();
+        showToast({ msg: 'Saved for later recovery', icon: 'bookmark' });
+        return;
+      }
+
+      const actEl = e.target.closest('[data-action]');
+      if (!actEl) return;
+      const act = actEl.dataset.action;
+      if (act === 'clear-promo') {
+        state.promoCode = null;
+        document.getElementById('promo-input').value = '';
+        document.getElementById('promo-feedback').classList.add('hidden');
+        playTone(460);
+        renderAll();
+      } else if (act === 'checkout') {
+        state.orderPlaced = true;
+        playTone(760, 0.08);
+        renderAll();
+        showToast({ msg: 'Express checkout complete!', icon: 'package-check' });
+      } else if (act === 'restore-sample') {
+        resetSampleBag();
+      }
+    }
+
+    function resetSampleBag() {
+      state.orderPlaced = false;
+      state.promoCode = null;
+      state.cart = [
+        { prodId: 'p-keypad', variant: 'Obsidian', qty: 1 },
+        { prodId: 'p-cable',  variant: 'Rose',     qty: 1 }
+      ];
+      document.getElementById('promo-input').value = '';
+      document.getElementById('promo-feedback').classList.add('hidden');
+      renderAll();
+    }
+
+    // ==============================
+    // Slide-Over Bag Drawer
+    // ==============================
+    function openBagDrawer() {
+      state.drawerOpen = true;
+      state.lastFocusedEl = document.activeElement;
+      renderAll();
+      const backdrop = document.getElementById('bag-backdrop');
+      const drawer = document.getElementById('bag-drawer');
+      backdrop.classList.remove('hidden');
+      requestAnimationFrame(() => {
+        backdrop.classList.remove('opacity-0');
+        drawer.classList.remove('translate-x-full');
+      });
+      document.getElementById('close-bag-btn').focus();
+      playTone(580);
+    }
+
+    function closeBagDrawer() {
+      if (!state.drawerOpen) return;
+      state.drawerOpen = false;
+      const backdrop = document.getElementById('bag-backdrop');
+      const drawer = document.getElementById('bag-drawer');
+      backdrop.classList.add('opacity-0');
+      drawer.classList.add('translate-x-full');
+      setTimeout(() => backdrop.classList.add('hidden'), 200);
+      if (state.lastFocusedEl && typeof state.lastFocusedEl.focus === 'function') {
+        state.lastFocusedEl.focus();
+      }
+    }
+
+    // ==============================
+    // Event Wiring
+    // ==============================
+    document.getElementById('catalog-grid').addEventListener('click', e => {
+      const varBtn = e.target.closest('[data-pick-var]');
+      if (varBtn) {
+        const [pid, variant] = varBtn.dataset.pickVar.split('|');
+        state.selectedVariant[pid] = variant;
+        playTone(500);
+        renderCatalog();
+        if (window.lucide) lucide.createIcons();
+        return;
+      }
+
+      const addBtn = e.target.closest('[data-add-cart]');
+      if (addBtn) {
+        const pid = addBtn.dataset.addCart;
+        const variant = state.selectedVariant[pid];
+        state.orderPlaced = false;
+        const existing = state.cart.find(c => c.prodId === pid && c.variant === variant);
+        if (existing) existing.qty++;
+        else state.cart.push({ prodId: pid, variant, qty: 1 });
+        const p = getProduct(pid);
+        playTone(660);
+        renderAll();
+        showToast({ msg: `Added ${p.title} (${variant})`, icon: 'shopping-bag' });
+      }
+    });
+
+    document.getElementById('saved-later-list').addEventListener('click', e => {
+      const moveBtn = e.target.closest('[data-move-to-bag]');
+      if (!moveBtn) return;
+      const idx = Number(moveBtn.dataset.moveToBag);
+      const [item] = state.savedLater.splice(idx, 1);
+      state.orderPlaced = false;
+      const existing = state.cart.find(c => c.prodId === item.prodId && c.variant === item.variant);
+      if (existing) existing.qty++;
+      else state.cart.push({ prodId: item.prodId, variant: item.variant, qty: 1 });
+      playTone(640);
+      renderAll();
+      showToast({ msg: 'Moved back to your bag', icon: 'shopping-cart' });
+    });
+
+    document.getElementById('cart-panel').addEventListener('click', handleCartClick);
+    document.getElementById('bag-drawer-body').addEventListener('click', handleCartClick);
+
+    document.querySelectorAll('[data-code]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.getElementById('promo-input').value = btn.dataset.code;
+        document.getElementById('promo-form').dispatchEvent(new Event('submit', { cancelable: true }));
+      });
+    });
+
+    document.getElementById('promo-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const input = document.getElementById('promo-input');
+      const fb = document.getElementById('promo-feedback');
+      const code = input.value.trim().toUpperCase();
+      fb.classList.remove('hidden', 'text-emerald-400', 'text-rose-400');
+
+      if (code === 'KIT20' || code === 'FREESHIP') {
+        state.promoCode = code;
+        fb.textContent = code === 'KIT20' ? 'Applied 20% creator discount!' : 'Unlocked complimentary Express Shipping!';
+        fb.classList.add('text-emerald-400');
+        playTone(720);
+        renderAll();
+      } else {
+        fb.textContent = 'Invalid code. Try KIT20 or FREESHIP above.';
+        fb.classList.add('text-rose-400');
+        playTone(320);
+      }
+    });
+
+    document.getElementById('restore-cart-btn').addEventListener('click', () => {
+      resetSampleBag();
+      playTone(500);
+      showToast({ msg: 'Sample bag restored', icon: 'rotate-ccw' });
+    });
+
+    document.getElementById('open-bag-drawer-btn').addEventListener('click', openBagDrawer);
+    document.getElementById('close-bag-btn').addEventListener('click', closeBagDrawer);
+    document.getElementById('bag-backdrop').addEventListener('click', closeBagDrawer);
+
+    document.getElementById('sound-toggle').addEventListener('click', () => {
+      state.soundEnabled = !state.soundEnabled;
+      const btn = document.getElementById('sound-toggle');
+      const wrap = document.getElementById('sound-icon-wrap');
+      btn.setAttribute('aria-pressed', String(state.soundEnabled));
+      wrap.innerHTML = `<i data-lucide="${state.soundEnabled ? 'volume-2' : 'volume-x'}" class="w-4 h-4 ${state.soundEnabled ? 'accent-text' : 'text-slate-400'}" aria-hidden="true"></i>`;
+      if (window.lucide) lucide.createIcons({ nodes: [btn] });
+      if (state.soundEnabled) playTone(660);
+      showToast({ msg: state.soundEnabled ? 'Tactile Web Audio enabled' : 'Sound muted', icon: state.soundEnabled ? 'volume-2' : 'volume-x' });
+    });
+
+    document.addEventListener('keydown', e => {
+      const tag = document.activeElement.tagName;
+      const editing = tag === 'INPUT' || tag === 'TEXTAREA';
+      if (e.key === 'Escape' && state.drawerOpen) {
+        closeBagDrawer();
+      } else if (!editing && (e.key === 'b' || e.key === 'B')) {
+        if (state.drawerOpen) closeBagDrawer();
+        else openBagDrawer();
+      }
+    });
+
+    // Boot
+    renderAll();
+  </script>
+</body>
+</html>
