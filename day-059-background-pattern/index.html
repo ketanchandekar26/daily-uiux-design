@@ -1,0 +1,1496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Day 059 — Background Pattern &amp; Generative Canvas Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+    :root {
+      color-scheme: dark;
+    }
+
+    body {
+      background-color: #070a12;
+      color: #f8fafc;
+      font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Accessible custom range slider styling */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 9999px;
+      background: rgba(148, 163, 184, 0.2);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #22d3ee;
+      border: 2px solid #070a12;
+      box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.35);
+      transition: transform 150ms ease, box-shadow 150ms ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.1);
+      box-shadow: 0 0 0 4px rgba(34, 211, 238, 0.45);
+    }
+
+    input[type="range"]:focus-visible {
+      outline: 2px solid #22d3ee;
+      outline-offset: 4px;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #22d3ee;
+      border: 2px solid #070a12;
+      box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.35);
+      cursor: pointer;
+    }
+
+    /* Subtle checkerboard seam visualizer */
+    .seam-overlay {
+      background-image:
+        linear-gradient(to right, rgba(34, 211, 238, 0.42) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(34, 211, 238, 0.42) 1px, transparent 1px);
+    }
+
+    /* Respect reduced motion preference */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.4);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.25);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.45);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-cyan-400/30 selection:text-cyan-100">
+  <!-- Full-page generated pattern backdrop layer -->
+  <div id="global-backdrop-layer" aria-hidden="true" class="fixed inset-0 pointer-events-none z-0 transition-opacity duration-300 opacity-0"></div>
+
+  <!-- Skip link for keyboard & screen-reader users -->
+  <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-cyan-400 focus:text-slate-950 focus:font-semibold focus:shadow-lg">
+    Skip to Pattern Studio Workspace
+  </a>
+
+  <!-- Screen reader live announcer -->
+  <div id="sr-announcer" aria-live="polite" aria-atomic="true" class="sr-only"></div>
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 border-b border-white/10 bg-slate-950/85 backdrop-blur-xl">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-400/20 to-indigo-500/20 border border-cyan-400/30 flex items-center justify-center shrink-0">
+          <i data-lucide="grid-3x3" class="w-4 h-4 text-cyan-300" aria-hidden="true"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-cyan-400/15 text-cyan-300 border border-cyan-400/25 shrink-0">
+              Day 059
+            </span>
+            <h1 class="text-sm sm:text-base font-bold text-slate-100 truncate">
+              Background Pattern Studio
+            </h1>
+          </div>
+          <p class="hidden sm:block text-xs text-slate-400 truncate">
+            Seamless SVG Data-URI Tiles &amp; Figure-Ground Legibility Workbench
+          </p>
+        </div>
+      </div>
+
+      <!-- Live Readout Pills & Quick Controls -->
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="hidden xl:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-xs text-slate-300 tabular-nums">
+          <span class="text-slate-400">Tile:</span>
+          <span id="header-tile-readout" class="font-mono font-medium text-cyan-300">32×32px</span>
+          <span class="text-white/20">•</span>
+          <span class="text-slate-400">Ink:</span>
+          <span id="header-opacity-readout" class="font-mono font-medium text-slate-100">14%</span>
+          <span id="header-hygiene-pill" class="ml-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">
+            Optimal
+          </span>
+        </div>
+
+        <button
+          id="btn-page-backdrop"
+          type="button"
+          aria-pressed="false"
+          title="Apply generated pattern behind the entire page (Shortcut: F)"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white/5 hover:bg-white/10 text-slate-200 border border-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+        >
+          <i data-lucide="layers" class="w-3.5 h-3.5 text-cyan-300" aria-hidden="true"></i>
+          <span class="hidden md:inline">Page Backdrop</span>
+          <kbd class="hidden sm:inline-block px-1 py-0.5 text-[10px] font-mono rounded bg-white/10 text-slate-400">F</kbd>
+        </button>
+
+        <button
+          id="btn-randomize"
+          type="button"
+          title="Generate a balanced random pattern seed (Shortcut: R)"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-cyan-400/15 hover:bg-cyan-400/25 text-cyan-200 border border-cyan-400/30 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+        >
+          <i data-lucide="shuffle" class="w-3.5 h-3.5" aria-hidden="true"></i>
+          <span class="hidden sm:inline">Randomize</span>
+          <kbd class="hidden sm:inline-block px-1 py-0.5 text-[10px] font-mono rounded bg-cyan-950/60 text-cyan-300">R</kbd>
+        </button>
+
+        <button
+          id="btn-reset"
+          type="button"
+          title="Reset studio parameters to defaults"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+        >
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5" aria-hidden="true"></i>
+          <span class="sr-only sm:not-sr-only">Reset</span>
+        </button>
+
+        <button
+          id="sound-toggle-btn"
+          type="button"
+          aria-pressed="true"
+          title="Toggle subtle tactile audio feedback"
+          class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+        >
+          <span id="sound-icon-wrap" class="flex items-center justify-center">
+            <i data-lucide="volume-2" class="w-4 h-4" aria-hidden="true"></i>
+          </span>
+          <span class="sr-only">Toggle tactile sound</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workbench -->
+  <main id="main-content" class="relative z-10 flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <!-- Left Inspector: Controls -->
+    <aside aria-label="Pattern configuration controls" class="lg:col-span-5 xl:col-span-4 space-y-5">
+      <!-- 1. Tile Geometry Selector -->
+      <section class="rounded-2xl bg-slate-900/80 backdrop-blur-md border border-white/10 p-4 sm:p-5 shadow-xl">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-sm font-semibold text-slate-100 flex items-center gap-2">
+              <i data-lucide="shapes" class="w-4 h-4 text-cyan-300" aria-hidden="true"></i>
+              1. Tile Geometry
+            </h2>
+            <p class="text-xs text-slate-400 mt-0.5">Select a seamless mathematical repeat primitive (keys 1–6)</p>
+          </div>
+          <span class="text-[11px] font-mono text-slate-400 tabular-nums">6 presets</span>
+        </div>
+
+        <div id="geometry-grid" role="radiogroup" aria-label="Tile Geometry Presets" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 gap-2.5">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </section>
+
+      <!-- 2. Geometry & Figure-Ground Parameters -->
+      <section class="rounded-2xl bg-slate-900/80 backdrop-blur-md border border-white/10 p-4 sm:p-5 shadow-xl space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-sm font-semibold text-slate-100 flex items-center gap-2">
+            <i data-lucide="sliders-horizontal" class="w-4 h-4 text-cyan-300" aria-hidden="true"></i>
+            2. Scale &amp; Restraint
+          </h2>
+          <span id="variant-badge" class="px-2 py-0.5 rounded-md text-[11px] font-mono bg-white/5 text-slate-300 border border-white/10 tabular-nums">
+            Seed #01
+          </span>
+        </div>
+
+        <!-- Tile Size -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between text-xs">
+            <label for="slider-size" class="font-medium text-slate-300">Tile Size / Density</label>
+            <span id="val-size" class="font-mono text-cyan-300 tabular-nums">32px</span>
+          </div>
+          <input id="slider-size" type="range" min="16" max="64" step="2" value="32">
+          <div class="flex justify-between text-[10px] text-slate-500 font-mono">
+            <span>16px (Dense)</span>
+            <span>40px</span>
+            <span>64px (Airy)</span>
+          </div>
+        </div>
+
+        <!-- Stroke / Element Weight -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between text-xs">
+            <label for="slider-weight" class="font-medium text-slate-300">Stroke &amp; Node Scale</label>
+            <span id="val-weight" class="font-mono text-cyan-300 tabular-nums">1.2×</span>
+          </div>
+          <input id="slider-weight" type="range" min="0.6" max="2.8" step="0.2" value="1.2">
+          <div class="flex justify-between text-[10px] text-slate-500 font-mono">
+            <span>0.6× Hairline</span>
+            <span>1.6×</span>
+            <span>2.8× Bold</span>
+          </div>
+        </div>
+
+        <!-- Ink Opacity with Hygiene Zone -->
+        <div class="space-y-1.5 pt-1">
+          <div class="flex items-center justify-between text-xs">
+            <label for="slider-opacity" class="font-medium text-slate-300">Pattern Ink Opacity</label>
+            <div class="flex items-center gap-2">
+              <span id="opacity-zone-badge" class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">
+                &le; 18% Subtle Ground
+              </span>
+              <span id="val-opacity" class="font-mono text-cyan-300 tabular-nums">14%</span>
+            </div>
+          </div>
+          <div class="relative pt-1">
+            <input id="slider-opacity" type="range" min="5" max="45" step="1" value="14">
+            <!-- Visual threshold indicator at ~32.5% of track width (18% inside 5..45 = 13/40 = 32.5%) -->
+            <div aria-hidden="true" class="mt-1.5 flex items-center gap-1 text-[10px] text-slate-400">
+              <span class="inline-block w-2 h-2 rounded-full bg-emerald-400"></span>
+              <span>Recommended UI backdrop zone: 5%–18%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tile Periodic Variant & Micro-Nodes -->
+        <div class="pt-2 border-t border-white/10 grid grid-cols-2 gap-2.5">
+          <button
+            id="btn-accent-nodes"
+            type="button"
+            aria-pressed="true"
+            class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium bg-cyan-400/15 text-cyan-200 border border-cyan-400/30 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+          >
+            <span>Accent Nodes</span>
+            <span id="accent-nodes-state" class="font-mono text-[11px]">ON</span>
+          </button>
+
+          <button
+            id="btn-cycle-variant"
+            type="button"
+            class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium bg-white/5 hover:bg-white/10 text-slate-200 border border-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+          >
+            <span>Shift Seed</span>
+            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-300" aria-hidden="true"></i>
+          </button>
+        </div>
+      </section>
+
+      <!-- 3. Color System & Ground Tone -->
+      <section class="rounded-2xl bg-slate-900/80 backdrop-blur-md border border-white/10 p-4 sm:p-5 shadow-xl space-y-4">
+        <h2 class="text-sm font-semibold text-slate-100 flex items-center gap-2">
+          <i data-lucide="palette" class="w-4 h-4 text-cyan-300" aria-hidden="true"></i>
+          3. Ink &amp; Surface Ground
+        </h2>
+
+        <!-- Ink Swatches -->
+        <div>
+          <div class="flex items-center justify-between text-xs mb-2">
+            <span class="font-medium text-slate-300">Pattern Ink Color</span>
+            <span id="val-ink-label" class="font-mono text-slate-400">Cyan #22d3ee</span>
+          </div>
+          <div id="ink-swatches" role="radiogroup" aria-label="Pattern Ink Color Swatches" class="grid grid-cols-7 gap-2">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Canvas Ground Tone -->
+        <div>
+          <div class="flex items-center justify-between text-xs mb-2">
+            <span class="font-medium text-slate-300">Surface Ground Tone</span>
+            <span id="val-ground-label" class="font-mono text-slate-400">Obsidian #070a12</span>
+          </div>
+          <div id="ground-selector" role="radiogroup" aria-label="Canvas Background Surface Tone" class="grid grid-cols-3 gap-2">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Surface Polish Toggles -->
+        <div class="pt-2 border-t border-white/10 grid grid-cols-2 gap-2.5">
+          <button
+            id="btn-toggle-mask"
+            type="button"
+            aria-pressed="true"
+            title="Toggle radial vignette mask fading pattern near focal edges (Shortcut: M)"
+            class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium bg-cyan-400/15 text-cyan-200 border border-cyan-400/30 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+          >
+            <span>Vignette Mask</span>
+            <kbd class="px-1 py-0.5 text-[10px] font-mono rounded bg-black/30">M</kbd>
+          </button>
+
+          <button
+            id="btn-toggle-specimen"
+            type="button"
+            aria-pressed="true"
+            title="Toggle interactive UI card overlay for legibility stress-testing"
+            class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium bg-cyan-400/15 text-cyan-200 border border-cyan-400/30 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+          >
+            <span>UI Specimen</span>
+            <span id="specimen-state" class="font-mono text-[11px]">ON</span>
+          </button>
+        </div>
+      </section>
+    </aside>
+
+    <!-- Right Stage: Live Pattern Canvas + Legibility Test + Vector Export -->
+    <section aria-label="Live pattern canvas and code export" class="lg:col-span-7 xl:col-span-8 space-y-5">
+      <!-- Live Canvas Stage Card -->
+      <div class="rounded-2xl bg-slate-900/80 backdrop-blur-md border border-white/10 overflow-hidden shadow-2xl">
+        <!-- Stage Toolbar -->
+        <div class="px-4 sm:px-5 py-3 border-b border-white/10 flex flex-wrap items-center justify-between gap-3 bg-slate-950/60">
+          <div class="flex items-center gap-2.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.7)]" aria-hidden="true"></span>
+            <span class="text-xs font-semibold text-slate-200">Live Tiling Canvas</span>
+            <span id="canvas-geom-pill" class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-white/5 text-slate-300 border border-white/10">
+              Architectural Dot
+            </span>
+          </div>
+
+          <div class="flex items-center gap-2 flex-wrap">
+            <!-- Tile Seam Visualizer Toggle -->
+            <button
+              id="btn-toggle-seams"
+              type="button"
+              aria-pressed="false"
+              title="Overlay seamless tile repeat boundaries (Shortcut: S)"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+            >
+              <i data-lucide="scan" class="w-3.5 h-3.5" aria-hidden="true"></i>
+              <span>Tile Seams</span>
+              <kbd class="px-1 py-0.5 text-[10px] font-mono rounded bg-white/10 text-slate-400">S</kbd>
+            </button>
+
+            <!-- Zoom Controls -->
+            <div role="group" aria-label="Canvas Zoom Scale" class="inline-flex items-center rounded-lg bg-white/5 p-0.5 border border-white/10">
+              <button data-zoom="1" type="button" aria-pressed="true" class="zoom-btn px-2 py-1 rounded-md text-[11px] font-mono font-semibold bg-cyan-400/20 text-cyan-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400">1&times;</button>
+              <button data-zoom="1.5" type="button" aria-pressed="false" class="zoom-btn px-2 py-1 rounded-md text-[11px] font-mono font-semibold text-slate-400 hover:text-slate-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400">1.5&times;</button>
+              <button data-zoom="2" type="button" aria-pressed="false" class="zoom-btn px-2 py-1 rounded-md text-[11px] font-mono font-semibold text-slate-400 hover:text-slate-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400">2&times;</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Actual Repeating Pattern Stage -->
+        <div
+          id="canvas-stage"
+          class="relative min-h-[380px] sm:min-h-[430px] flex items-center justify-center p-5 sm:p-10 transition-colors duration-200 overflow-hidden"
+          style="background-color: #070a12;"
+        >
+          <!-- Repeating SVG Pattern Layer -->
+          <div id="pattern-surface" aria-hidden="true" class="absolute inset-0"></div>
+
+          <!-- Optional Tile Seam Boundary Grid -->
+          <div id="seam-grid-layer" aria-hidden="true" class="absolute inset-0 seam-overlay pointer-events-none opacity-0 transition-opacity duration-200"></div>
+
+          <!-- Optional Radial Vignette Mask -->
+          <div id="vignette-mask-layer" aria-hidden="true" class="absolute inset-0 pointer-events-none transition-opacity duration-200 opacity-100"></div>
+
+          <!-- Interactive UI Legibility & Figure-Ground Specimen Card -->
+          <article
+            id="specimen-card"
+            class="relative z-10 max-w-md w-full rounded-2xl p-6 border backdrop-blur-md shadow-2xl transition-all duration-200"
+          >
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span id="specimen-eyebrow" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold tracking-wide uppercase">
+                <i data-lucide="eye" class="w-3 h-3" aria-hidden="true"></i>
+                Figure-Ground Stress Test
+              </span>
+              <span id="specimen-wcag-badge" class="px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold tabular-nums">
+                AAA 15.8:1
+              </span>
+            </div>
+
+            <h3 id="specimen-title" class="text-lg sm:text-xl font-bold tracking-tight mb-2">
+              Typography &amp; Surface Separation
+            </h3>
+
+            <p id="specimen-body" class="text-sm leading-relaxed mb-4">
+              Effective background patterns support spatial hierarchy without competing against foreground headlines, body copy, or interactive controls.
+            </p>
+
+            <!-- Contrast & Noise Telemetry Bar -->
+            <div id="specimen-telemetry-box" class="rounded-xl p-3 mb-4 grid grid-cols-3 gap-2 text-center border">
+              <div>
+                <div id="lbl-blended" class="text-[10px] uppercase tracking-wider font-medium opacity-70">Worst Contrast</div>
+                <div id="metric-contrast" class="text-xs sm:text-sm font-mono font-bold tabular-nums mt-0.5">15.8:1</div>
+              </div>
+              <div>
+                <div id="lbl-noise" class="text-[10px] uppercase tracking-wider font-medium opacity-70">Visual Noise</div>
+                <div id="metric-noise" class="text-xs sm:text-sm font-mono font-bold tabular-nums mt-0.5">Low</div>
+              </div>
+              <div>
+                <div id="lbl-payload" class="text-[10px] uppercase tracking-wider font-medium opacity-70">SVG Bytes</div>
+                <div id="metric-bytes" class="text-xs sm:text-sm font-mono font-bold tabular-nums mt-0.5">0 B</div>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-3">
+              <button
+                id="specimen-action-btn"
+                type="button"
+                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+              >
+                <i data-lucide="copy" class="w-3.5 h-3.5" aria-hidden="true"></i>
+                Copy CSS Background
+              </button>
+              <span id="specimen-hint" class="text-[11px] font-mono opacity-75 tabular-nums">0 HTTP reqs</span>
+            </div>
+          </article>
+
+          <!-- Bottom-right pure pattern badge when specimen is hidden -->
+          <div id="pure-canvas-pill" class="hidden absolute bottom-4 right-4 z-10 px-3 py-1.5 rounded-full text-xs font-mono backdrop-blur-md border">
+            Inspecting seamless raw tile
+          </div>
+        </div>
+      </div>
+
+      <!-- Export & Vector Code Studio -->
+      <div class="rounded-2xl bg-slate-900/80 backdrop-blur-md border border-white/10 overflow-hidden shadow-xl">
+        <div class="px-4 sm:px-5 py-3 border-b border-white/10 flex flex-wrap items-center justify-between gap-3 bg-slate-950/60">
+          <!-- Code Format Tabs -->
+          <div role="tablist" aria-label="Export Code Format" class="inline-flex items-center gap-1 bg-white/5 p-1 rounded-xl border border-white/10">
+            <button role="tab" id="tab-css" data-tab="css" aria-selected="true" class="export-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-400/20 text-cyan-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400">
+              CSS Data-URI
+            </button>
+            <button role="tab" id="tab-svg" data-tab="svg" aria-selected="false" class="export-tab px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400">
+              Tileable SVG
+            </button>
+            <button role="tab" id="tab-tokens" data-tab="tokens" aria-selected="false" class="export-tab px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400">
+              CSS Tokens
+            </button>
+          </div>
+
+          <!-- Export Actions -->
+          <div class="flex items-center gap-2">
+            <span id="export-bytes-pill" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-mono bg-emerald-500/10 text-emerald-300 border border-emerald-500/25 tabular-nums">
+              0 B SVG
+            </span>
+
+            <button
+              id="btn-copy-code"
+              type="button"
+              title="Copy active code snippet (Shortcut: C)"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/10 hover:bg-white/15 text-slate-100 border border-white/15 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+            >
+              <i data-lucide="clipboard-copy" class="w-3.5 h-3.5 text-cyan-300" aria-hidden="true"></i>
+              <span id="copy-btn-label">Copy Code</span>
+              <kbd class="hidden sm:inline-block px-1 py-0.5 text-[10px] font-mono rounded bg-black/30 text-slate-300">C</kbd>
+            </button>
+
+            <button
+              id="btn-download-svg"
+              type="button"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+            >
+              <i data-lucide="download" class="w-3.5 h-3.5" aria-hidden="true"></i>
+              <span>Download .SVG</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Syntax-highlighted / monospace output box -->
+        <div class="p-4 sm:p-5 bg-slate-950/80">
+          <pre id="code-output" tabindex="0" class="text-xs leading-relaxed font-mono text-cyan-100/90 overflow-x-auto whitespace-pre-wrap break-all max-h-56 p-3.5 rounded-xl bg-black/40 border border-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast Notification -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900/95 border border-cyan-400/40 text-xs font-medium text-slate-100 shadow-2xl backdrop-blur-md"
+  >
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true"></i>
+    <span id="toast-message">Copied to clipboard</span>
+  </div>
+
+  <!-- Footer -->
+  <footer class="relative z-10 border-t border-white/10 bg-slate-950/75 backdrop-blur-md mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
+      <div class="flex items-center gap-2">
+        <span class="font-semibold text-slate-300">Day 059</span>
+        <span>&middot;</span>
+        <span>Pure SVG Data-URI Tiling Engine (Zero External Image Assets)</span>
+      </div>
+      <div class="flex items-center gap-3 font-mono text-[11px]">
+        <span>Keys: <kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-300">1-6</kbd> Preset</span>
+        <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-300">R</kbd> Random</span>
+        <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-300">F</kbd> Backdrop</span>
+        <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-300">S</kbd> Seams</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // Safe HTML escaper for any dynamic string interpolated into DOM markup
+      function escapeHTML(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      // Encode SVG cleanly into compact UTF-8 CSS data URI (avoids base64 overhead)
+      function encodeSvgDataUri(svgMarkup) {
+        const compact = svgMarkup
+          .replace(/\s+/g, ' ')
+          .replace(/>\s+</g, '><')
+          .trim()
+          .replace(/"/g, "'")
+          .replace(/%/g, '%25')
+          .replace(/#/g, '%23')
+          .replace(/{/g, '%7B')
+          .replace(/}/g, '%7D')
+          .replace(/</g, '%3C')
+          .replace(/>/g, '%3E');
+        return `data:image/svg+xml,${compact}`;
+      }
+
+      // WCAG 2.1 relative luminance & contrast ratio math
+      function hexToRgb(hex) {
+        const clean = hex.replace('#', '');
+        const num = parseInt(clean, 16);
+        return {
+          r: (num >> 16) & 255,
+          g: (num >> 8) & 255,
+          b: num & 255
+        };
+      }
+
+      function relativeLuminance({ r, g, b }) {
+        const channel = [r, g, b].map((v) => {
+          const s = v / 255;
+          return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+        });
+        return 0.2126 * channel[0] + 0.7152 * channel[1] + 0.0722 * channel[2];
+      }
+
+      function blendColors(bgHex, fgHex, alpha) {
+        const bg = hexToRgb(bgHex);
+        const fg = hexToRgb(fgHex);
+        return {
+          r: Math.round(bg.r * (1 - alpha) + fg.r * alpha),
+          g: Math.round(bg.g * (1 - alpha) + fg.g * alpha),
+          b: Math.round(bg.b * (1 - alpha) + fg.b * alpha)
+        };
+      }
+
+      function contrastRatio(rgb1, rgb2) {
+        const l1 = relativeLuminance(rgb1);
+        const l2 = relativeLuminance(rgb2);
+        const bright = Math.max(l1, l2);
+        const dark = Math.min(l1, l2);
+        return (bright + 0.05) / (dark + 0.05);
+      }
+
+      // Lightweight procedural Web Audio synthesizer for subtle UI clicks
+      let audioCtx = null;
+      function playTactileTone(freq = 540, duration = 0.045, gainLevel = 0.03) {
+        if (!state.soundEnabled) return;
+        const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (prefersReduced) return;
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            audioCtx = new Ctx();
+          }
+          if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+          }
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+          gain.gain.setValueAtTime(gainLevel, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + duration);
+        } catch (_) {
+          // Audio playback gracefully skipped if restricted
+        }
+      }
+
+      // Catalog Definitions
+      const GEOMETRIES = [
+        {
+          id: 'dot',
+          name: 'Architectural Dot',
+          tag: 'Spatial Matrix',
+          buildElements: (s, w, ink, op, seed, accentNodes) => {
+            const r = Number((0.95 * w).toFixed(2));
+            const subR = Number((0.55 * w).toFixed(2));
+            const half = Number((s / 2).toFixed(2));
+            const corners = seed % 2 === 1;
+            const els = [
+              `<circle cx="${half}" cy="${half}" r="${r}" fill="${ink}" fill-opacity="${op}" />`
+            ];
+            if (corners || accentNodes) {
+              const secOp = Number((op * (corners ? 0.8 : 0.45)).toFixed(3));
+              // Repeating half-drop corner dots wrapped cleanly on tile edges
+              els.push(`<circle cx="0" cy="0" r="${subR}" fill="${ink}" fill-opacity="${secOp}" />`);
+              els.push(`<circle cx="${s}" cy="0" r="${subR}" fill="${ink}" fill-opacity="${secOp}" />`);
+              els.push(`<circle cx="0" cy="${s}" r="${subR}" fill="${ink}" fill-opacity="${secOp}" />`);
+              els.push(`<circle cx="${s}" cy="${s}" r="${subR}" fill="${ink}" fill-opacity="${secOp}" />`);
+            }
+            if (seed % 3 === 2) {
+              els.push(`<circle cx="${half}" cy="${half}" r="${Number((r * 2.6).toFixed(2))}" fill="none" stroke="${ink}" stroke-width="${Number((0.6 * w).toFixed(2))}" stroke-opacity="${Number((op * 0.65).toFixed(3))}" />`);
+            }
+            return els;
+          }
+        },
+        {
+          id: 'grid',
+          name: 'Blueprint Grid',
+          tag: 'Orthogonal CAD',
+          buildElements: (s, w, ink, op, seed, accentNodes) => {
+            const sw = Number((0.9 * w).toFixed(2));
+            const subOp = Number((op * 0.45).toFixed(3));
+            const half = Number((s / 2).toFixed(2));
+            const els = [
+              `<path d="M ${s} 0 L 0 0 0 ${s}" fill="none" stroke="${ink}" stroke-width="${sw}" stroke-opacity="${op}" />`
+            ];
+            if (seed % 2 === 1) {
+              els.push(`<path d="M ${half} 0 L ${half} ${s} M 0 ${half} L ${s} ${half}" fill="none" stroke="${ink}" stroke-width="${Number((sw * 0.65).toFixed(2))}" stroke-opacity="${subOp}" stroke-dasharray="2 3" />`);
+            }
+            if (accentNodes) {
+              const nr = Number((1.35 * w).toFixed(2));
+              els.push(`<circle cx="0" cy="0" r="${nr}" fill="${ink}" fill-opacity="${op}" />`);
+              els.push(`<circle cx="${s}" cy="0" r="${nr}" fill="${ink}" fill-opacity="${op}" />`);
+              els.push(`<circle cx="0" cy="${s}" r="${nr}" fill="${ink}" fill-opacity="${op}" />`);
+              els.push(`<circle cx="${s}" cy="${s}" r="${nr}" fill="${ink}" fill-opacity="${op}" />`);
+            }
+            return els;
+          }
+        },
+        {
+          id: 'isometric',
+          name: 'Isometric Cube',
+          tag: '30° Axonometric',
+          // Returns { width, height, elements } since isometric hex lattice uses 1 : 1.732 ratio for true 30deg tiling
+          buildCustomBox: (s, w, ink, op, seed, accentNodes) => {
+            const width = s;
+            const height = Math.round(s * 1.732);
+            const hw = Number((width / 2).toFixed(2));
+            const qh = Number((height / 4).toFixed(2));
+            const hh = Number((height / 2).toFixed(2));
+            const tqh = Number((height * 0.75).toFixed(2));
+            const sw = Number((0.9 * w).toFixed(2));
+            const els = [
+              // Seamless repeating 30deg isometric chevron + spine lattice
+              `<path d="M 0 ${qh} L ${hw} 0 L ${width} ${qh} L ${hw} ${hh} Z" fill="none" stroke="${ink}" stroke-width="${sw}" stroke-opacity="${op}" />`,
+              `<path d="M 0 ${qh} L 0 ${tqh} L ${hw} ${height} L ${width} ${tqh} L ${width} ${qh}" fill="none" stroke="${ink}" stroke-width="${sw}" stroke-opacity="${op}" />`,
+              `<path d="M ${hw} ${hh} L ${hw} ${height} M 0 ${tqh} L ${hw} ${hh} L ${width} ${tqh}" fill="none" stroke="${ink}" stroke-width="${sw}" stroke-opacity="${Number((op * 0.7).toFixed(3))}" />`
+            ];
+            if (seed % 2 === 1) {
+              // Subtle shaded top plane
+              els.unshift(`<path d="M 0 ${qh} L ${hw} 0 L ${width} ${qh} L ${hw} ${hh} Z" fill="${ink}" fill-opacity="${Number((op * 0.35).toFixed(3))}" />`);
+            }
+            if (accentNodes) {
+              const nr = Number((1.15 * w).toFixed(2));
+              els.push(`<circle cx="${hw}" cy="${hh}" r="${nr}" fill="${ink}" fill-opacity="${op}" />`);
+              els.push(`<circle cx="${hw}" cy="0" r="${nr}" fill="${ink}" fill-opacity="${op}" />`);
+              els.push(`<circle cx="${hw}" cy="${height}" r="${nr}" fill="${ink}" fill-opacity="${op}" />`);
+            }
+            return { width, height, elements: els };
+          }
+        },
+        {
+          id: 'crosshatch',
+          name: 'Diagonal Hatch',
+          tag: '45° Draft Texture',
+          buildElements: (s, w, ink, op, seed, accentNodes) => {
+            const sw = Number((0.9 * w).toFixed(2));
+            const els = [
+              `<path d="M -2 ${s + 2} L ${s + 2} -2 M -2 2 L 2 -2 M ${s - 2} ${s + 2} L ${s + 2} ${s - 2}" fill="none" stroke="${ink}" stroke-width="${sw}" stroke-opacity="${op}" />`
+            ];
+            if (seed % 2 === 1 || accentNodes) {
+              const crossOp = Number((op * (seed % 2 === 1 ? 0.85 : 0.4)).toFixed(3));
+              els.push(`<path d="M -2 -2 L ${s + 2} ${s + 2} M ${s - 2} -2 L ${s + 2} 2 M -2 ${s - 2} L 2 ${s + 2}" fill="none" stroke="${ink}" stroke-width="${Number((sw * 0.85).toFixed(2))}" stroke-opacity="${crossOp}" />`);
+            }
+            return els;
+          }
+        },
+        {
+          id: 'wave',
+          name: 'Topographic Wave',
+          tag: 'Harmonic Sine',
+          buildElements: (s, w, ink, op, seed, accentNodes) => {
+            const sw = Number((1.0 * w).toFixed(2));
+            const hw = Number((s / 2).toFixed(2));
+            const q = Number((s / 4).toFixed(2));
+            const tq = Number((s * 0.75).toFixed(2));
+            const amp = seed % 2 === 1 ? Number((s * 0.24).toFixed(2)) : Number((s * 0.16).toFixed(2));
+            const mid = hw;
+            // Periodic C1-continuous cubic wave wrapping cleanly at x=0 and x=s
+            const els = [
+              `<path d="M 0 ${mid} Q ${q} ${Number((mid - amp).toFixed(2))} ${hw} ${mid} T ${s} ${mid}" fill="none" stroke="${ink}" stroke-width="${sw}" stroke-opacity="${op}" stroke-linecap="round" />`
+            ];
+            if (seed % 3 !== 0) {
+              const topY = Number((s * 0.15).toFixed(2));
+              const botY = Number((s * 0.85).toFixed(2));
+              const subOp = Number((op * 0.5).toFixed(3));
+              els.push(`<path d="M 0 ${topY} Q ${q} ${Number((topY - amp * 0.6).toFixed(2))} ${hw} ${topY} T ${s} ${topY}" fill="none" stroke="${ink}" stroke-width="${Number((sw * 0.75).toFixed(2))}" stroke-opacity="${subOp}" />`);
+              els.push(`<path d="M 0 ${botY} Q ${q} ${Number((botY - amp * 0.6).toFixed(2))} ${hw} ${botY} T ${s} ${botY}" fill="none" stroke="${ink}" stroke-width="${Number((sw * 0.75).toFixed(2))}" stroke-opacity="${subOp}" />`);
+            }
+            if (accentNodes) {
+              els.push(`<circle cx="${hw}" cy="${mid}" r="${Number((1.05 * w).toFixed(2))}" fill="${ink}" fill-opacity="${op}" />`);
+            }
+            return els;
+          }
+        },
+        {
+          id: 'plus',
+          name: 'Circuit Plus',
+          tag: 'Fiducial Markers',
+          buildElements: (s, w, ink, op, seed, accentNodes) => {
+            const sw = Number((1.05 * w).toFixed(2));
+            const half = Number((s / 2).toFixed(2));
+            const arm = Number((Math.max(3, s * 0.14)).toFixed(2));
+            const els = [
+              `<path d="M ${half - arm} ${half} H ${half + arm} M ${half} ${half - arm} V ${half + arm}" fill="none" stroke="${ink}" stroke-width="${sw}" stroke-opacity="${op}" stroke-linecap="round" />`
+            ];
+            if (seed % 2 === 1 || accentNodes) {
+              const cArm = Number((arm * 0.8).toFixed(2));
+              const subOp = Number((op * (seed % 2 === 1 ? 0.85 : 0.45)).toFixed(3));
+              // Four corner arms wrapping seamlessly into a cross at tile intersections
+              els.push(`<path d="M 0 0 H ${cArm} M ${s - cArm} 0 H ${s} M 0 ${s} H ${cArm} M ${s - cArm} ${s} H ${s}" fill="none" stroke="${ink}" stroke-width="${sw}" stroke-opacity="${subOp}" stroke-linecap="round" />`);
+              els.push(`<path d="M 0 0 V ${cArm} M ${s} 0 V ${cArm} M 0 ${s - cArm} V ${s} M ${s} ${s - cArm} V ${s}" fill="none" stroke="${ink}" stroke-width="${sw}" stroke-opacity="${subOp}" stroke-linecap="round" />`);
+            }
+            return els;
+          }
+        }
+      ];
+
+      const INKS = [
+        { id: 'cyan', label: 'Cyan', hex: '#22d3ee' },
+        { id: 'violet', label: 'Violet', hex: '#a78bfa' },
+        { id: 'emerald', label: 'Emerald', hex: '#34d399' },
+        { id: 'amber', label: 'Amber', hex: '#fbbf24' },
+        { id: 'rose', label: 'Rose', hex: '#fb7185' },
+        { id: 'slate-light', label: 'Slate Light', hex: '#cbd5e1' },
+        { id: 'slate-dark', label: 'Ink Slate', hex: '#334155' }
+      ];
+
+      const GROUNDS = [
+        { id: 'obsidian', label: 'Obsidian', hex: '#070a12', isDark: true, cardBg: 'rgba(15, 23, 42, 0.82)', cardBorder: 'rgba(255, 255, 255, 0.14)', textPrimary: '#f8fafc', textMuted: '#94a3b8' },
+        { id: 'midnight', label: 'Midnight', hex: '#0f172a', isDark: true, cardBg: 'rgba(7, 10, 18, 0.84)', cardBorder: 'rgba(148, 163, 184, 0.22)', textPrimary: '#f1f5f9', textMuted: '#cbd5e1' },
+        { id: 'light', label: 'Crisp Light', hex: '#f8fafc', isDark: false, cardBg: 'rgba(255, 255, 255, 0.88)', cardBorder: 'rgba(15, 23, 42, 0.12)', textPrimary: '#0f172a', textMuted: '#475569' }
+      ];
+
+      const DEFAULT_STATE = {
+        geometry: 'dot',
+        size: 32,
+        weight: 1.2,
+        opacity: 14,
+        seed: 1,
+        accentNodes: true,
+        ink: 'cyan',
+        ground: 'obsidian',
+        vignetteMask: true,
+        showSpecimen: true,
+        showSeams: false,
+        zoom: 1,
+        pageBackdrop: false,
+        activeTab: 'css',
+        soundEnabled: true
+      };
+
+      let state = { ...DEFAULT_STATE };
+      let toastTimer = null;
+      let lastDiscreteKey = '';
+
+      // DOM References
+      const els = {
+        geometryGrid: document.getElementById('geometry-grid'),
+        sliderSize: document.getElementById('slider-size'),
+        sliderWeight: document.getElementById('slider-weight'),
+        sliderOpacity: document.getElementById('slider-opacity'),
+        valSize: document.getElementById('val-size'),
+        valWeight: document.getElementById('val-weight'),
+        valOpacity: document.getElementById('val-opacity'),
+        opacityZoneBadge: document.getElementById('opacity-zone-badge'),
+        variantBadge: document.getElementById('variant-badge'),
+        btnAccentNodes: document.getElementById('btn-accent-nodes'),
+        accentNodesState: document.getElementById('accent-nodes-state'),
+        btnCycleVariant: document.getElementById('btn-cycle-variant'),
+        inkSwatches: document.getElementById('ink-swatches'),
+        valInkLabel: document.getElementById('val-ink-label'),
+        groundSelector: document.getElementById('ground-selector'),
+        valGroundLabel: document.getElementById('val-ground-label'),
+        btnToggleMask: document.getElementById('btn-toggle-mask'),
+        btnToggleSpecimen: document.getElementById('btn-toggle-specimen'),
+        specimenState: document.getElementById('specimen-state'),
+        canvasStage: document.getElementById('canvas-stage'),
+        patternSurface: document.getElementById('pattern-surface'),
+        seamGridLayer: document.getElementById('seam-grid-layer'),
+        vignetteMaskLayer: document.getElementById('vignette-mask-layer'),
+        specimenCard: document.getElementById('specimen-card'),
+        specimenEyebrow: document.getElementById('specimen-eyebrow'),
+        specimenWcagBadge: document.getElementById('specimen-wcag-badge'),
+        specimenTitle: document.getElementById('specimen-title'),
+        specimenBody: document.getElementById('specimen-body'),
+        specimenTelemetryBox: document.getElementById('specimen-telemetry-box'),
+        metricContrast: document.getElementById('metric-contrast'),
+        metricNoise: document.getElementById('metric-noise'),
+        metricBytes: document.getElementById('metric-bytes'),
+        specimenActionBtn: document.getElementById('specimen-action-btn'),
+        specimenHint: document.getElementById('specimen-hint'),
+        pureCanvasPill: document.getElementById('pure-canvas-pill'),
+        canvasGeomPill: document.getElementById('canvas-geom-pill'),
+        btnToggleSeams: document.getElementById('btn-toggle-seams'),
+        codeOutput: document.getElementById('code-output'),
+        exportBytesPill: document.getElementById('export-bytes-pill'),
+        btnCopyCode: document.getElementById('btn-copy-code'),
+        copyBtnLabel: document.getElementById('copy-btn-label'),
+        btnDownloadSvg: document.getElementById('btn-download-svg'),
+        btnPageBackdrop: document.getElementById('btn-page-backdrop'),
+        globalBackdropLayer: document.getElementById('global-backdrop-layer'),
+        btnRandomize: document.getElementById('btn-randomize'),
+        btnReset: document.getElementById('btn-reset'),
+        soundToggleBtn: document.getElementById('sound-toggle-btn'),
+        soundIconWrap: document.getElementById('sound-icon-wrap'),
+        headerTileReadout: document.getElementById('header-tile-readout'),
+        headerOpacityReadout: document.getElementById('header-opacity-readout'),
+        headerHygienePill: document.getElementById('header-hygiene-pill'),
+        srAnnouncer: document.getElementById('sr-announcer'),
+        toast: document.getElementById('toast'),
+        toastMessage: document.getElementById('toast-message')
+      };
+
+      function showToast(msg) {
+        els.toastMessage.textContent = msg;
+        els.srAnnouncer.textContent = msg;
+        els.toast.classList.remove('opacity-0', 'translate-y-2');
+        els.toast.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          els.toast.classList.remove('opacity-100', 'translate-y-0');
+          els.toast.classList.add('opacity-0', 'translate-y-2');
+        }, 2200);
+      }
+
+      // Build current tile SVG string & dimensions
+      function buildTileSvg(customState = state, forcePreviewOp = null) {
+        const geom = GEOMETRIES.find((g) => g.id === customState.geometry) || GEOMETRIES[0];
+        const inkObj = INKS.find((i) => i.id === customState.ink) || INKS[0];
+        const s = customState.size;
+        const w = customState.weight;
+        const op = forcePreviewOp !== null ? forcePreviewOp : Number((customState.opacity / 100).toFixed(2));
+        let width = s;
+        let height = s;
+        let elements = [];
+
+        if (geom.buildCustomBox) {
+          const res = geom.buildCustomBox(s, w, inkObj.hex, op, customState.seed, customState.accentNodes);
+          width = res.width;
+          height = res.height;
+          elements = res.elements;
+        } else {
+          elements = geom.buildElements(s, w, inkObj.hex, op, customState.seed, customState.accentNodes);
+        }
+
+        const prettySvg = [
+          `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`,
+          ...elements.map((el) => `  ${el}`),
+          `</svg>`
+        ].join('\n');
+
+        return {
+          geom,
+          inkObj,
+          width,
+          height,
+          prettySvg,
+          dataUri: encodeSvgDataUri(prettySvg),
+          byteSize: new Blob([prettySvg]).size
+        };
+      }
+
+      function renderGeometryPicker() {
+        const activeGeom = state.geometry;
+        const ground = GROUNDS.find((g) => g.id === state.ground) || GROUNDS[0];
+        const previewInk = !ground.isDark && state.ink === 'slate-light'
+          ? 'slate-dark'
+          : (ground.isDark && state.ink === 'slate-dark' ? 'slate-light' : state.ink);
+
+        els.geometryGrid.innerHTML = GEOMETRIES.map((g, idx) => {
+          const isSelected = g.id === activeGeom;
+          // Render crisp mini live tile preview matched to surface contrast
+          const mini = buildTileSvg({
+            ...state,
+            geometry: g.id,
+            ink: previewInk,
+            size: 16,
+            weight: 1.0,
+            seed: state.seed
+          }, 0.55);
+
+          return `
+            <button
+              type="button"
+              role="radio"
+              aria-checked="${isSelected}"
+              data-geom-id="${escapeHTML(g.id)}"
+              class="geom-option group text-left p-2.5 rounded-xl border transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
+                isSelected
+                  ? 'bg-cyan-400/15 border-cyan-400/50 shadow-[0_0_20px_rgba(34,211,238,0.12)]'
+                  : 'bg-white/5 hover:bg-white/10 border-white/10'
+              }"
+            >
+              <div class="flex items-center gap-2.5">
+                <div
+                  class="w-10 h-10 rounded-lg border shrink-0 overflow-hidden"
+                  style="background-color: ${escapeHTML(ground.hex)}; border-color: rgba(148,163,184,0.22); background-image: url(&quot;${mini.dataUri}&quot;); background-size: ${mini.width}px ${mini.height}px;"
+                  aria-hidden="true"
+                ></div>
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center justify-between gap-1">
+                    <span class="text-xs font-semibold truncate ${isSelected ? 'text-cyan-200' : 'text-slate-200'}">
+                      ${escapeHTML(g.name)}
+                    </span>
+                    <kbd class="text-[10px] font-mono px-1 rounded bg-black/30 text-slate-400 shrink-0">${idx + 1}</kbd>
+                  </div>
+                  <div class="text-[10px] text-slate-400 truncate mt-0.5">${escapeHTML(g.tag)}</div>
+                </div>
+              </div>
+            </button>
+          `;
+        }).join('');
+      }
+
+      function renderColorControls() {
+        const currentInk = INKS.find((i) => i.id === state.ink) || INKS[0];
+        const currentGround = GROUNDS.find((g) => g.id === state.ground) || GROUNDS[0];
+
+        els.valInkLabel.textContent = `${currentInk.label} ${currentInk.hex}`;
+        els.inkSwatches.innerHTML = INKS.map((ink) => {
+          const isSelected = ink.id === state.ink;
+          return `
+            <button
+              type="button"
+              role="radio"
+              aria-checked="${isSelected}"
+              aria-label="${escapeHTML(ink.label)} ink"
+              title="${escapeHTML(ink.label)} (${escapeHTML(ink.hex)})"
+              data-ink-id="${escapeHTML(ink.id)}"
+              class="ink-swatch h-8 rounded-lg border transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 flex items-center justify-center ${
+                isSelected ? 'ring-2 ring-cyan-300 ring-offset-2 ring-offset-slate-900 scale-105 border-white' : 'border-white/20'
+              }"
+              style="background-color: ${escapeHTML(ink.hex)};"
+            >
+              ${isSelected ? `<span class="w-2 h-2 rounded-full ${ink.id === 'slate-dark' ? 'bg-white' : 'bg-slate-950'}"></span>` : ''}
+            </button>
+          `;
+        }).join('');
+
+        els.valGroundLabel.textContent = `${currentGround.label} ${currentGround.hex}`;
+        els.groundSelector.innerHTML = GROUNDS.map((g) => {
+          const isSelected = g.id === state.ground;
+          return `
+            <button
+              type="button"
+              role="radio"
+              aria-checked="${isSelected}"
+              data-ground-id="${escapeHTML(g.id)}"
+              class="ground-option px-2.5 py-2 rounded-xl border text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
+                isSelected
+                  ? 'bg-cyan-400/15 border-cyan-400/50 text-cyan-100'
+                  : 'bg-white/5 hover:bg-white/10 border-white/10 text-slate-300'
+              }"
+            >
+              <div class="flex items-center gap-2">
+                <span class="w-3.5 h-3.5 rounded-full border border-white/30 shrink-0" style="background-color: ${escapeHTML(g.hex)};" aria-hidden="true"></span>
+                <span class="text-xs font-medium truncate">${escapeHTML(g.label)}</span>
+              </div>
+            </button>
+          `;
+        }).join('');
+      }
+
+      function getGeneratedCode(tile) {
+        const ground = GROUNDS.find((g) => g.id === state.ground) || GROUNDS[0];
+        if (state.activeTab === 'svg') {
+          return tile.prettySvg;
+        }
+        if (state.activeTab === 'tokens') {
+          return `:root {\n  --surface-ground: ${ground.hex};\n  --pattern-size: ${tile.width}px ${tile.height}px;\n  --pattern-tile: url("${tile.dataUri}");\n}\n\n.canvas-surface {\n  background-color: var(--surface-ground);\n  background-image: var(--pattern-tile);\n  background-size: var(--pattern-size);\n  background-repeat: repeat;\n}`;
+        }
+        return `.surface-pattern {\n  background-color: ${ground.hex};\n  background-image: url("${tile.dataUri}");\n  background-size: ${tile.width}px ${tile.height}px;\n  background-repeat: repeat;\n}`;
+      }
+
+      function updateStudio() {
+        const tile = buildTileSvg(state);
+        const ground = GROUNDS.find((g) => g.id === state.ground) || GROUNDS[0];
+
+        // Update control readouts
+        els.sliderSize.value = state.size;
+        els.sliderWeight.value = state.weight;
+        els.sliderOpacity.value = state.opacity;
+        els.valSize.textContent = `${state.size}px`;
+        els.valWeight.textContent = `${Number(state.weight).toFixed(1)}×`;
+        els.valOpacity.textContent = `${state.opacity}%`;
+        els.variantBadge.textContent = `Seed #0${state.seed}`;
+        els.canvasGeomPill.textContent = tile.geom.name;
+
+        // Toggle state pills
+        els.btnAccentNodes.setAttribute('aria-pressed', String(state.accentNodes));
+        els.accentNodesState.textContent = state.accentNodes ? 'ON' : 'OFF';
+        els.btnAccentNodes.className = `flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
+          state.accentNodes
+            ? 'bg-cyan-400/15 text-cyan-200 border-cyan-400/30'
+            : 'bg-white/5 hover:bg-white/10 text-slate-300 border-white/10'
+        }`;
+
+        els.btnToggleMask.setAttribute('aria-pressed', String(state.vignetteMask));
+        els.btnToggleMask.className = `flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
+          state.vignetteMask
+            ? 'bg-cyan-400/15 text-cyan-200 border-cyan-400/30'
+            : 'bg-white/5 hover:bg-white/10 text-slate-300 border-white/10'
+        }`;
+
+        els.btnToggleSpecimen.setAttribute('aria-pressed', String(state.showSpecimen));
+        els.specimenState.textContent = state.showSpecimen ? 'ON' : 'OFF';
+        els.btnToggleSpecimen.className = `flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
+          state.showSpecimen
+            ? 'bg-cyan-400/15 text-cyan-200 border-cyan-400/30'
+            : 'bg-white/5 hover:bg-white/10 text-slate-300 border-white/10'
+        }`;
+
+        els.btnToggleSeams.setAttribute('aria-pressed', String(state.showSeams));
+        els.btnToggleSeams.className = `inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
+          state.showSeams
+            ? 'bg-cyan-400/20 text-cyan-200 border-cyan-400/40'
+            : 'bg-white/5 hover:bg-white/10 text-slate-300 border-white/10'
+        }`;
+
+        els.btnPageBackdrop.setAttribute('aria-pressed', String(state.pageBackdrop));
+        els.btnPageBackdrop.className = `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
+          state.pageBackdrop
+            ? 'bg-cyan-400 text-slate-950 border-cyan-300 font-semibold'
+            : 'bg-white/5 hover:bg-white/10 text-slate-200 border-white/10'
+        }`;
+
+        // Zoom buttons
+        document.querySelectorAll('.zoom-btn').forEach((btn) => {
+          const z = Number(btn.dataset.zoom);
+          const active = z === state.zoom;
+          btn.setAttribute('aria-pressed', String(active));
+          btn.className = `zoom-btn px-2 py-1 rounded-md text-[11px] font-mono font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
+            active ? 'bg-cyan-400/20 text-cyan-200' : 'text-slate-400 hover:text-slate-200'
+          }`;
+        });
+
+        // Hygiene & Contrast Math
+        const blendedInkRgb = blendColors(ground.hex, tile.inkObj.hex, state.opacity / 100);
+        const textRgb = hexToRgb(ground.textPrimary);
+        const groundRgb = hexToRgb(ground.hex);
+        const worstCaseRatio = Math.min(
+          contrastRatio(textRgb, groundRgb),
+          contrastRatio(textRgb, blendedInkRgb)
+        );
+        const ratioRounded = worstCaseRatio.toFixed(1);
+        const wcagGrade = worstCaseRatio >= 7 ? 'AAA' : worstCaseRatio >= 4.5 ? 'AA' : 'FAIL';
+
+        // Opacity restraint indicator (<= 18% optimal, 19-28% moderate, >28% elevated)
+        let noiseLabel = 'Low';
+        let hygieneText = 'Optimal';
+        let badgeClasses = 'bg-emerald-500/15 text-emerald-300 border-emerald-500/25';
+        let zoneLabel = '≤ 18% Subtle Ground';
+
+        if (state.opacity > 28) {
+          noiseLabel = 'High';
+          hygieneText = 'High Noise';
+          badgeClasses = 'bg-rose-500/15 text-rose-300 border-rose-500/25';
+          zoneLabel = '> 28% Competes w/ UI';
+        } else if (state.opacity > 18) {
+          noiseLabel = 'Moderate';
+          hygieneText = 'Elevated';
+          badgeClasses = 'bg-amber-500/15 text-amber-300 border-amber-500/25';
+          zoneLabel = '19–28% Elevated Ink';
+        }
+
+        els.opacityZoneBadge.className = `px-1.5 py-0.5 rounded text-[10px] font-semibold border ${badgeClasses}`;
+        els.opacityZoneBadge.textContent = zoneLabel;
+
+        els.headerTileReadout.textContent = `${tile.width}×${tile.height}px`;
+        els.headerOpacityReadout.textContent = `${state.opacity}%`;
+        els.headerHygienePill.className = `ml-1 px-1.5 py-0.5 rounded text-[10px] font-semibold border ${badgeClasses}`;
+        els.headerHygienePill.textContent = hygieneText;
+
+        // Render Live Tiling Surface
+        const zoomedW = Math.round(tile.width * state.zoom);
+        const zoomedH = Math.round(tile.height * state.zoom);
+
+        els.canvasStage.style.backgroundColor = ground.hex;
+        els.patternSurface.style.backgroundImage = `url("${tile.dataUri}")`;
+        els.patternSurface.style.backgroundSize = `${zoomedW}px ${zoomedH}px`;
+        els.patternSurface.style.backgroundRepeat = 'repeat';
+
+        // Tile Seams Layer
+        els.seamGridLayer.style.backgroundSize = `${zoomedW}px ${zoomedH}px`;
+        els.seamGridLayer.style.opacity = state.showSeams ? '1' : '0';
+
+        // Vignette Mask Layer matched to current ground color
+        els.vignetteMaskLayer.style.background = `radial-gradient(circle at center, transparent 35%, ${ground.hex} 98%)`;
+        els.vignetteMaskLayer.style.opacity = state.vignetteMask ? '1' : '0';
+
+        // Optional Full-Page Backdrop Layer (ensure crisp ink visibility over obsidian shell)
+        if (state.pageBackdrop) {
+          const shellTile = state.ink === 'slate-dark'
+            ? buildTileSvg({ ...state, ink: 'slate-light' })
+            : tile;
+          els.globalBackdropLayer.style.backgroundImage = `url("${shellTile.dataUri}")`;
+          els.globalBackdropLayer.style.backgroundSize = `${shellTile.width}px ${shellTile.height}px`;
+          els.globalBackdropLayer.style.backgroundRepeat = 'repeat';
+          els.globalBackdropLayer.style.opacity = '1';
+        } else {
+          els.globalBackdropLayer.style.opacity = '0';
+        }
+
+        // Specimen Card Adaptation (Dark vs Crisp Light)
+        if (state.showSpecimen) {
+          els.specimenCard.classList.remove('hidden');
+          els.pureCanvasPill.classList.add('hidden');
+          els.specimenCard.style.backgroundColor = ground.cardBg;
+          els.specimenCard.style.borderColor = ground.cardBorder;
+          els.specimenCard.style.color = ground.textPrimary;
+          els.specimenTitle.style.color = ground.textPrimary;
+          els.specimenBody.style.color = ground.textMuted;
+
+          els.specimenEyebrow.style.backgroundColor = ground.isDark ? 'rgba(34, 211, 238, 0.14)' : 'rgba(8, 145, 178, 0.12)';
+          els.specimenEyebrow.style.color = ground.isDark ? '#67e8f9' : '#0e7490';
+
+          els.specimenWcagBadge.textContent = `${wcagGrade} ${ratioRounded}:1`;
+          els.specimenWcagBadge.style.backgroundColor = worstCaseRatio >= 4.5
+            ? (ground.isDark ? 'rgba(16, 185, 129, 0.18)' : 'rgba(16, 185, 129, 0.15)')
+            : 'rgba(244, 63, 94, 0.18)';
+          els.specimenWcagBadge.style.color = worstCaseRatio >= 4.5
+            ? (ground.isDark ? '#6ee7b7' : '#047857')
+            : (ground.isDark ? '#fda4af' : '#be123c');
+
+          els.specimenTelemetryBox.style.backgroundColor = ground.isDark ? 'rgba(255, 255, 255, 0.04)' : 'rgba(15, 23, 42, 0.04)';
+          els.specimenTelemetryBox.style.borderColor = ground.isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(15, 23, 42, 0.1)';
+
+          els.specimenActionBtn.style.backgroundColor = ground.isDark ? '#22d3ee' : '#0f172a';
+          els.specimenActionBtn.style.color = ground.isDark ? '#070a12' : '#f8fafc';
+        } else {
+          els.specimenCard.classList.add('hidden');
+          els.pureCanvasPill.classList.remove('hidden');
+          els.pureCanvasPill.style.backgroundColor = ground.cardBg;
+          els.pureCanvasPill.style.borderColor = ground.cardBorder;
+          els.pureCanvasPill.style.color = ground.textPrimary;
+        }
+
+        els.metricContrast.textContent = `${ratioRounded}:1`;
+        els.metricNoise.textContent = noiseLabel;
+        els.metricBytes.textContent = `${tile.byteSize} B`;
+        els.exportBytesPill.textContent = `${tile.byteSize} B SVG`;
+
+        // Render Export Code Output & Tabs
+        document.querySelectorAll('.export-tab').forEach((tab) => {
+          const isSelected = tab.dataset.tab === state.activeTab;
+          tab.setAttribute('aria-selected', String(isSelected));
+          tab.className = `export-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
+            isSelected ? 'bg-cyan-400/20 text-cyan-200' : 'text-slate-400 hover:text-slate-200'
+          }`;
+        });
+
+        els.codeOutput.textContent = getGeneratedCode(tile);
+
+        const discreteKey = `${state.geometry}|${state.seed}|${state.accentNodes}|${state.ink}|${state.ground}`;
+        if (discreteKey !== lastDiscreteKey) {
+          lastDiscreteKey = discreteKey;
+          renderGeometryPicker();
+          renderColorControls();
+        }
+      }
+
+      async function copyCurrentSnippet(forceCss = false) {
+        const tile = buildTileSvg(state);
+        const prevTab = state.activeTab;
+        if (forceCss) state.activeTab = 'css';
+        const code = getGeneratedCode(tile);
+        if (forceCss) state.activeTab = prevTab;
+
+        try {
+          await navigator.clipboard.writeText(code);
+          playTactileTone(680, 0.06);
+          els.copyBtnLabel.textContent = 'Copied!';
+          showToast(forceCss ? 'CSS background pattern copied!' : `${state.activeTab.toUpperCase()} code copied to clipboard!`);
+          setTimeout(() => {
+            els.copyBtnLabel.textContent = 'Copy Code';
+          }, 1500);
+        } catch (_) {
+          // Clipboard fallback
+          const ta = document.createElement('textarea');
+          ta.value = code;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          playTactileTone(680, 0.06);
+          showToast('Snippet copied to clipboard!');
+        }
+      }
+
+      function downloadTileSvg() {
+        const tile = buildTileSvg(state);
+        const blob = new Blob([tile.prettySvg], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `pattern-${state.geometry}-${tile.width}x${tile.height}.svg`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        playTactileTone(760, 0.07);
+        showToast(`Downloaded pattern-${state.geometry}-${tile.width}x${tile.height}.svg`);
+      }
+
+      function randomizeSeed() {
+        const randGeom = GEOMETRIES[Math.floor(Math.random() * GEOMETRIES.length)];
+        const randGround = GROUNDS[Math.floor(Math.random() * GROUNDS.length)];
+        const validInks = randGround.isDark
+          ? INKS.filter((i) => i.id !== 'slate-dark')
+          : INKS.filter((i) => i.id !== 'slate-light');
+        const randInk = validInks[Math.floor(Math.random() * validInks.length)];
+        const sizes = [20, 24, 28, 32, 36, 40, 48];
+        const weights = [0.8, 1.0, 1.2, 1.4, 1.6, 2.0];
+
+        state = {
+          ...state,
+          geometry: randGeom.id,
+          ground: randGround.id,
+          ink: randInk.id,
+          size: sizes[Math.floor(Math.random() * sizes.length)],
+          weight: weights[Math.floor(Math.random() * weights.length)],
+          opacity: Math.floor(8 + Math.random() * 10), // Safe 8%–17% editorial sweet spot
+          seed: Math.floor(1 + Math.random() * 6),
+          accentNodes: Math.random() > 0.3
+        };
+        playTactileTone(580, 0.05);
+        updateStudio();
+        showToast(`Randomized: ${randGeom.name} (${state.size}px)`);
+      }
+
+      // Event Listeners via delegation
+      els.geometryGrid.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-geom-id]');
+        if (!btn) return;
+        state.geometry = btn.dataset.geomId;
+        playTactileTone(520, 0.04);
+        updateStudio();
+      });
+
+      els.inkSwatches.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-ink-id]');
+        if (!btn) return;
+        state.ink = btn.dataset.inkId;
+        playTactileTone(600, 0.04);
+        updateStudio();
+      });
+
+      els.groundSelector.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-ground-id]');
+        if (!btn) return;
+        const nextGround = btn.dataset.groundId;
+        state.ground = nextGround;
+        // Smart contrast nudge when toggling onto light ground with Slate Light ink
+        if (nextGround === 'light' && state.ink === 'slate-light') {
+          state.ink = 'slate-dark';
+        } else if (nextGround !== 'light' && state.ink === 'slate-dark') {
+          state.ink = 'cyan';
+        }
+        playTactileTone(480, 0.04);
+        updateStudio();
+      });
+
+      els.sliderSize.addEventListener('input', (e) => {
+        state.size = Number(e.target.value);
+        updateStudio();
+      });
+
+      els.sliderWeight.addEventListener('input', (e) => {
+        state.weight = Number(e.target.value);
+        updateStudio();
+      });
+
+      els.sliderOpacity.addEventListener('input', (e) => {
+        state.opacity = Number(e.target.value);
+        updateStudio();
+      });
+
+      els.btnAccentNodes.addEventListener('click', () => {
+        state.accentNodes = !state.accentNodes;
+        playTactileTone(state.accentNodes ? 620 : 420, 0.04);
+        updateStudio();
+      });
+
+      els.btnCycleVariant.addEventListener('click', () => {
+        state.seed = (state.seed % 6) + 1;
+        playTactileTone(640, 0.045);
+        updateStudio();
+      });
+
+      els.btnToggleMask.addEventListener('click', () => {
+        state.vignetteMask = !state.vignetteMask;
+        playTactileTone(540, 0.04);
+        updateStudio();
+      });
+
+      els.btnToggleSpecimen.addEventListener('click', () => {
+        state.showSpecimen = !state.showSpecimen;
+        playTactileTone(540, 0.04);
+        updateStudio();
+      });
+
+      els.btnToggleSeams.addEventListener('click', () => {
+        state.showSeams = !state.showSeams;
+        playTactileTone(560, 0.04);
+        updateStudio();
+      });
+
+      document.querySelectorAll('.zoom-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.zoom = Number(btn.dataset.zoom);
+          playTactileTone(580, 0.04);
+          updateStudio();
+        });
+      });
+
+      document.querySelectorAll('.export-tab').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          state.activeTab = tab.dataset.tab;
+          playTactileTone(500, 0.035);
+          updateStudio();
+        });
+      });
+
+      els.btnCopyCode.addEventListener('click', () => copyCurrentSnippet(false));
+      els.specimenActionBtn.addEventListener('click', () => copyCurrentSnippet(true));
+      els.btnDownloadSvg.addEventListener('click', downloadTileSvg);
+
+      els.btnPageBackdrop.addEventListener('click', () => {
+        state.pageBackdrop = !state.pageBackdrop;
+        playTactileTone(state.pageBackdrop ? 700 : 460, 0.05);
+        updateStudio();
+        showToast(state.pageBackdrop ? 'Page backdrop enabled' : 'Page backdrop disabled');
+      });
+
+      els.btnRandomize.addEventListener('click', randomizeSeed);
+
+      els.btnReset.addEventListener('click', () => {
+        const keepSound = state.soundEnabled;
+        state = { ...DEFAULT_STATE, soundEnabled: keepSound };
+        playTactileTone(440, 0.05);
+        updateStudio();
+        showToast('Studio parameters reset to defaults');
+      });
+
+      els.soundToggleBtn.addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        els.soundToggleBtn.setAttribute('aria-pressed', String(state.soundEnabled));
+        els.soundIconWrap.innerHTML = `<i data-lucide="${state.soundEnabled ? 'volume-2' : 'volume-x'}" class="w-4 h-4" aria-hidden="true"></i>`;
+        if (window.lucide) {
+          window.lucide.createIcons({ nodes: [els.soundIconWrap] });
+        }
+        if (state.soundEnabled) playTactileTone(620, 0.05);
+      });
+
+      // Global Keyboard Shortcuts (guarded against inputs)
+      document.addEventListener('keydown', (e) => {
+        const tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : '';
+        if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.metaKey || e.ctrlKey || e.altKey) {
+          return;
+        }
+        const key = e.key.toLowerCase();
+        if (key >= '1' && key <= '6') {
+          const idx = Number(key) - 1;
+          if (GEOMETRIES[idx]) {
+            state.geometry = GEOMETRIES[idx].id;
+            playTactileTone(520 + idx * 30, 0.04);
+            updateStudio();
+          }
+        } else if (key === 'r') {
+          e.preventDefault();
+          randomizeSeed();
+        } else if (key === 'f') {
+          e.preventDefault();
+          els.btnPageBackdrop.click();
+        } else if (key === 's') {
+          e.preventDefault();
+          els.btnToggleSeams.click();
+        } else if (key === 'm') {
+          e.preventDefault();
+          els.btnToggleMask.click();
+        } else if (key === 'c') {
+          const selection = window.getSelection ? window.getSelection().toString() : '';
+          if (!selection) {
+            e.preventDefault();
+            copyCurrentSnippet(false);
+          }
+        }
+      });
+
+      // Initialize Lucide static icons and first studio paint
+      if (window.lucide) {
+        window.lucide.createIcons();
+      }
+      updateStudio();
+    })();
+  </script>
+</body>
+</html>
