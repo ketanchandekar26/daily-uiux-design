@@ -1,0 +1,1696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Day 060 — Color Picker &amp; Contrast Token Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+    :root {
+      color-scheme: dark;
+    }
+
+    body {
+      background-color: #070a12;
+      color: #f8fafc;
+      font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 2D Saturation / Value Color Plane */
+    .sv-plane {
+      position: relative;
+      background-image:
+        linear-gradient(to top, #000000, rgba(0, 0, 0, 0)),
+        linear-gradient(to right, #ffffff, rgba(255, 255, 255, 0));
+      touch-action: none;
+      user-select: none;
+    }
+
+    /* Hue Slider Track */
+    .hue-track {
+      background: linear-gradient(
+        to right,
+        #ff0000 0%,
+        #ffff00 17%,
+        #00ff00 33%,
+        #00ffff 50%,
+        #0000ff 67%,
+        #ff00ff 83%,
+        #ff0000 100%
+      );
+    }
+
+    /* Transparency Checkerboard */
+    .checkerboard {
+      background-color: #1e293b;
+      background-image:
+        linear-gradient(45deg, #334155 25%, transparent 25%),
+        linear-gradient(-45deg, #334155 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #334155 75%),
+        linear-gradient(-45deg, transparent 75%, #334155 75%);
+      background-size: 12px 12px;
+      background-position: 0 0, 0 6px, 6px -6px, -6px 0;
+    }
+
+    /* Styled Range Inputs for Hue & Alpha */
+    input[type="range"].studio-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 16px;
+      border-radius: 9999px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"].studio-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 9999px;
+      background: #ffffff;
+      border: 2.5px solid #070a12;
+      box-shadow: 0 1px 6px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.45);
+      transition: transform 120ms ease;
+    }
+
+    input[type="range"].studio-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.1);
+    }
+
+    input[type="range"].studio-slider:focus-visible {
+      outline: 2px solid #38bdf8;
+      outline-offset: 3px;
+    }
+
+    input[type="range"].studio-slider::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 9999px;
+      background: #ffffff;
+      border: 2.5px solid #070a12;
+      box-shadow: 0 1px 6px rgba(0, 0, 0, 0.65);
+      cursor: pointer;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.4);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.25);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.45);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-sky-400/30 selection:text-sky-100">
+  <!-- Skip Link -->
+  <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-sky-400 focus:text-slate-950 focus:font-semibold focus:shadow-lg">
+    Skip to Color Token Studio
+  </a>
+
+  <!-- Live Screen Reader Announcer -->
+  <div id="sr-announcer" aria-live="polite" aria-atomic="true" class="sr-only"></div>
+
+  <!-- Sticky Header -->
+  <header class="sticky top-0 z-30 border-b border-white/10 bg-slate-950/90 backdrop-blur-xl">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div id="header-swatch-badge" class="w-9 h-9 rounded-xl border border-white/20 shadow-inner flex items-center justify-center shrink-0 transition-colors" style="background-color: #38bdf8;">
+          <i id="header-badge-icon" data-lucide="pipette" class="w-4 h-4 text-slate-950" aria-hidden="true"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-sky-400/15 text-sky-300 border border-sky-400/25 shrink-0">
+              Day 060
+            </span>
+            <h1 class="text-sm sm:text-base font-bold text-slate-100 truncate">
+              Color Picker &amp; Contrast Token Studio
+            </h1>
+          </div>
+          <p class="hidden sm:block text-xs text-slate-400 truncate">
+            OKLCH Perceptual Scales, Live WCAG AA/AAA Auto-Fix &amp; CVD Accessibility Simulation
+          </p>
+        </div>
+      </div>
+
+      <!-- Header Readouts & Quick Actions -->
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs tabular-nums">
+          <span id="header-hex-readout" class="font-mono font-semibold text-slate-100">#38BDF8</span>
+          <span class="text-white/20">|</span>
+          <span class="text-slate-400">WCAG:</span>
+          <span id="header-wcag-pill" class="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">
+            9.76:1 AAA
+          </span>
+        </div>
+
+        <button
+          id="btn-eyedropper"
+          type="button"
+          title="Sample any color on screen (EyeDropper API)"
+          class="hidden items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/5 hover:bg-white/10 text-slate-200 border border-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+        >
+          <i data-lucide="pipette" class="w-3.5 h-3.5 text-sky-300" aria-hidden="true"></i>
+          <span class="hidden md:inline">Sample</span>
+        </button>
+
+        <button
+          id="btn-save-swatch"
+          type="button"
+          title="Pin active color to Token Palette Tray (Shortcut: P)"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/5 hover:bg-white/10 text-slate-200 border border-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+        >
+          <i data-lucide="bookmark-plus" class="w-3.5 h-3.5 text-sky-300" aria-hidden="true"></i>
+          <span class="hidden md:inline">Pin Token</span>
+          <kbd class="hidden sm:inline-block px-1 py-0.5 text-[10px] font-mono rounded bg-white/10 text-slate-400">P</kbd>
+        </button>
+
+        <button
+          id="btn-random-color"
+          type="button"
+          title="Pick a curated harmonic color (Shortcut: R)"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-sky-400/15 hover:bg-sky-400/25 text-sky-200 border border-sky-400/30 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+        >
+          <i data-lucide="shuffle" class="w-3.5 h-3.5" aria-hidden="true"></i>
+          <span class="hidden sm:inline">Random</span>
+          <kbd class="hidden sm:inline-block px-1 py-0.5 text-[10px] font-mono rounded bg-sky-950/60 text-sky-300">R</kbd>
+        </button>
+
+        <button
+          id="sound-toggle-btn"
+          type="button"
+          aria-pressed="true"
+          title="Toggle tactile audio feedback"
+          class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+        >
+          <span id="sound-icon-wrap" class="flex items-center justify-center">
+            <i data-lucide="volume-2" class="w-4 h-4" aria-hidden="true"></i>
+          </span>
+          <span class="sr-only">Toggle tactile sound</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main id="main-content" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <!-- Left Column: Precision Color Picker & Multi-Space Inputs -->
+    <section aria-label="Interactive color picker and numeric channels" class="lg:col-span-5 xl:col-span-5 space-y-5">
+      <div class="rounded-2xl bg-slate-900/85 border border-white/10 p-4 sm:p-5 shadow-2xl space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-sm font-semibold text-slate-100 flex items-center gap-2">
+            <i data-lucide="palette" class="w-4 h-4 text-sky-300" aria-hidden="true"></i>
+            Color Plane &amp; Channels
+          </h2>
+          <span class="text-[11px] font-mono text-slate-400">Arrow keys fine-tune</span>
+        </div>
+
+        <!-- 2D Saturation / Value Plane -->
+        <div
+          id="sv-plane"
+          tabindex="0"
+          role="application"
+          aria-roledescription="2D color slider"
+          aria-label="Color saturation and brightness picker. Use Left and Right arrow keys for saturation, Up and Down arrow keys for brightness, hold Shift for 5 percent steps."
+          class="sv-plane w-full h-52 sm:h-56 rounded-xl border border-white/15 overflow-hidden cursor-crosshair focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+          style="background-color: hsl(199, 100%, 50%);"
+        >
+          <div
+            id="sv-thumb"
+            class="absolute w-5 h-5 -ml-2.5 -mt-2.5 rounded-full border-2 border-white shadow-[0_0_0_1.5px_rgba(7,10,18,0.85),0_4px_10px_rgba(0,0,0,0.6)] pointer-events-none"
+            style="left: 77%; top: 3%; background-color: #38bdf8;"
+          ></div>
+        </div>
+
+        <!-- Active Swatch Split Comparison + Hue & Alpha Sliders -->
+        <div class="flex items-center gap-3.5">
+          <!-- Live Swatch with Alpha Checkerboard -->
+          <div class="w-12 h-12 rounded-xl checkerboard border border-white/15 overflow-hidden shrink-0 shadow-md relative">
+            <div id="picker-preview-swatch" class="w-full h-full" style="background-color: #38bdf8;"></div>
+          </div>
+
+          <div class="flex-1 space-y-2.5 min-w-0">
+            <!-- Hue Slider -->
+            <div>
+              <div class="flex items-center justify-between text-[11px] mb-1">
+                <label for="slider-hue" class="font-medium text-slate-300">Hue</label>
+                <span id="val-hue" class="font-mono text-sky-300 tabular-nums">199&deg;</span>
+              </div>
+              <input id="slider-hue" type="range" min="0" max="360" step="1" value="199" class="studio-slider hue-track">
+            </div>
+
+            <!-- Alpha Slider -->
+            <div>
+              <div class="flex items-center justify-between text-[11px] mb-1">
+                <label for="slider-alpha" class="font-medium text-slate-300">Alpha</label>
+                <span id="val-alpha" class="font-mono text-sky-300 tabular-nums">100%</span>
+              </div>
+              <div class="checkerboard rounded-full p-0">
+                <input id="slider-alpha" type="range" min="0" max="100" step="1" value="100" class="studio-slider block" style="background: linear-gradient(to right, rgba(56, 189, 248, 0), rgba(56, 189, 248, 1));">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Multi-Space Editable & Copyable Readouts -->
+        <div class="pt-3 border-t border-white/10 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-medium text-slate-300">Color Spaces</span>
+            <span id="hex-validation-msg" class="text-[11px] font-mono text-slate-400">Type HEX or click any value to copy</span>
+          </div>
+
+          <!-- HEX Editable Field -->
+          <div class="grid grid-cols-12 gap-2 items-center">
+            <label for="input-hex" class="col-span-3 text-xs font-mono font-semibold text-slate-400">HEX</label>
+            <div class="col-span-9 flex items-center gap-1.5">
+              <input
+                id="input-hex"
+                type="text"
+                value="#38BDF8"
+                spellcheck="false"
+                autocomplete="off"
+                aria-label="HEX color code"
+                class="w-full px-3 py-1.5 rounded-lg bg-slate-950/90 border border-white/15 font-mono text-xs text-slate-100 uppercase focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+              >
+              <button data-copy-format="hex" type="button" title="Copy HEX (Shortcut: 1)" class="copy-format-btn px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">
+                <i data-lucide="copy" class="w-3.5 h-3.5" aria-hidden="true"></i>
+                <span class="sr-only">Copy HEX</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- RGB Readout -->
+          <div class="grid grid-cols-12 gap-2 items-center">
+            <span class="col-span-3 text-xs font-mono font-semibold text-slate-400">RGB</span>
+            <div class="col-span-9 flex items-center gap-1.5">
+              <code id="readout-rgb" class="w-full px-3 py-1.5 rounded-lg bg-black/35 border border-white/10 font-mono text-xs text-slate-200 truncate tabular-nums">rgb(56, 189, 248)</code>
+              <button data-copy-format="rgb" type="button" title="Copy RGB (Shortcut: 2)" class="copy-format-btn px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">
+                <i data-lucide="copy" class="w-3.5 h-3.5" aria-hidden="true"></i>
+                <span class="sr-only">Copy RGB</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- HSL Readout -->
+          <div class="grid grid-cols-12 gap-2 items-center">
+            <span class="col-span-3 text-xs font-mono font-semibold text-slate-400">HSL</span>
+            <div class="col-span-9 flex items-center gap-1.5">
+              <code id="readout-hsl" class="w-full px-3 py-1.5 rounded-lg bg-black/35 border border-white/10 font-mono text-xs text-slate-200 truncate tabular-nums">hsl(199, 93%, 60%)</code>
+              <button data-copy-format="hsl" type="button" title="Copy HSL (Shortcut: 3)" class="copy-format-btn px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">
+                <i data-lucide="copy" class="w-3.5 h-3.5" aria-hidden="true"></i>
+                <span class="sr-only">Copy HSL</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- OKLCH Perceptual Readout -->
+          <div class="grid grid-cols-12 gap-2 items-center">
+            <span class="col-span-3 text-xs font-mono font-semibold text-sky-300 flex items-center gap-1">
+              OKLCH
+            </span>
+            <div class="col-span-9 flex items-center gap-1.5">
+              <code id="readout-oklch" class="w-full px-3 py-1.5 rounded-lg bg-sky-950/35 border border-sky-400/20 font-mono text-xs text-sky-100 truncate tabular-nums">oklch(0.761 0.145 231.5)</code>
+              <button data-copy-format="oklch" type="button" title="Copy OKLCH (Shortcut: 4)" class="copy-format-btn px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">
+                <i data-lucide="copy" class="w-3.5 h-3.5" aria-hidden="true"></i>
+                <span class="sr-only">Copy OKLCH</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pinned Token Tray & Harmonic Suggestions -->
+      <div class="rounded-2xl bg-slate-900/85 border border-white/10 p-4 sm:p-5 shadow-xl space-y-4">
+        <!-- Color Harmonies -->
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-2.5">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-300" aria-hidden="true"></i>
+              Harmonic Pairs
+            </h2>
+            <div role="tablist" aria-label="Harmony Rule" class="inline-flex gap-1 bg-white/5 p-0.5 rounded-lg border border-white/10">
+              <button role="tab" data-harmony="analogous" aria-selected="true" class="harmony-tab px-2 py-0.5 rounded text-[11px] font-medium bg-sky-400/20 text-sky-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">Analogous</button>
+              <button role="tab" data-harmony="triadic" aria-selected="false" class="harmony-tab px-2 py-0.5 rounded text-[11px] font-medium text-slate-400 hover:text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">Triadic</button>
+              <button role="tab" data-harmony="split" aria-selected="false" class="harmony-tab px-2 py-0.5 rounded text-[11px] font-medium text-slate-400 hover:text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">Split</button>
+            </div>
+          </div>
+          <div id="harmony-swatches" class="grid grid-cols-3 gap-2">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Pinned & Starter Brand Tokens -->
+        <div class="pt-3 border-t border-white/10">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300">Token Palette Tray</h2>
+            <span id="pinned-count" class="text-[11px] font-mono text-slate-400 tabular-nums">5 tokens</span>
+          </div>
+          <div id="pinned-tray" class="flex flex-wrap gap-2">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Column: WCAG Contrast Matrix, 50-950 Scale, Specimen & Token Export -->
+    <section aria-label="Contrast auditing, tonal scale, and token export" class="lg:col-span-7 xl:col-span-7 space-y-5">
+      <!-- 1. Live WCAG Contrast Auditor & Auto-Fixer -->
+      <div class="rounded-2xl bg-slate-900/85 border border-white/10 p-4 sm:p-5 shadow-2xl space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-sm font-semibold text-slate-100 flex items-center gap-2">
+              <i data-lucide="shield-check" class="w-4 h-4 text-emerald-400" aria-hidden="true"></i>
+              WCAG 2.1 Contrast Matrix &amp; Auto-Fix
+            </h2>
+            <p class="text-xs text-slate-400 mt-0.5">Pair active color against system grounds or adjust OKLCH lightness automatically</p>
+          </div>
+
+          <!-- Target Pairing Surface Selector -->
+          <div class="flex items-center gap-1.5 flex-wrap" role="radiogroup" aria-label="Paired Contrast Background Surface">
+            <button data-surface="#070a12" aria-checked="true" role="radio" type="button" class="surface-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border bg-sky-400/15 border-sky-400/40 text-sky-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">
+              <span class="w-3 h-3 rounded-full bg-[#070a12] border border-white/30"></span>Obsidian
+            </button>
+            <button data-surface="#0f172a" aria-checked="false" role="radio" type="button" class="surface-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border bg-white/5 border-white/10 text-slate-300 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">
+              <span class="w-3 h-3 rounded-full bg-[#0f172a] border border-white/30"></span>Slate
+            </button>
+            <button data-surface="#ffffff" aria-checked="false" role="radio" type="button" class="surface-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border bg-white/5 border-white/10 text-slate-300 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">
+              <span class="w-3 h-3 rounded-full bg-white border border-slate-400"></span>White
+            </button>
+            <button data-surface="#f8fafc" aria-checked="false" role="radio" type="button" class="surface-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border bg-white/5 border-white/10 text-slate-300 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">
+              <span class="w-3 h-3 rounded-full bg-[#f8fafc] border border-slate-400"></span>Paper
+            </button>
+          </div>
+        </div>
+
+        <!-- Dual Evaluation Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+          <!-- Card A: Selected Color as Ink/Text on Paired Surface -->
+          <div id="contrast-card-ink" class="rounded-xl p-4 border border-white/15 transition-colors flex flex-col justify-between gap-3" style="background-color: #070a12;">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <span class="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-white/10 text-slate-300">Active as Ink</span>
+                <div id="ratio-ink-value" class="text-2xl font-mono font-bold tabular-nums mt-1.5" style="color: #38bdf8;">9.76:1</div>
+              </div>
+              <div id="ink-badges" class="flex flex-col items-end gap-1 text-[10px] font-mono font-bold">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+            <p id="ink-preview-text" class="text-xs sm:text-sm font-medium leading-snug" style="color: #38bdf8;">
+              Interactive link, status label, and semantic body copy readability test.
+            </p>
+            <div class="flex items-center gap-2 pt-1">
+              <button
+                id="btn-fix-aa"
+                type="button"
+                class="flex-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-white/10 hover:bg-white/15 text-slate-100 border border-white/15 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+              >
+                Auto-Fix AA (4.5:1)
+              </button>
+              <button
+                id="btn-fix-aaa"
+                type="button"
+                class="flex-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-400/30 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+              >
+                Auto-Fix AAA (7:1)
+              </button>
+            </div>
+          </div>
+
+          <!-- Card B: Active Color as Button/Surface Fill -->
+          <div id="contrast-card-fill" class="rounded-xl p-4 border border-white/15 transition-colors flex flex-col justify-between gap-3" style="background-color: #38bdf8; color: #070a12;">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <span id="fill-role-tag" class="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-black/15">Active as Surface Fill</span>
+                <div id="ratio-fill-value" class="text-2xl font-mono font-bold tabular-nums mt-1.5">9.76:1</div>
+              </div>
+              <span id="best-ink-chip" class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-black/15">
+                Best: Dark #070A12
+              </span>
+            </div>
+
+            <div class="space-y-1">
+              <div class="text-sm font-bold">Primary Button / Pill Surface</div>
+              <div class="text-xs opacity-90 flex items-center justify-between font-mono tabular-nums">
+                <span id="white-ink-score">White ink: 2.09:1</span>
+                <span id="dark-ink-score">Obsidian ink: 9.76:1</span>
+              </div>
+            </div>
+
+            <div id="fill-badges" class="flex items-center gap-1.5 text-[10px] font-mono font-bold">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Perceptual OKLCH 50-950 Tonal Scale + CVD Simulation -->
+      <div class="rounded-2xl bg-slate-900/85 border border-white/10 p-4 sm:p-5 shadow-xl space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-sm font-semibold text-slate-100 flex items-center gap-2">
+              <i data-lucide="sliders" class="w-4 h-4 text-sky-300" aria-hidden="true"></i>
+              50–950 Tonal Scale &amp; CVD Vision Check
+            </h2>
+            <p class="text-xs text-slate-400 mt-0.5">Click any shade step to inspect it, or test color-blindness separation</p>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <label for="select-cvd" class="text-xs text-slate-400">Vision:</label>
+            <select
+              id="select-cvd"
+              aria-label="Color Vision Deficiency Simulation Mode"
+              class="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-white/15 text-xs font-medium text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+            >
+              <option value="normal">Normal Trichromacy</option>
+              <option value="deuteranopia">Deuteranopia (Green-Blind)</option>
+              <option value="protanopia">Protanopia (Red-Blind)</option>
+              <option value="tritanopia">Tritanopia (Blue-Blind)</option>
+              <option value="achromatopsia">Achromatopsia (Monochrome)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 11-Step Tonal Ramp Grid -->
+        <div id="tonal-ramp" class="grid grid-cols-4 sm:grid-cols-6 xl:grid-cols-11 gap-1.5">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- Live UI Component Specimen Preview under active Vision mode -->
+        <div class="pt-3 border-t border-white/10">
+          <div class="flex items-center justify-between mb-2.5">
+            <span class="text-xs font-medium text-slate-300">Live Component Token Application</span>
+            <span id="cvd-status-pill" class="px-2 py-0.5 rounded text-[10px] font-mono bg-white/5 text-slate-400 border border-white/10">
+              Vision: Normal Trichromacy
+            </span>
+          </div>
+
+          <div id="ui-specimen-box" class="rounded-xl p-4 border border-white/10 bg-slate-950/80 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3 min-w-0">
+              <div id="spec-icon-wrap" class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style="background-color: rgba(56,189,248,0.16); color: #38bdf8; border: 1px solid rgba(56,189,248,0.35);">
+                <i data-lucide="zap" class="w-5 h-5" aria-hidden="true"></i>
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="text-sm font-semibold text-slate-100">Tokenized Action State</span>
+                  <span id="spec-pill" class="px-2 py-0.5 rounded-full text-[10px] font-semibold" style="background-color: rgba(56,189,248,0.16); color: #38bdf8;">
+                    Verified
+                  </span>
+                </div>
+                <p id="spec-caption" class="text-xs text-slate-400 truncate">
+                  Primary fill, soft badge tint, and accessible focus ring synced to active token.
+                </p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+              <button
+                id="spec-secondary-btn"
+                type="button"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition-transform active:scale-95 focus-visible:outline-none"
+                style="border-color: #38bdf8; color: #38bdf8;"
+              >
+                Outline
+              </button>
+              <button
+                id="spec-primary-btn"
+                type="button"
+                class="px-3.5 py-1.5 rounded-lg text-xs font-semibold shadow-md transition-transform active:scale-95 focus-visible:outline-none"
+                style="background-color: #38bdf8; color: #070a12;"
+              >
+                Primary CTA
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Design Token Code Exporter -->
+      <div class="rounded-2xl bg-slate-900/85 border border-white/10 overflow-hidden shadow-xl">
+        <div class="px-4 sm:px-5 py-3 border-b border-white/10 flex flex-wrap items-center justify-between gap-3 bg-slate-950/60">
+          <div role="tablist" aria-label="Token Export Format" class="inline-flex items-center gap-1 bg-white/5 p-1 rounded-xl border border-white/10">
+            <button role="tab" data-export="css" aria-selected="true" class="export-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-400/20 text-sky-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">
+              CSS Variables
+            </button>
+            <button role="tab" data-export="tailwind" aria-selected="false" class="export-tab px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">
+              Tailwind Scale
+            </button>
+            <button role="tab" data-export="json" aria-selected="false" class="export-tab px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">
+              W3C Tokens
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button
+              id="btn-copy-export"
+              type="button"
+              title="Copy active token bundle (Shortcut: C)"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/10 hover:bg-white/15 text-slate-100 border border-white/15 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+            >
+              <i data-lucide="clipboard-copy" class="w-3.5 h-3.5 text-sky-300" aria-hidden="true"></i>
+              <span id="copy-export-label">Copy Code</span>
+              <kbd class="hidden sm:inline-block px-1 py-0.5 text-[10px] font-mono rounded bg-black/30 text-slate-300">C</kbd>
+            </button>
+            <button
+              id="btn-download-tokens"
+              type="button"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-400 hover:bg-sky-300 text-slate-950 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+            >
+              <i data-lucide="download" class="w-3.5 h-3.5" aria-hidden="true"></i>
+              <span>Download .JSON</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="p-4 sm:p-5 bg-slate-950/80">
+          <pre id="token-code-output" tabindex="0" class="text-xs leading-relaxed font-mono text-sky-100/90 overflow-x-auto max-h-56 p-3.5 rounded-xl bg-black/40 border border-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast Notification -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900/95 border border-sky-400/40 text-xs font-medium text-slate-100 shadow-2xl backdrop-blur-md"
+  >
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true"></i>
+    <span id="toast-message">Copied to clipboard</span>
+  </div>
+
+  <!-- Footer -->
+  <footer class="border-t border-white/10 bg-slate-950/80 backdrop-blur-md mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
+      <div class="flex items-center gap-2">
+        <span class="font-semibold text-slate-300">Day 060</span>
+        <span>&middot;</span>
+        <span>Perceptual OKLCH &amp; WCAG 2.1 Token Studio</span>
+      </div>
+      <div class="flex items-center gap-3 font-mono text-[11px]">
+        <span>Keys: <kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-300">1–4</kbd> Copy Space</span>
+        <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-300">P</kbd> Pin</span>
+        <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-300">R</kbd> Random</span>
+        <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-300">C</kbd> Export</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      'use strict';
+
+      function escapeHTML(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function clamp(val, min, max) {
+        return Math.min(max, Math.max(min, val));
+      }
+
+      // ---- Color Space Mathematics ----
+      function hsvToRgb(h, s, v) {
+        const S = clamp(s, 0, 100) / 100;
+        const V = clamp(v, 0, 100) / 100;
+        const H = ((h % 360) + 360) % 360;
+        const c = V * S;
+        const x = c * (1 - Math.abs(((H / 60) % 2) - 1));
+        const m = V - c;
+        let rp = 0, gp = 0, bp = 0;
+
+        if (H < 60) { rp = c; gp = x; }
+        else if (H < 120) { rp = x; gp = c; }
+        else if (H < 180) { gp = c; bp = x; }
+        else if (H < 240) { gp = x; bp = c; }
+        else if (H < 300) { rp = x; bp = c; }
+        else { rp = c; bp = x; }
+
+        return {
+          r: Math.round((rp + m) * 255),
+          g: Math.round((gp + m) * 255),
+          b: Math.round((bp + m) * 255)
+        };
+      }
+
+      function rgbToHsv(r, g, b) {
+        const rp = r / 255;
+        const gp = g / 255;
+        const bp = b / 255;
+        const max = Math.max(rp, gp, bp);
+        const min = Math.min(rp, gp, bp);
+        const d = max - min;
+        let h = 0;
+        if (d !== 0) {
+          if (max === rp) h = ((gp - bp) / d + (gp < bp ? 6 : 0)) * 60;
+          else if (max === gp) h = ((bp - rp) / d + 2) * 60;
+          else h = ((rp - gp) / d + 4) * 60;
+        }
+        const s = max === 0 ? 0 : (d / max) * 100;
+        const v = max * 100;
+        return { h: Math.round(h), s: Math.round(s), v: Math.round(v) };
+      }
+
+      function rgbToHsl(r, g, b) {
+        const rp = r / 255;
+        const gp = g / 255;
+        const bp = b / 255;
+        const max = Math.max(rp, gp, bp);
+        const min = Math.min(rp, gp, bp);
+        const l = (max + min) / 2;
+        let h = 0;
+        let s = 0;
+        if (max !== min) {
+          const d = max - min;
+          s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+          if (max === rp) h = (gp - bp) / d + (gp < bp ? 6 : 0);
+          else if (max === gp) h = (bp - rp) / d + 2;
+          else h = (rp - gp) / d + 4;
+          h *= 60;
+        }
+        return { h: Math.round(h), s: Math.round(s * 100), l: Math.round(l * 100) };
+      }
+
+      function toHexByte(n) {
+        return clamp(Math.round(n), 0, 255).toString(16).padStart(2, '0').toUpperCase();
+      }
+
+      function rgbToHex(r, g, b, alphaPct = 100) {
+        const base = `#${toHexByte(r)}${toHexByte(g)}${toHexByte(b)}`;
+        if (alphaPct < 100) {
+          return `${base}${toHexByte((alphaPct / 100) * 255)}`;
+        }
+        return base;
+      }
+
+      function hexToRgb(hex) {
+        const clean = hex.replace('#', '');
+        const num = parseInt(clean.slice(0, 6), 16);
+        return {
+          r: (num >> 16) & 255,
+          g: (num >> 8) & 255,
+          b: num & 255
+        };
+      }
+
+      function parseHexInput(raw) {
+        const cleaned = raw.trim().replace(/^#/, '');
+        if (/^[0-9a-fA-F]{3}$/.test(cleaned)) {
+          return {
+            r: parseInt(cleaned[0] + cleaned[0], 16),
+            g: parseInt(cleaned[1] + cleaned[1], 16),
+            b: parseInt(cleaned[2] + cleaned[2], 16),
+            a: 100
+          };
+        }
+        if (/^[0-9a-fA-F]{6}$/.test(cleaned)) {
+          return {
+            r: parseInt(cleaned.slice(0, 2), 16),
+            g: parseInt(cleaned.slice(2, 4), 16),
+            b: parseInt(cleaned.slice(4, 6), 16),
+            a: null
+          };
+        }
+        if (/^[0-9a-fA-F]{8}$/.test(cleaned)) {
+          return {
+            r: parseInt(cleaned.slice(0, 2), 16),
+            g: parseInt(cleaned.slice(2, 4), 16),
+            b: parseInt(cleaned.slice(4, 6), 16),
+            a: Math.round((parseInt(cleaned.slice(6, 8), 16) / 255) * 100)
+          };
+        }
+        return null;
+      }
+
+      // sRGB <-> Linear sRGB <-> OKLab / OKLCH
+      function srgbToLinear(c255) {
+        const c = clamp(c255 / 255, 0, 1);
+        return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+      }
+
+      function linearToSrgb(lin) {
+        const c = clamp(lin, 0, 1);
+        const s = c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055;
+        return Math.round(clamp(s, 0, 1) * 255);
+      }
+
+      function rgbToOklch(r, g, b) {
+        const rl = srgbToLinear(r);
+        const gl = srgbToLinear(g);
+        const bl = srgbToLinear(b);
+
+        const l = 0.4122214708 * rl + 0.5363325363 * gl + 0.0514459929 * bl;
+        const m = 0.2119034982 * rl + 0.6806995451 * gl + 0.1073969566 * bl;
+        const s = 0.0883024619 * rl + 0.2817188376 * gl + 0.6299787005 * bl;
+
+        const l_ = Math.cbrt(l);
+        const m_ = Math.cbrt(m);
+        const s_ = Math.cbrt(s);
+
+        const L = 0.2104542553 * l_ + 0.7936177850 * m_ - 0.0040720468 * s_;
+        const a = 1.9779984951 * l_ - 2.4285922050 * m_ + 0.4505937099 * s_;
+        const bOk = 0.0259040371 * l_ + 0.7827717662 * m_ - 0.8086757660 * s_;
+
+        const C = Math.hypot(a, bOk);
+        let h = (Math.atan2(bOk, a) * 180) / Math.PI;
+        if (h < 0) h += 360;
+        return { L, C, h: C < 0.0005 ? 0 : h };
+      }
+
+      function oklchToRgb(L, C, hDeg) {
+        const hRad = (hDeg * Math.PI) / 180;
+        const a = C * Math.cos(hRad);
+        const bOk = C * Math.sin(hRad);
+
+        const l_ = L + 0.3963377774 * a + 0.2158037573 * bOk;
+        const m_ = L - 0.1055613458 * a - 0.0638541728 * bOk;
+        const s_ = L - 0.0894841775 * a - 1.2914855480 * bOk;
+
+        const l = l_ * l_ * l_;
+        const m = m_ * m_ * m_;
+        const s = s_ * s_ * s_;
+
+        const rl = +4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s;
+        const gl = -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s;
+        const bl = -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s;
+
+        return {
+          r: linearToSrgb(rl),
+          g: linearToSrgb(gl),
+          b: linearToSrgb(bl)
+        };
+      }
+
+      // WCAG 2.1 Relative Luminance & Contrast
+      function relativeLuminance(rgb) {
+        const rl = srgbToLinear(rgb.r);
+        const gl = srgbToLinear(rgb.g);
+        const bl = srgbToLinear(rgb.b);
+        return 0.2126 * rl + 0.7152 * gl + 0.0722 * bl;
+      }
+
+      function contrastRatio(rgb1, rgb2) {
+        const l1 = relativeLuminance(rgb1);
+        const l2 = relativeLuminance(rgb2);
+        return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+      }
+
+      function blendOverGround(fgRgb, bgRgb, alphaPct) {
+        const a = clamp(alphaPct, 0, 100) / 100;
+        return {
+          r: Math.round(fgRgb.r * a + bgRgb.r * (1 - a)),
+          g: Math.round(fgRgb.g * a + bgRgb.g * (1 - a)),
+          b: Math.round(fgRgb.b * a + bgRgb.b * (1 - a))
+        };
+      }
+
+      // CVD Simulation in Linear sRGB Space
+      const CVD_MATRICES = {
+        normal: null,
+        deuteranopia: [
+          [0.367322, 0.860646, -0.227968],
+          [0.280085, 0.672501, 0.047413],
+          [-0.011820, 0.042940, 0.968881]
+        ],
+        protanopia: [
+          [0.152286, 1.052583, -0.204868],
+          [0.114503, 0.786281, 0.099216],
+          [-0.003882, -0.048116, 1.051998]
+        ],
+        tritanopia: [
+          [1.255528, -0.076749, -0.178779],
+          [-0.078411, 0.930809, 0.147602],
+          [0.004733, 0.691367, 0.303900]
+        ]
+      };
+
+      const CVD_LABELS = {
+        normal: 'Normal Trichromacy',
+        deuteranopia: 'Deuteranopia (Green-Blind)',
+        protanopia: 'Protanopia (Red-Blind)',
+        tritanopia: 'Tritanopia (Blue-Blind)',
+        achromatopsia: 'Achromatopsia (Monochrome)'
+      };
+
+      function simulateCvd(rgb, mode) {
+        if (!mode || mode === 'normal') return rgb;
+        const rl = srgbToLinear(rgb.r);
+        const gl = srgbToLinear(rgb.g);
+        const bl = srgbToLinear(rgb.b);
+
+        if (mode === 'achromatopsia') {
+          const lum = 0.2126 * rl + 0.7152 * gl + 0.0722 * bl;
+          const v = linearToSrgb(lum);
+          return { r: v, g: v, b: v };
+        }
+        const m = CVD_MATRICES[mode];
+        if (!m) return rgb;
+        return {
+          r: linearToSrgb(m[0][0] * rl + m[0][1] * gl + m[0][2] * bl),
+          g: linearToSrgb(m[1][0] * rl + m[1][1] * gl + m[1][2] * bl),
+          b: linearToSrgb(m[2][0] * rl + m[2][1] * gl + m[2][2] * bl)
+        };
+      }
+
+      // ---- Tactile Audio ----
+      let audioCtx = null;
+      function playTone(freq = 560, duration = 0.04, level = 0.025) {
+        if (!state.soundEnabled) return;
+        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reduced) return;
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            audioCtx = new Ctx();
+          }
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+          gain.gain.setValueAtTime(level, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + duration);
+        } catch (_) {}
+      }
+
+      // ---- Studio State ----
+      const DEFAULT_SWATCHES = [
+        { name: 'Sky Pulse', hex: '#38BDF8' },
+        { name: 'Indigo Brand', hex: '#6366F1' },
+        { name: 'Emerald Trust', hex: '#10B981' },
+        { name: 'Amber Signal', hex: '#F59E0B' },
+        { name: 'Rose Accent', hex: '#F43F5E' }
+      ];
+
+      const RAMP_STEPS = [
+        { step: '50',  L: 0.97, chromaScale: 0.16 },
+        { step: '100', L: 0.93, chromaScale: 0.28 },
+        { step: '200', L: 0.87, chromaScale: 0.45 },
+        { step: '300', L: 0.79, chromaScale: 0.68 },
+        { step: '400', L: 0.71, chromaScale: 0.88 },
+        { step: '500', L: 0.62, chromaScale: 1.00 },
+        { step: '600', L: 0.54, chromaScale: 0.96 },
+        { step: '700', L: 0.46, chromaScale: 0.86 },
+        { step: '800', L: 0.38, chromaScale: 0.72 },
+        { step: '900', L: 0.31, chromaScale: 0.56 },
+        { step: '950', L: 0.22, chromaScale: 0.42 }
+      ];
+
+      const state = {
+        h: 199,
+        s: 77,
+        v: 97,
+        a: 100,
+        pairedSurface: '#070a12',
+        harmonyMode: 'analogous',
+        cvdMode: 'normal',
+        exportTab: 'css',
+        pinnedSwatches: [...DEFAULT_SWATCHES],
+        soundEnabled: true
+      };
+
+      const els = {
+        svPlane: document.getElementById('sv-plane'),
+        svThumb: document.getElementById('sv-thumb'),
+        pickerPreviewSwatch: document.getElementById('picker-preview-swatch'),
+        headerSwatchBadge: document.getElementById('header-swatch-badge'),
+        headerBadgeIcon: document.getElementById('header-badge-icon'),
+        headerHexReadout: document.getElementById('header-hex-readout'),
+        headerWcagPill: document.getElementById('header-wcag-pill'),
+        sliderHue: document.getElementById('slider-hue'),
+        sliderAlpha: document.getElementById('slider-alpha'),
+        valHue: document.getElementById('val-hue'),
+        valAlpha: document.getElementById('val-alpha'),
+        inputHex: document.getElementById('input-hex'),
+        hexValidationMsg: document.getElementById('hex-validation-msg'),
+        readoutRgb: document.getElementById('readout-rgb'),
+        readoutHsl: document.getElementById('readout-hsl'),
+        readoutOklch: document.getElementById('readout-oklch'),
+        harmonySwatches: document.getElementById('harmony-swatches'),
+        pinnedTray: document.getElementById('pinned-tray'),
+        pinnedCount: document.getElementById('pinned-count'),
+        contrastCardInk: document.getElementById('contrast-card-ink'),
+        ratioInkValue: document.getElementById('ratio-ink-value'),
+        inkBadges: document.getElementById('ink-badges'),
+        inkPreviewText: document.getElementById('ink-preview-text'),
+        btnFixAa: document.getElementById('btn-fix-aa'),
+        btnFixAaa: document.getElementById('btn-fix-aaa'),
+        contrastCardFill: document.getElementById('contrast-card-fill'),
+        fillRoleTag: document.getElementById('fill-role-tag'),
+        ratioFillValue: document.getElementById('ratio-fill-value'),
+        bestInkChip: document.getElementById('best-ink-chip'),
+        whiteInkScore: document.getElementById('white-ink-score'),
+        darkInkScore: document.getElementById('dark-ink-score'),
+        fillBadges: document.getElementById('fill-badges'),
+        tonalRamp: document.getElementById('tonal-ramp'),
+        selectCvd: document.getElementById('select-cvd'),
+        cvdStatusPill: document.getElementById('cvd-status-pill'),
+        specIconWrap: document.getElementById('spec-icon-wrap'),
+        specPill: document.getElementById('spec-pill'),
+        specSecondaryBtn: document.getElementById('spec-secondary-btn'),
+        specPrimaryBtn: document.getElementById('spec-primary-btn'),
+        tokenCodeOutput: document.getElementById('token-code-output'),
+        btnCopyExport: document.getElementById('btn-copy-export'),
+        copyExportLabel: document.getElementById('copy-export-label'),
+        btnDownloadTokens: document.getElementById('btn-download-tokens'),
+        btnEyedropper: document.getElementById('btn-eyedropper'),
+        btnSaveSwatch: document.getElementById('btn-save-swatch'),
+        btnRandomColor: document.getElementById('btn-random-color'),
+        soundToggleBtn: document.getElementById('sound-toggle-btn'),
+        soundIconWrap: document.getElementById('sound-icon-wrap'),
+        srAnnouncer: document.getElementById('sr-announcer'),
+        toast: document.getElementById('toast'),
+        toastMessage: document.getElementById('toast-message')
+      };
+
+      let toastTimer = null;
+      function showToast(msg) {
+        els.toastMessage.textContent = msg;
+        els.srAnnouncer.textContent = msg;
+        els.toast.classList.remove('opacity-0', 'translate-y-2');
+        els.toast.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          els.toast.classList.remove('opacity-100', 'translate-y-0');
+          els.toast.classList.add('opacity-0', 'translate-y-2');
+        }, 2100);
+      }
+
+      async function copyText(text, label = 'Copied') {
+        try {
+          await navigator.clipboard.writeText(text);
+        } catch (_) {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+        }
+        playTone(680, 0.05);
+        showToast(`${label} copied to clipboard`);
+      }
+
+      function badgeHtml(label, pass) {
+        return `<span class="px-1.5 py-0.5 rounded border ${
+          pass
+            ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/35'
+            : 'bg-rose-500/20 text-rose-300 border-rose-400/35'
+        }">${pass ? 'PASS' : 'FAIL'} ${escapeHTML(label)}</span>`;
+      }
+
+      function getCurrentFormats() {
+        const rgb = hsvToRgb(state.h, state.s, state.v);
+        const hsl = rgbToHsl(rgb.r, rgb.g, rgb.b);
+        const oklch = rgbToOklch(rgb.r, rgb.g, rgb.b);
+        const solidHex = rgbToHex(rgb.r, rgb.g, rgb.b, 100);
+        const fullHex = rgbToHex(rgb.r, rgb.g, rgb.b, state.a);
+        const alphaDec = Number((state.a / 100).toFixed(2));
+
+        const rgbStr = state.a < 100
+          ? `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${alphaDec})`
+          : `rgb(${rgb.r}, ${rgb.g}, ${rgb.b})`;
+        const hslStr = state.a < 100
+          ? `hsla(${hsl.h}, ${hsl.s}%, ${hsl.l}%, ${alphaDec})`
+          : `hsl(${hsl.h}, ${hsl.s}%, ${hsl.l}%)`;
+        const oklchStr = state.a < 100
+          ? `oklch(${oklch.L.toFixed(3)} ${oklch.C.toFixed(3)} ${oklch.h.toFixed(1)} / ${state.a}%)`
+          : `oklch(${oklch.L.toFixed(3)} ${oklch.C.toFixed(3)} ${oklch.h.toFixed(1)})`;
+
+        return { rgb, hsl, oklch, solidHex, fullHex, rgbStr, hslStr, oklchStr };
+      }
+
+      function buildTonalScale(oklch) {
+        const baseC = Math.max(0.02, oklch.C);
+        return RAMP_STEPS.map((item) => {
+          const rgb = oklchToRgb(item.L, baseC * item.chromaScale, oklch.h);
+          const hex = rgbToHex(rgb.r, rgb.g, rgb.b, 100);
+          return {
+            step: item.step,
+            L: item.L,
+            C: baseC * item.chromaScale,
+            h: oklch.h,
+            rgb,
+            hex
+          };
+        });
+      }
+
+      function computeHarmonyOffsets(mode) {
+        if (mode === 'triadic') return [0, 120, 240];
+        if (mode === 'split') return [0, 150, 210];
+        return [-30, 0, 30];
+      }
+
+      function setColorFromHex(hexStr, preserveAlpha = false) {
+        const parsed = parseHexInput(hexStr);
+        if (!parsed) return false;
+        const hsv = rgbToHsv(parsed.r, parsed.g, parsed.b);
+        state.h = hsv.h;
+        state.s = hsv.s;
+        state.v = hsv.v;
+        if (parsed.a !== null) {
+          state.a = parsed.a;
+        } else if (!preserveAlpha) {
+          state.a = 100;
+        }
+        return true;
+      }
+
+      // Binary search in perceptual OKLCH Lightness for closest accessible match
+      function autoFixContrast(targetRatio) {
+        const { rgb, oklch } = getCurrentFormats();
+        const surfaceRgb = hexToRgb(state.pairedSurface);
+        const currentRatio = contrastRatio(blendOverGround(rgb, surfaceRgb, state.a), surfaceRgb);
+        if (currentRatio >= targetRatio) {
+          showToast(`Already meets ${targetRatio}:1 (${currentRatio.toFixed(2)}:1)`);
+          return;
+        }
+
+        const evalL = (L) => {
+          const cand = oklchToRgb(L, oklch.C, oklch.h);
+          return contrastRatio(blendOverGround(cand, surfaceRgb, state.a), surfaceRgb);
+        };
+
+        // Search upward toward L=1 and downward toward L=0
+        let upMatch = null;
+        if (evalL(1.0) >= targetRatio) {
+          let lo = oklch.L, hi = 1.0;
+          for (let i = 0; i < 24; i++) {
+            const mid = (lo + hi) / 2;
+            if (evalL(mid) >= targetRatio) hi = mid;
+            else lo = mid;
+          }
+          upMatch = hi;
+        }
+
+        let downMatch = null;
+        if (evalL(0.0) >= targetRatio) {
+          let lo = 0.0, hi = oklch.L;
+          for (let i = 0; i < 24; i++) {
+            const mid = (lo + hi) / 2;
+            if (evalL(mid) >= targetRatio) lo = mid;
+            else hi = mid;
+          }
+          downMatch = lo;
+        }
+
+        let chosenL = null;
+        if (upMatch !== null && downMatch !== null) {
+          chosenL = Math.abs(upMatch - oklch.L) <= Math.abs(downMatch - oklch.L) ? upMatch : downMatch;
+        } else {
+          chosenL = upMatch !== null ? upMatch : downMatch;
+        }
+
+        if (chosenL === null) {
+          showToast(
+            state.a < 100
+              ? `No shade reaches ${targetRatio}:1 at ${state.a}% alpha — increase Alpha`
+              : `No shade at this hue reaches ${targetRatio}:1 against this surface`
+          );
+          return;
+        }
+
+        const fixedRgb = oklchToRgb(chosenL, oklch.C, oklch.h);
+        const hsv = rgbToHsv(fixedRgb.r, fixedRgb.g, fixedRgb.b);
+        state.h = hsv.h;
+        state.s = hsv.s;
+        state.v = hsv.v;
+        playTone(760, 0.06);
+        renderStudio();
+        const finalFmt = getCurrentFormats();
+        const newRatio = contrastRatio(blendOverGround(finalFmt.rgb, surfaceRgb, state.a), surfaceRgb);
+        showToast(`Auto-fixed OKLCH lightness to ${finalFmt.solidHex} (${newRatio.toFixed(2)}:1)`);
+      }
+
+      function renderPinnedTray() {
+        els.pinnedCount.textContent = `${state.pinnedSwatches.length} token${state.pinnedSwatches.length === 1 ? '' : 's'}`;
+        els.pinnedTray.innerHTML = state.pinnedSwatches.map((sw, idx) => `
+          <div class="group inline-flex items-center rounded-lg bg-white/5 border border-white/10 overflow-hidden">
+            <button
+              type="button"
+              data-load-hex="${escapeHTML(sw.hex)}"
+              title="Load ${escapeHTML(sw.name)} (${escapeHTML(sw.hex)})"
+              class="load-pin-btn inline-flex items-center gap-2 px-2.5 py-1.5 hover:bg-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+            >
+              <span class="w-3.5 h-3.5 rounded-full border border-white/25 shrink-0" style="background-color: ${escapeHTML(sw.hex)};"></span>
+              <span class="text-xs font-mono text-slate-200">${escapeHTML(sw.hex)}</span>
+            </button>
+            ${state.pinnedSwatches.length > 1 ? `
+              <button
+                type="button"
+                data-remove-pin="${idx}"
+                aria-label="Remove ${escapeHTML(sw.hex)} from tray"
+                class="remove-pin-btn px-1.5 py-1.5 text-slate-500 hover:text-rose-300 hover:bg-white/5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+              >&times;</button>
+            ` : ''}
+          </div>
+        `).join('');
+      }
+
+      function generateExportSnippet(formats, ramp) {
+        if (state.exportTab === 'tailwind') {
+          const entries = ramp.map((s) => `          '${s.step}': '${s.hex}',`).join('\n');
+          return `// tailwind.config.js\nmodule.exports = {\n  theme: {\n    extend: {\n      colors: {\n        brand: {\n          DEFAULT: '${formats.solidHex}',\n${entries}\n        }\n      }\n    }\n  }\n};`;
+        }
+        if (state.exportTab === 'json') {
+          const tokens = {
+            brand: {
+              primary: {
+                $type: 'color',
+                $value: formats.fullHex,
+                oklch: formats.oklchStr
+              },
+              scale: Object.fromEntries(
+                ramp.map((s) => [s.step, { $type: 'color', $value: s.hex }])
+              )
+            }
+          };
+          return JSON.stringify(tokens, null, 2);
+        }
+        const vars = ramp.map((s) => `  --color-brand-${s.step}: ${s.hex};`).join('\n');
+        return `:root {\n  --color-brand-primary: ${formats.fullHex};\n  --color-brand-oklch: ${formats.oklchStr};\n${vars}\n}`;
+      }
+
+      function renderStudio(skipHexInput = false) {
+        const fmt = getCurrentFormats();
+        const surfaceRgb = hexToRgb(state.pairedSurface);
+        const alphaDec = Number((state.a / 100).toFixed(2));
+        const blendedInkRgb = blendOverGround(fmt.rgb, surfaceRgb, state.a);
+
+        // Update 2D SV Plane & Sliders cleanly without rebuilding container nodes
+        els.svPlane.style.backgroundColor = `hsl(${state.h}, 100%, 50%)`;
+        els.svThumb.style.left = `${state.s}%`;
+        els.svThumb.style.top = `${100 - state.v}%`;
+        els.svThumb.style.backgroundColor = fmt.solidHex;
+        els.svPlane.setAttribute('aria-valuetext', `Saturation ${state.s}%, Brightness ${state.v}%, ${fmt.solidHex}`);
+
+        els.sliderHue.value = state.h;
+        els.sliderAlpha.value = state.a;
+        els.sliderAlpha.style.background = `linear-gradient(to right, rgba(${fmt.rgb.r}, ${fmt.rgb.g}, ${fmt.rgb.b}, 0), rgba(${fmt.rgb.r}, ${fmt.rgb.g}, ${fmt.rgb.b}, 1))`;
+        els.valHue.textContent = `${state.h}°`;
+        els.valAlpha.textContent = `${state.a}%`;
+
+        els.pickerPreviewSwatch.style.backgroundColor = fmt.rgbStr;
+        els.headerSwatchBadge.style.backgroundColor = fmt.solidHex;
+        const obsidianRgb = { r: 7, g: 10, b: 18 };
+        const whiteRgb = { r: 255, g: 255, b: 255 };
+        const useDarkHeaderIcon = contrastRatio(fmt.rgb, obsidianRgb) >= contrastRatio(fmt.rgb, whiteRgb);
+        els.headerBadgeIcon.style.color = useDarkHeaderIcon ? '#070a12' : '#ffffff';
+
+        if (!skipHexInput && document.activeElement !== els.inputHex) {
+          els.inputHex.value = fmt.fullHex;
+        }
+        els.readoutRgb.textContent = fmt.rgbStr;
+        els.readoutHsl.textContent = fmt.hslStr;
+        els.readoutOklch.textContent = fmt.oklchStr;
+        els.headerHexReadout.textContent = fmt.fullHex;
+
+        // Contrast Math (Ink on Paired Surface)
+        const inkRatio = contrastRatio(blendedInkRgb, surfaceRgb);
+        const inkRatioStr = `${inkRatio.toFixed(2)}:1`;
+        els.contrastCardInk.style.backgroundColor = state.pairedSurface;
+        els.ratioInkValue.textContent = inkRatioStr;
+        els.ratioInkValue.style.color = fmt.rgbStr;
+        els.inkPreviewText.style.color = fmt.rgbStr;
+
+        const inkAaNormal = inkRatio >= 4.5;
+        const inkAaLarge = inkRatio >= 3.0;
+        const inkAaa = inkRatio >= 7.0;
+        els.inkBadges.innerHTML = [
+          badgeHtml('AAA 7:1', inkAaa),
+          badgeHtml('AA 4.5:1', inkAaNormal),
+          badgeHtml('AA Large 3:1', inkAaLarge)
+        ].join('');
+
+        // Adjust card footer button visibility on white/paper paired grounds
+        const isLightPaired = relativeLuminance(surfaceRgb) > 0.5;
+        els.btnFixAa.className = `flex-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+          isLightPaired
+            ? 'bg-slate-900/10 hover:bg-slate-900/15 text-slate-900 border-slate-900/20'
+            : 'bg-white/10 hover:bg-white/15 text-slate-100 border-white/15'
+        }`;
+        els.btnFixAaa.className = `flex-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+          isLightPaired
+            ? 'bg-emerald-600/15 hover:bg-emerald-600/25 text-emerald-900 border-emerald-700/30'
+            : 'bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border-emerald-400/30'
+        }`;
+
+        // Header WCAG Summary Pill
+        const gradeText = inkAaa ? 'AAA' : inkAaNormal ? 'AA' : inkAaLarge ? 'AA Lg' : 'Fail';
+        els.headerWcagPill.textContent = `${inkRatioStr} ${gradeText}`;
+        els.headerWcagPill.className = `px-1.5 py-0.5 rounded text-[10px] font-mono font-bold border ${
+          inkAaNormal
+            ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/25'
+            : inkAaLarge
+              ? 'bg-amber-500/15 text-amber-300 border-amber-500/25'
+              : 'bg-rose-500/15 text-rose-300 border-rose-500/25'
+        }`;
+
+        // Contrast Math (Selected Color as Fill with Best Text Ink)
+        const fillAsSurfaceRgb = blendOverGround(fmt.rgb, obsidianRgb, state.a);
+        const ratioWhite = contrastRatio(fillAsSurfaceRgb, whiteRgb);
+        const ratioDark = contrastRatio(fillAsSurfaceRgb, obsidianRgb);
+        const bestIsDark = ratioDark >= ratioWhite;
+        const bestFillRatio = Math.max(ratioWhite, ratioDark);
+        const bestTextHex = bestIsDark ? '#070a12' : '#ffffff';
+
+        els.contrastCardFill.style.backgroundColor = fmt.solidHex;
+        els.contrastCardFill.style.color = bestTextHex;
+        els.ratioFillValue.textContent = `${bestFillRatio.toFixed(2)}:1`;
+        els.bestInkChip.textContent = bestIsDark ? 'Best: Obsidian #070A12' : 'Best: White #FFFFFF';
+        els.bestInkChip.style.backgroundColor = bestIsDark ? 'rgba(7, 10, 18, 0.12)' : 'rgba(255, 255, 255, 0.18)';
+        els.fillRoleTag.style.backgroundColor = bestIsDark ? 'rgba(7, 10, 18, 0.12)' : 'rgba(255, 255, 255, 0.18)';
+        els.whiteInkScore.textContent = `White ink: ${ratioWhite.toFixed(2)}:1`;
+        els.darkInkScore.textContent = `Obsidian ink: ${ratioDark.toFixed(2)}:1`;
+
+        const fillPassBg = bestIsDark ? 'bg-slate-950/15 border-slate-950/25' : 'bg-white/20 border-white/30';
+        els.fillBadges.innerHTML = [
+          `<span class="px-2 py-0.5 rounded border ${fillPassBg}">${bestFillRatio >= 7 ? 'AAA 7:1 PASS' : 'AAA <7:1'}</span>`,
+          `<span class="px-2 py-0.5 rounded border ${fillPassBg}">${bestFillRatio >= 4.5 ? 'AA 4.5:1 PASS' : 'AA <4.5:1'}</span>`
+        ].join('');
+
+        // Paired Surface buttons state
+        document.querySelectorAll('.surface-btn').forEach((btn) => {
+          const active = btn.dataset.surface.toLowerCase() === state.pairedSurface.toLowerCase();
+          btn.setAttribute('aria-checked', String(active));
+          btn.className = `surface-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+            active
+              ? 'bg-sky-400/15 border-sky-400/40 text-sky-100'
+              : 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10'
+          }`;
+        });
+
+        // Color Harmonies
+        const offsets = computeHarmonyOffsets(state.harmonyMode);
+        els.harmonySwatches.innerHTML = offsets.map((deg) => {
+          const hh = ((state.h + deg) % 360 + 360) % 360;
+          const hRgb = hsvToRgb(hh, state.s, state.v);
+          const hHex = rgbToHex(hRgb.r, hRgb.g, hRgb.b, 100);
+          const simHex = (() => {
+            const sim = simulateCvd(hRgb, state.cvdMode);
+            return rgbToHex(sim.r, sim.g, sim.b, 100);
+          })();
+          const isCenter = deg === 0;
+          return `
+            <button
+              type="button"
+              data-harmony-hex="${escapeHTML(hHex)}"
+              title="Load ${escapeHTML(hHex)} (${deg === 0 ? 'Anchor' : (deg > 0 ? `+${deg}°` : `${deg}°`)})"
+              class="harmony-btn text-left p-2 rounded-xl border transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+                isCenter ? 'bg-sky-400/10 border-sky-400/35' : 'bg-white/5 hover:bg-white/10 border-white/10'
+              }"
+            >
+              <div class="h-7 w-full rounded-lg border border-white/20 mb-1.5" style="background-color: ${escapeHTML(simHex)};"></div>
+              <div class="text-[11px] font-mono font-semibold text-slate-200 truncate">${escapeHTML(hHex)}</div>
+              <div class="text-[10px] font-mono text-slate-400">${deg === 0 ? 'Anchor' : (deg > 0 ? `+${deg}°` : `${deg}°`)}</div>
+            </button>
+          `;
+        }).join('');
+
+        document.querySelectorAll('.harmony-tab').forEach((tab) => {
+          const active = tab.dataset.harmony === state.harmonyMode;
+          tab.setAttribute('aria-selected', String(active));
+          tab.className = `harmony-tab px-2 py-0.5 rounded text-[11px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+            active ? 'bg-sky-400/20 text-sky-200' : 'text-slate-400 hover:text-slate-200'
+          }`;
+        });
+
+        // 50-950 Tonal Ramp + CVD Simulation
+        const ramp = buildTonalScale(fmt.oklch);
+        els.cvdStatusPill.textContent = `Vision: ${CVD_LABELS[state.cvdMode] || 'Normal'}`;
+        els.tonalRamp.innerHTML = ramp.map((stepObj) => {
+          const simRgb = simulateCvd(stepObj.rgb, state.cvdMode);
+          const simHex = rgbToHex(simRgb.r, simRgb.g, simRgb.b, 100);
+          const textContrastDark = contrastRatio(simRgb, obsidianRgb) >= contrastRatio(simRgb, whiteRgb);
+          const stepTextColor = textContrastDark ? '#070a12' : '#ffffff';
+          const isMatch = stepObj.hex.toLowerCase() === fmt.solidHex.toLowerCase();
+
+          return `
+            <button
+              type="button"
+              data-ramp-hex="${escapeHTML(stepObj.hex)}"
+              title="Shade ${escapeHTML(stepObj.step)}: ${escapeHTML(stepObj.hex)} (Click to load)"
+              class="ramp-swatch group rounded-xl p-2 text-left border transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 flex flex-col justify-between h-16 ${
+                isMatch ? 'ring-2 ring-sky-300 border-white' : 'border-white/15'
+              }"
+              style="background-color: ${escapeHTML(simHex)}; color: ${stepTextColor};"
+            >
+              <span class="text-[11px] font-mono font-bold">${escapeHTML(stepObj.step)}</span>
+              <span class="text-[9px] font-mono opacity-85 truncate w-full">${escapeHTML(stepObj.hex.slice(1))}</span>
+            </button>
+          `;
+        }).join('');
+
+        // Live UI Component Token Specimen (under active CVD simulation!)
+        const simActiveRgb = simulateCvd(fmt.rgb, state.cvdMode);
+        const simHex = rgbToHex(simActiveRgb.r, simActiveRgb.g, simActiveRgb.b, 100);
+        const simRgbaSoft = `rgba(${simActiveRgb.r}, ${simActiveRgb.g}, ${simActiveRgb.b}, 0.16)`;
+        const simRgbaBorder = `rgba(${simActiveRgb.r}, ${simActiveRgb.g}, ${simActiveRgb.b}, 0.42)`;
+        const simPrimaryInk = contrastRatio(simActiveRgb, obsidianRgb) >= contrastRatio(simActiveRgb, whiteRgb) ? '#070a12' : '#ffffff';
+
+        els.specIconWrap.style.backgroundColor = simRgbaSoft;
+        els.specIconWrap.style.color = simHex;
+        els.specIconWrap.style.borderColor = simRgbaBorder;
+        els.specPill.style.backgroundColor = simRgbaSoft;
+        els.specPill.style.color = simHex;
+        els.specSecondaryBtn.style.borderColor = simHex;
+        els.specSecondaryBtn.style.color = simHex;
+        els.specPrimaryBtn.style.backgroundColor = simHex;
+        els.specPrimaryBtn.style.color = simPrimaryInk;
+
+        // Export Code Box & Tabs
+        document.querySelectorAll('.export-tab').forEach((tab) => {
+          const active = tab.dataset.export === state.exportTab;
+          tab.setAttribute('aria-selected', String(active));
+          tab.className = `export-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+            active ? 'bg-sky-400/20 text-sky-200' : 'text-slate-400 hover:text-slate-200'
+          }`;
+        });
+        els.tokenCodeOutput.textContent = generateExportSnippet(fmt, ramp);
+      }
+
+      // ---- 2D SV Plane Pointer & Keyboard Dragging ----
+      let isDraggingSv = false;
+      function updateFromPointer(e) {
+        const rect = els.svPlane.getBoundingClientRect();
+        const x = clamp((e.clientX - rect.left) / rect.width, 0, 1);
+        const y = clamp((e.clientY - rect.top) / rect.height, 0, 1);
+        state.s = Math.round(x * 100);
+        state.v = Math.round((1 - y) * 100);
+        renderStudio();
+      }
+
+      els.svPlane.addEventListener('pointerdown', (e) => {
+        isDraggingSv = true;
+        els.svPlane.setPointerCapture(e.pointerId);
+        els.svPlane.focus();
+        updateFromPointer(e);
+      });
+
+      els.svPlane.addEventListener('pointermove', (e) => {
+        if (!isDraggingSv) return;
+        updateFromPointer(e);
+      });
+
+      els.svPlane.addEventListener('pointerup', () => {
+        isDraggingSv = false;
+      });
+      els.svPlane.addEventListener('pointercancel', () => {
+        isDraggingSv = false;
+      });
+
+      els.svPlane.addEventListener('keydown', (e) => {
+        const step = e.shiftKey ? 5 : 1;
+        let handled = true;
+        if (e.key === 'ArrowRight') state.s = clamp(state.s + step, 0, 100);
+        else if (e.key === 'ArrowLeft') state.s = clamp(state.s - step, 0, 100);
+        else if (e.key === 'ArrowUp') state.v = clamp(state.v + step, 0, 100);
+        else if (e.key === 'ArrowDown') state.v = clamp(state.v - step, 0, 100);
+        else handled = false;
+        if (handled) {
+          e.preventDefault();
+          renderStudio();
+        }
+      });
+
+      // ---- Sliders & Inputs ----
+      els.sliderHue.addEventListener('input', (e) => {
+        state.h = Number(e.target.value);
+        renderStudio();
+      });
+
+      els.sliderAlpha.addEventListener('input', (e) => {
+        state.a = Number(e.target.value);
+        renderStudio();
+      });
+
+      els.inputHex.addEventListener('input', (e) => {
+        const val = e.target.value;
+        if (setColorFromHex(val)) {
+          els.hexValidationMsg.textContent = 'Valid HEX synced';
+          els.hexValidationMsg.className = 'text-[11px] font-mono text-emerald-400';
+          renderStudio(true);
+        } else {
+          els.hexValidationMsg.textContent = 'Enter 3, 6, or 8 hex digits';
+          els.hexValidationMsg.className = 'text-[11px] font-mono text-amber-300';
+        }
+      });
+
+      els.inputHex.addEventListener('blur', () => {
+        els.hexValidationMsg.textContent = 'Type HEX or click any value to copy';
+        els.hexValidationMsg.className = 'text-[11px] font-mono text-slate-400';
+        renderStudio(false);
+      });
+
+      // Format Copy Buttons
+      document.querySelectorAll('.copy-format-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const fmt = getCurrentFormats();
+          const type = btn.dataset.copyFormat;
+          const map = { hex: fmt.fullHex, rgb: fmt.rgbStr, hsl: fmt.hslStr, oklch: fmt.oklchStr };
+          copyText(map[type] || fmt.fullHex, type.toUpperCase());
+        });
+      });
+
+      // Paired Surfaces
+      document.querySelectorAll('.surface-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.pairedSurface = btn.dataset.surface;
+          playTone(520, 0.04);
+          renderStudio();
+        });
+      });
+
+      // Auto-Fix Contrast
+      els.btnFixAa.addEventListener('click', () => autoFixContrast(4.5));
+      els.btnFixAaa.addEventListener('click', () => autoFixContrast(7.0));
+
+      // Harmonies
+      document.querySelectorAll('.harmony-tab').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          state.harmonyMode = tab.dataset.harmony;
+          playTone(540, 0.04);
+          renderStudio();
+        });
+      });
+
+      els.harmonySwatches.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-harmony-hex]');
+        if (!btn) return;
+        setColorFromHex(btn.dataset.harmonyHex);
+        playTone(620, 0.04);
+        renderStudio();
+      });
+
+      // Pinned Swatch Tray
+      function pinCurrentColor() {
+        const { solidHex } = getCurrentFormats();
+        if (state.pinnedSwatches.some((s) => s.hex.toUpperCase() === solidHex.toUpperCase())) {
+          showToast(`${solidHex} is already pinned`);
+          return;
+        }
+        state.pinnedSwatches.unshift({ name: `Token ${solidHex}`, hex: solidHex });
+        if (state.pinnedSwatches.length > 10) state.pinnedSwatches.pop();
+        playTone(700, 0.05);
+        renderPinnedTray();
+        showToast(`Pinned ${solidHex} to token tray`);
+      }
+
+      els.btnSaveSwatch.addEventListener('click', pinCurrentColor);
+
+      els.pinnedTray.addEventListener('click', (e) => {
+        const loadBtn = e.target.closest('[data-load-hex]');
+        if (loadBtn) {
+          setColorFromHex(loadBtn.dataset.loadHex);
+          playTone(580, 0.04);
+          renderStudio();
+          return;
+        }
+        const remBtn = e.target.closest('[data-remove-pin]');
+        if (remBtn) {
+          const idx = Number(remBtn.dataset.removePin);
+          state.pinnedSwatches.splice(idx, 1);
+          playTone(420, 0.04);
+          renderPinnedTray();
+        }
+      });
+
+      // Tonal Ramp & CVD Select
+      els.tonalRamp.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-ramp-hex]');
+        if (!btn) return;
+        setColorFromHex(btn.dataset.rampHex);
+        playTone(640, 0.04);
+        renderStudio();
+      });
+
+      els.selectCvd.addEventListener('change', (e) => {
+        state.cvdMode = e.target.value;
+        playTone(500, 0.04);
+        renderStudio();
+      });
+
+      // Export Tabs & Copy/Download
+      document.querySelectorAll('.export-tab').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          state.exportTab = tab.dataset.export;
+          playTone(510, 0.04);
+          renderStudio();
+        });
+      });
+
+      els.btnCopyExport.addEventListener('click', () => {
+        const fmt = getCurrentFormats();
+        const ramp = buildTonalScale(fmt.oklch);
+        copyText(generateExportSnippet(fmt, ramp), `${state.exportTab.toUpperCase()} tokens`);
+        els.copyExportLabel.textContent = 'Copied!';
+        setTimeout(() => { els.copyExportLabel.textContent = 'Copy Code'; }, 1400);
+      });
+
+      els.btnDownloadTokens.addEventListener('click', () => {
+        const fmt = getCurrentFormats();
+        const ramp = buildTonalScale(fmt.oklch);
+        const prev = state.exportTab;
+        state.exportTab = 'json';
+        const json = generateExportSnippet(fmt, ramp);
+        state.exportTab = prev;
+        const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `tokens-${fmt.solidHex.slice(1).toLowerCase()}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        playTone(760, 0.06);
+        showToast(`Downloaded tokens-${fmt.solidHex.slice(1).toLowerCase()}.json`);
+      });
+
+      // Random Curated Harmonic Color
+      function pickRandomColor() {
+        state.h = Math.floor(Math.random() * 360);
+        state.s = Math.floor(55 + Math.random() * 40);
+        state.v = Math.floor(65 + Math.random() * 33);
+        state.a = 100;
+        playTone(610, 0.05);
+        renderStudio();
+        showToast(`Sampled ${getCurrentFormats().solidHex}`);
+      }
+      els.btnRandomColor.addEventListener('click', pickRandomColor);
+
+      // Optional Chromium EyeDropper API
+      if ('EyeDropper' in window) {
+        els.btnEyedropper.classList.remove('hidden');
+        els.btnEyedropper.classList.add('inline-flex');
+        els.btnEyedropper.addEventListener('click', async () => {
+          try {
+            const picker = new window.EyeDropper();
+            const result = await picker.open();
+            if (result && result.sRGBHex && setColorFromHex(result.sRGBHex)) {
+              playTone(740, 0.05);
+              renderStudio();
+              showToast(`Sampled ${result.sRGBHex.toUpperCase()} from screen`);
+            }
+          } catch (_) {
+            // Cancelled cleanly by user
+          }
+        });
+      }
+
+      // Sound Toggle (safe nested icon wrap)
+      els.soundToggleBtn.addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        els.soundToggleBtn.setAttribute('aria-pressed', String(state.soundEnabled));
+        els.soundIconWrap.innerHTML = `<i data-lucide="${state.soundEnabled ? 'volume-2' : 'volume-x'}" class="w-4 h-4" aria-hidden="true"></i>`;
+        if (window.lucide) {
+          window.lucide.createIcons({ nodes: [els.soundIconWrap] });
+        }
+        if (state.soundEnabled) playTone(620, 0.05);
+      });
+
+      // Global Keyboard Shortcuts
+      document.addEventListener('keydown', (e) => {
+        const tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : '';
+        if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.metaKey || e.ctrlKey || e.altKey) {
+          return;
+        }
+        const key = e.key.toLowerCase();
+        const fmt = getCurrentFormats();
+        if (key === '1') copyText(fmt.fullHex, 'HEX');
+        else if (key === '2') copyText(fmt.rgbStr, 'RGB');
+        else if (key === '3') copyText(fmt.hslStr, 'HSL');
+        else if (key === '4') copyText(fmt.oklchStr, 'OKLCH');
+        else if (key === 'p') {
+          e.preventDefault();
+          pinCurrentColor();
+        } else if (key === 'r') {
+          e.preventDefault();
+          pickRandomColor();
+        } else if (key === 'c') {
+          const sel = window.getSelection ? window.getSelection().toString() : '';
+          if (!sel) {
+            e.preventDefault();
+            els.btnCopyExport.click();
+          }
+        }
+      });
+
+      if (window.lucide) {
+        window.lucide.createIcons();
+      }
+      renderPinnedTray();
+      renderStudio();
+    })();
+  </script>
+</body>
+</html>
