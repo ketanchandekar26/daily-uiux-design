@@ -1,0 +1,1407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Day 061 — Redeem Coupon &amp; Promo Code Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
+    :root {
+      color-scheme: dark;
+    }
+
+    body {
+      background-color: #070a12;
+      color: #f8fafc;
+      font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Perforated Coupon Ticket Styling */
+    .coupon-ticket {
+      position: relative;
+    }
+    .coupon-ticket::before,
+    .coupon-ticket::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      background-color: #0b1120;
+      transform: translateY(-50%);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      z-index: 2;
+    }
+    .coupon-ticket::before {
+      left: -8px;
+    }
+    .coupon-ticket::after {
+      right: -8px;
+    }
+
+    @keyframes subtleShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-4px); }
+      75% { transform: translateX(4px); }
+    }
+
+    .animate-shake {
+      animation: subtleShake 240ms ease-in-out;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.4);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.25);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.45);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-emerald-400/30 selection:text-emerald-100">
+  <!-- Skip Link -->
+  <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-emerald-400 focus:text-slate-950 focus:font-semibold focus:shadow-lg">
+    Skip to Coupon &amp; Checkout Studio
+  </a>
+
+  <!-- Live Screen Reader Announcer -->
+  <div id="sr-announcer" aria-live="polite" aria-atomic="true" class="sr-only"></div>
+
+  <!-- Sticky Header -->
+  <header class="sticky top-0 z-30 border-b border-white/10 bg-slate-950/90 backdrop-blur-xl">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400/20 to-amber-400/20 border border-emerald-400/35 flex items-center justify-center shrink-0">
+          <i data-lucide="ticket-percent" class="w-4 h-4 text-emerald-300" aria-hidden="true"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-400/15 text-emerald-300 border border-emerald-400/25 shrink-0">
+              Day 061
+            </span>
+            <h1 class="text-sm sm:text-base font-bold text-slate-100 truncate">
+              Redeem Coupon &amp; Promo Code Studio
+            </h1>
+          </div>
+          <p class="hidden sm:block text-xs text-slate-400 truncate">
+            Frictionless Promo Discovery, Diagnostic Validation &amp; Smart Discount Stacking
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs tabular-nums">
+          <span class="text-slate-400">Saved:</span>
+          <span id="header-savings-pill" class="font-mono font-bold text-emerald-300">$0.00</span>
+          <span class="text-white/20">|</span>
+          <span class="text-slate-400">Due:</span>
+          <span id="header-total-pill" class="font-mono font-bold text-slate-100">$288.00</span>
+        </div>
+
+        <button
+          id="btn-apply-best-header"
+          type="button"
+          title="Automatically compute and apply best valid promo bundle (Shortcut: B)"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-400/15 hover:bg-emerald-400/25 text-emerald-200 border border-emerald-400/30 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+        >
+          <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-300" aria-hidden="true"></i>
+          <span class="hidden sm:inline">Best Deal</span>
+          <kbd class="hidden sm:inline-block px-1 py-0.5 text-[10px] font-mono rounded bg-emerald-950/60 text-emerald-300">B</kbd>
+        </button>
+
+        <button
+          id="btn-reset-demo"
+          type="button"
+          title="Reset cart and promo state (Shortcut: R)"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+        >
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5" aria-hidden="true"></i>
+          <span class="sr-only sm:not-sr-only">Reset</span>
+        </button>
+
+        <button
+          id="sound-toggle-btn"
+          type="button"
+          aria-pressed="true"
+          title="Toggle tactile audio feedback"
+          class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+        >
+          <span id="sound-icon-wrap" class="flex items-center justify-center">
+            <i data-lucide="volume-2" class="w-4 h-4" aria-hidden="true"></i>
+          </span>
+          <span class="sr-only">Toggle tactile sound</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Checkout Workbench -->
+  <main id="main-content" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <!-- Left Column: Order Bag + Promo Code Entry + Offer Vault -->
+    <section aria-label="Order items and available promo offers" class="lg:col-span-7 xl:col-span-7 space-y-5">
+      <!-- 1. Live Checkout Bag (Editable Quantities to test minimum-spend rules) -->
+      <div class="rounded-2xl bg-slate-900/85 border border-white/10 p-4 sm:p-5 shadow-xl space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-semibold text-slate-100 flex items-center gap-2">
+              <i data-lucide="shopping-bag" class="w-4 h-4 text-emerald-300" aria-hidden="true"></i>
+              Order Line Items
+            </h2>
+            <p class="text-xs text-slate-400 mt-0.5">Adjust quantities to live-test threshold &amp; category rules</p>
+          </div>
+          <span id="bag-count-badge" class="px-2.5 py-0.5 rounded-full text-xs font-mono bg-white/5 text-slate-300 border border-white/10 tabular-nums">
+            3 items
+          </span>
+        </div>
+
+        <div id="cart-items-list" class="space-y-2.5">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </div>
+
+      <!-- 2. Promo Code Input & Diagnostic Feedback -->
+      <div class="rounded-2xl bg-slate-900/85 border border-white/10 p-4 sm:p-5 shadow-xl space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-semibold text-slate-100 flex items-center gap-2">
+              <i data-lucide="tag" class="w-4 h-4 text-amber-300" aria-hidden="true"></i>
+              Redeem Promo Code
+            </h2>
+            <p class="text-xs text-slate-400 mt-0.5">Enter a code below or apply directly from your unlocked Offer Vault</p>
+          </div>
+          <kbd class="hidden sm:inline-block px-1.5 py-0.5 rounded text-[11px] font-mono bg-white/5 text-slate-400 border border-white/10">/ to focus</kbd>
+        </div>
+
+        <form id="promo-form" class="flex flex-col sm:flex-row gap-2.5" novalidate>
+          <div class="relative flex-1">
+            <label for="coupon-input" class="sr-only">Promo or coupon code</label>
+            <input
+              id="coupon-input"
+              type="text"
+              placeholder="Enter code (e.g. WELCOME10, PRO25, DEV50, FREESHIP)"
+              autocomplete="off"
+              spellcheck="false"
+              aria-describedby="coupon-feedback-box"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/90 border border-white/15 font-mono text-sm uppercase tracking-wider text-slate-100 placeholder:normal-case placeholder:tracking-normal placeholder:font-sans placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+            >
+          </div>
+          <button
+            id="btn-submit-code"
+            type="submit"
+            class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-emerald-400 hover:bg-emerald-300 text-slate-950 transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+          >
+            Apply Code
+          </button>
+        </form>
+
+        <!-- Diagnostic Validation Banner (never vague 'Invalid code') -->
+        <div
+          id="coupon-feedback-box"
+          role="status"
+          aria-live="polite"
+          class="hidden rounded-xl p-3 border text-xs flex flex-wrap items-center justify-between gap-2.5"
+        >
+          <span id="coupon-feedback-msg" class="font-medium leading-relaxed"></span>
+          <button
+            id="coupon-feedback-action"
+            type="button"
+            class="hidden px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white/10 hover:bg-white/20 text-slate-100 border border-white/15 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+          ></button>
+        </div>
+
+        <!-- 3. Perforated Offer Vault -->
+        <div class="pt-3 border-t border-white/10 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-300">Available Offer Vault</span>
+            <div role="tablist" aria-label="Filter offers by eligibility" class="inline-flex items-center gap-1 bg-white/5 p-1 rounded-xl border border-white/10">
+              <button role="tab" data-filter="all" aria-selected="true" class="vault-filter px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-400/20 text-emerald-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400">All (5)</button>
+              <button role="tab" data-filter="unlocked" aria-selected="false" class="vault-filter px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-400 hover:text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400">Unlocked</button>
+              <button role="tab" data-filter="locked" aria-selected="false" class="vault-filter px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-400 hover:text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400">Needs Spend</button>
+            </div>
+          </div>
+
+          <div id="offer-vault-list" class="space-y-2.5">
+            <!-- Populated dynamically via JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Column: Optimizer + Applied Chips + Gift Credit + Checkout Receipt -->
+    <aside aria-label="Checkout summary and savings ledger" class="lg:col-span-5 xl:col-span-5 space-y-5 lg:sticky lg:top-20">
+      <!-- Auto-Optimizer Banner -->
+      <div id="optimizer-card" class="rounded-2xl bg-gradient-to-br from-amber-500/15 via-slate-900/90 to-emerald-500/15 border border-amber-400/35 p-4 shadow-xl space-y-2.5">
+        <div class="flex items-start justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg bg-amber-400/20 border border-amber-400/35 flex items-center justify-center shrink-0">
+              <i data-lucide="zap" class="w-4 h-4 text-amber-300" aria-hidden="true"></i>
+            </span>
+            <div>
+              <h2 class="text-xs font-bold uppercase tracking-wider text-amber-200">Smart Savings Optimizer</h2>
+              <p id="optimizer-summary" class="text-xs text-slate-200 mt-0.5 leading-snug"></p>
+            </div>
+          </div>
+        </div>
+        <div id="optimizer-action-row" class="flex items-center justify-between gap-2 pt-1">
+          <span id="optimizer-delta-badge" class="px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 tabular-nums"></span>
+          <button
+            id="btn-optimize-now"
+            type="button"
+            class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-400 hover:bg-amber-300 text-slate-950 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+          >
+            Apply Best Deal
+          </button>
+        </div>
+      </div>
+
+      <!-- Order Summary & Redemption Ledger -->
+      <div class="rounded-2xl bg-slate-900/90 border border-white/10 p-4 sm:p-5 shadow-2xl space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-semibold text-slate-100 flex items-center gap-2">
+            <i data-lucide="receipt" class="w-4 h-4 text-emerald-300" aria-hidden="true"></i>
+            Checkout Summary
+          </h2>
+          <span id="savings-rate-pill" class="hidden px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 tabular-nums">
+            0% Saved
+          </span>
+        </div>
+
+        <!-- Applied Promo Chips -->
+        <div id="applied-promos-section" class="space-y-2">
+          <div class="text-[11px] font-medium uppercase tracking-wider text-slate-400">Active Redemptions</div>
+          <div id="applied-chips-list" role="list" aria-label="Applied promotional codes" class="flex flex-wrap gap-2">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Progressive Disclosure: Gift Card / Store Credit Drawer -->
+        <div class="pt-3 border-t border-white/10">
+          <button
+            id="btn-toggle-gift"
+            type="button"
+            aria-expanded="false"
+            aria-controls="gift-card-drawer"
+            class="w-full flex items-center justify-between text-xs font-medium text-slate-300 hover:text-slate-100 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 rounded-lg"
+          >
+            <span class="flex items-center gap-2">
+              <i data-lucide="gift" class="w-3.5 h-3.5 text-sky-300" aria-hidden="true"></i>
+              Have a Gift Card or Store Credit?
+            </span>
+            <span id="gift-toggle-label" class="font-mono text-[11px] text-sky-300">+ Add</span>
+          </button>
+
+          <div id="gift-card-drawer" class="hidden mt-2.5 space-y-2">
+            <form id="gift-form" class="flex gap-2" novalidate>
+              <label for="gift-input" class="sr-only">Gift card code</label>
+              <input
+                id="gift-input"
+                type="text"
+                placeholder="Try GIFT-40 or GIFT-20"
+                autocomplete="off"
+                spellcheck="false"
+                class="flex-1 px-3 py-1.5 rounded-lg bg-slate-950 border border-white/15 font-mono text-xs uppercase text-slate-100 placeholder:normal-case placeholder:font-sans placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+              >
+              <button
+                type="submit"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-400/20 hover:bg-sky-400/30 text-sky-200 border border-sky-400/35 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+              >
+                Redeem
+              </button>
+            </form>
+            <div class="flex items-center gap-2 text-[11px] text-slate-400">
+              <span>Quick test cards:</span>
+              <button type="button" data-quick-gift="GIFT-20" class="quick-gift-btn font-mono text-sky-300 hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-sky-400 rounded">GIFT-20 ($20)</button>
+              <span>&middot;</span>
+              <button type="button" data-quick-gift="GIFT-40" class="quick-gift-btn font-mono text-sky-300 hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-sky-400 rounded">GIFT-40 ($40)</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Itemized Financial Ledger -->
+        <dl class="pt-3 border-t border-white/10 space-y-2.5 text-xs sm:text-sm tabular-nums">
+          <div class="flex items-center justify-between text-slate-300">
+            <dt>Merchandise Subtotal</dt>
+            <dd id="ledger-subtotal" class="font-mono font-medium text-slate-100">$0.00</dd>
+          </div>
+
+          <div id="row-promo-discount" class="hidden flex items-center justify-between text-emerald-300">
+            <dt>Order Promo Savings</dt>
+            <dd id="ledger-discount" class="font-mono font-semibold">-$0.00</dd>
+          </div>
+
+          <div class="flex items-center justify-between text-slate-300">
+            <dt class="flex items-center gap-1.5">
+              <span>Express Shipping</span>
+              <span id="shipping-free-tag" class="hidden px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-400/25">FREE</span>
+            </dt>
+            <dd id="ledger-shipping" class="font-mono font-medium text-slate-100">$18.00</dd>
+          </div>
+
+          <div class="flex items-center justify-between text-slate-400 text-xs">
+            <dt>Estimated Tax (8.25% post-promo)</dt>
+            <dd id="ledger-tax" class="font-mono">$0.00</dd>
+          </div>
+
+          <div id="row-gift-credit" class="hidden flex items-center justify-between text-sky-300">
+            <dt id="gift-credit-label">Gift Card Credit</dt>
+            <dd id="ledger-gift" class="font-mono font-semibold">-$0.00</dd>
+          </div>
+
+          <div class="pt-3 border-t border-white/10 flex items-baseline justify-between">
+            <dt class="text-sm font-bold text-slate-100">Total Due</dt>
+            <dd class="text-right">
+              <div id="ledger-total" class="text-xl sm:text-2xl font-mono font-extrabold text-slate-100">$0.00</div>
+              <div id="ledger-total-saved" class="text-[11px] font-mono text-emerald-300 mt-0.5 hidden"></div>
+            </dd>
+          </div>
+        </dl>
+
+        <!-- Primary Redemption CTA -->
+        <button
+          id="btn-complete-order"
+          type="button"
+          class="w-full py-3 px-4 rounded-xl text-sm font-bold bg-emerald-400 hover:bg-emerald-300 disabled:opacity-40 disabled:cursor-not-allowed text-slate-950 shadow-lg shadow-emerald-500/10 transition-colors flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+        >
+          <i data-lucide="check-circle-2" class="w-4 h-4" aria-hidden="true"></i>
+          <span>Redeem &amp; Complete Order</span>
+        </button>
+
+        <p class="text-[11px] text-center text-slate-400 leading-snug">
+          Exclusive promos replace other order-level discounts; <span class="font-mono text-slate-300">FREESHIP</span> &amp; Gift Credits stack cleanly.
+        </p>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Order & Promo Confirmation Modal -->
+  <div
+    id="receipt-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="receipt-modal-title"
+    class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md"
+  >
+    <div class="w-full max-w-md rounded-2xl bg-slate-900 border border-emerald-400/35 p-6 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-emerald-400/15 border border-emerald-400/35 flex items-center justify-center shrink-0">
+            <i data-lucide="party-popper" class="w-5 h-5 text-emerald-300" aria-hidden="true"></i>
+          </div>
+          <div>
+            <h2 id="receipt-modal-title" class="text-base font-bold text-slate-100">Order &amp; Promos Redeemed</h2>
+            <p class="text-xs text-slate-400 font-mono">Ledger #ORD-061-9482</p>
+          </div>
+        </div>
+        <button
+          id="btn-close-modal"
+          type="button"
+          aria-label="Close confirmation receipt"
+          class="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+        >
+          &times;
+        </button>
+      </div>
+
+      <div id="modal-receipt-details" class="rounded-xl bg-slate-950/90 border border-white/10 p-4 space-y-2 text-xs font-mono tabular-nums">
+        <!-- Populated dynamically -->
+      </div>
+
+      <div class="flex items-center gap-2.5 pt-1">
+        <button
+          id="btn-copy-receipt"
+          type="button"
+          class="flex-1 py-2 px-3 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/15 text-slate-100 border border-white/15 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+        >
+          Copy JSON Ledger
+        </button>
+        <button
+          id="btn-modal-reset"
+          type="button"
+          class="flex-1 py-2 px-3 rounded-xl text-xs font-semibold bg-emerald-400 hover:bg-emerald-300 text-slate-950 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+        >
+          New Simulation
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900/95 border border-emerald-400/40 text-xs font-medium text-slate-100 shadow-2xl backdrop-blur-md"
+  >
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true"></i>
+    <span id="toast-message">Updated checkout</span>
+  </div>
+
+  <!-- Footer -->
+  <footer class="border-t border-white/10 bg-slate-950/80 backdrop-blur-md mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
+      <div class="flex items-center gap-2">
+        <span class="font-semibold text-slate-300">Day 061</span>
+        <span>&middot;</span>
+        <span>Transparent Coupon Redemption &amp; Offer Stack Engine</span>
+      </div>
+      <div class="flex items-center gap-3 font-mono text-[11px]">
+        <span>Keys: <kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-300">/</kbd> Focus Code</span>
+        <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-300">B</kbd> Best Deal</span>
+        <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-300">R</kbd> Reset</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      'use strict';
+
+      function escapeHTML(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function fmtMoney(num) {
+        return `$${Number(num).toFixed(2)}`;
+      }
+
+      // Subtle tactile Web Audio chimes
+      let audioCtx = null;
+      function playChime(freq = 580, duration = 0.055, gainLevel = 0.028) {
+        if (!state.soundEnabled) return;
+        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reduced) return;
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            audioCtx = new Ctx();
+          }
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+          gain.gain.setValueAtTime(gainLevel, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + duration);
+        } catch (_) {}
+      }
+
+      // Starter Merchandise Bag
+      const INITIAL_CART = [
+        { id: 'keychron', name: 'Tactile Mechanical Keyboard', category: 'Hardware', price: 145.00, qty: 1 },
+        { id: 'tokens', name: 'Design Systems UI Kit Pro', category: 'Software', price: 79.00, qty: 1 },
+        { id: 'cable', name: 'Coiled Aviator USB-C Cable', category: 'Accessories', price: 32.00, qty: 1 }
+      ];
+
+      // Promo Code Rule Catalog
+      const COUPON_CATALOG = [
+        {
+          code: 'WELCOME10',
+          title: '10% Off Your Order',
+          badge: '10% OFF',
+          stackableWithShipping: true,
+          stackableGroup: 'order',
+          minSpend: 0,
+          requiredCategory: null,
+          expired: false,
+          description: 'Applies to all items with no minimum purchase. Stacks with Free Shipping.',
+          calcSavings: (ctx) => ctx.subtotal * 0.10
+        },
+        {
+          code: 'PRO25',
+          title: '$25 Off $150+ Orders',
+          badge: '$25 OFF',
+          stackableWithShipping: true,
+          stackableGroup: 'order',
+          minSpend: 150,
+          requiredCategory: null,
+          expired: false,
+          description: 'Instant $25.00 discount once merchandise subtotal reaches $150.00.',
+          calcSavings: (ctx) => (ctx.subtotal >= 150 ? 25.00 : 0)
+        },
+        {
+          code: 'DEV50',
+          title: '$50 Off Pro Hardware Setup',
+          badge: '$50 OFF',
+          stackableWithShipping: true,
+          stackableGroup: 'order',
+          minSpend: 280,
+          requiredCategory: 'Hardware',
+          expired: false,
+          description: 'Requires $280.00+ subtotal and at least 1 Hardware item in bag.',
+          calcSavings: (ctx) => (ctx.subtotal >= 280 && ctx.categories.has('Hardware') ? 50.00 : 0)
+        },
+        {
+          code: 'FREESHIP',
+          title: 'Free Express Shipping',
+          badge: 'FREE SHIP',
+          stackableWithShipping: true,
+          stackableGroup: 'shipping',
+          minSpend: 100,
+          requiredCategory: null,
+          expired: false,
+          description: 'Waives $18.00 express courier fee on $100+ bags. Stacks with any order promo.',
+          calcSavings: (ctx) => (ctx.subtotal >= 100 ? 18.00 : 0)
+        },
+        {
+          code: 'LEGACY15',
+          title: 'Seasonal 15% Flash Promo',
+          badge: 'EXPIRED',
+          stackableWithShipping: false,
+          stackableGroup: 'order',
+          minSpend: 0,
+          requiredCategory: null,
+          expired: true,
+          expiredDate: 'Nov 30, 2026',
+          fallbackCode: 'PRO25',
+          description: 'Edge-case test ticket demonstrating transparent expired-promo recovery.',
+          calcSavings: () => 0
+        }
+      ];
+
+      const GIFT_CARDS = {
+        'GIFT-20': 20.00,
+        'GIFT-40': 40.00
+      };
+
+      const BASE_SHIPPING = 18.00;
+      const TAX_RATE = 0.0825;
+
+      const state = {
+        cart: INITIAL_CART.map((item) => ({ ...item })),
+        appliedCodes: ['WELCOME10'],
+        giftCode: null,
+        vaultFilter: 'all',
+        giftOpen: false,
+        soundEnabled: true,
+        lastFocusBeforeModal: null
+      };
+
+      const els = {
+        cartItemsList: document.getElementById('cart-items-list'),
+        bagCountBadge: document.getElementById('bag-count-badge'),
+        promoForm: document.getElementById('promo-form'),
+        couponInput: document.getElementById('coupon-input'),
+        couponFeedbackBox: document.getElementById('coupon-feedback-box'),
+        couponFeedbackMsg: document.getElementById('coupon-feedback-msg'),
+        couponFeedbackAction: document.getElementById('coupon-feedback-action'),
+        offerVaultList: document.getElementById('offer-vault-list'),
+        optimizerCard: document.getElementById('optimizer-card'),
+        optimizerSummary: document.getElementById('optimizer-summary'),
+        optimizerActionRow: document.getElementById('optimizer-action-row'),
+        optimizerDeltaBadge: document.getElementById('optimizer-delta-badge'),
+        btnOptimizeNow: document.getElementById('btn-optimize-now'),
+        btnApplyBestHeader: document.getElementById('btn-apply-best-header'),
+        appliedChipsList: document.getElementById('applied-chips-list'),
+        savingsRatePill: document.getElementById('savings-rate-pill'),
+        btnToggleGift: document.getElementById('btn-toggle-gift'),
+        giftToggleLabel: document.getElementById('gift-toggle-label'),
+        giftCardDrawer: document.getElementById('gift-card-drawer'),
+        giftForm: document.getElementById('gift-form'),
+        giftInput: document.getElementById('gift-input'),
+        ledgerSubtotal: document.getElementById('ledger-subtotal'),
+        rowPromoDiscount: document.getElementById('row-promo-discount'),
+        ledgerDiscount: document.getElementById('ledger-discount'),
+        shippingFreeTag: document.getElementById('shipping-free-tag'),
+        ledgerShipping: document.getElementById('ledger-shipping'),
+        ledgerTax: document.getElementById('ledger-tax'),
+        rowGiftCredit: document.getElementById('row-gift-credit'),
+        giftCreditLabel: document.getElementById('gift-credit-label'),
+        ledgerGift: document.getElementById('ledger-gift'),
+        ledgerTotal: document.getElementById('ledger-total'),
+        ledgerTotalSaved: document.getElementById('ledger-total-saved'),
+        headerSavingsPill: document.getElementById('header-savings-pill'),
+        headerTotalPill: document.getElementById('header-total-pill'),
+        btnCompleteOrder: document.getElementById('btn-complete-order'),
+        btnResetDemo: document.getElementById('btn-reset-demo'),
+        receiptModal: document.getElementById('receipt-modal'),
+        modalReceiptDetails: document.getElementById('modal-receipt-details'),
+        btnCloseModal: document.getElementById('btn-close-modal'),
+        btnCopyReceipt: document.getElementById('btn-copy-receipt'),
+        btnModalReset: document.getElementById('btn-modal-reset'),
+        soundToggleBtn: document.getElementById('sound-toggle-btn'),
+        soundIconWrap: document.getElementById('sound-icon-wrap'),
+        srAnnouncer: document.getElementById('sr-announcer'),
+        toast: document.getElementById('toast'),
+        toastMessage: document.getElementById('toast-message')
+      };
+
+      let toastTimer = null;
+      function showToast(msg) {
+        els.toastMessage.textContent = msg;
+        els.srAnnouncer.textContent = msg;
+        els.toast.classList.remove('opacity-0', 'translate-y-2');
+        els.toast.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          els.toast.classList.remove('opacity-100', 'translate-y-0');
+          els.toast.classList.add('opacity-0', 'translate-y-2');
+        }, 2300);
+      }
+
+      function getCartContext() {
+        const subtotal = state.cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+        const totalQty = state.cart.reduce((sum, item) => sum + item.qty, 0);
+        const categories = new Set(state.cart.filter((i) => i.qty > 0).map((i) => i.category));
+        return { subtotal, totalQty, categories };
+      }
+
+      function validateCouponEligibility(coupon, ctx) {
+        if (!coupon) {
+          return { valid: false, reason: 'not_found', message: 'Code not recognized. Select a verified code from the Offer Vault below.' };
+        }
+        if (ctx.subtotal <= 0) {
+          return { valid: false, reason: 'empty_bag', message: 'Your bag is empty. Restore or add an item before redeeming promos.' };
+        }
+        if (coupon.expired) {
+          return {
+            valid: false,
+            reason: 'expired',
+            message: `${coupon.code} expired on ${coupon.expiredDate}. Switch to ${coupon.fallbackCode} for active savings.`,
+            actionLabel: `Use ${coupon.fallbackCode}`,
+            actionCode: coupon.fallbackCode
+          };
+        }
+        if (coupon.requiredCategory && !ctx.categories.has(coupon.requiredCategory)) {
+          return {
+            valid: false,
+            reason: 'category',
+            message: `${coupon.code} requires at least 1 ${coupon.requiredCategory} item in your bag.`
+          };
+        }
+        if (ctx.subtotal < coupon.minSpend) {
+          const shortfall = coupon.minSpend - ctx.subtotal;
+          return {
+            valid: false,
+            reason: 'min_spend',
+            shortfall,
+            message: `${coupon.code} requires ${fmtMoney(coupon.minSpend)} subtotal — add ${fmtMoney(shortfall)} more to unlock.`,
+            actionLabel: 'Top Up Bag',
+            actionTopUp: true
+          };
+        }
+        return { valid: true };
+      }
+
+      // Remove codes that no longer satisfy eligibility after cart quantity decreases
+      function pruneIneligibleApplied() {
+        const ctx = getCartContext();
+        const removed = [];
+        state.appliedCodes = state.appliedCodes.filter((code) => {
+          const coupon = COUPON_CATALOG.find((c) => c.code === code);
+          const check = validateCouponEligibility(coupon, ctx);
+          if (!check.valid) removed.push({ code, check });
+          return check.valid;
+        });
+        if (removed.length > 0) {
+          const first = removed[0];
+          setFeedback('warning', `${first.code} was removed: ${first.check.message}`, first.check.actionLabel ? first.check : null);
+        }
+      }
+
+      function computeLedger(codesOverride = null) {
+        const ctx = getCartContext();
+        const activeCodes = codesOverride || state.appliedCodes;
+        let orderDiscount = 0;
+        let shippingDiscount = 0;
+        const appliedDetails = [];
+
+        activeCodes.forEach((code) => {
+          const c = COUPON_CATALOG.find((item) => item.code === code);
+          if (!c) return;
+          const check = validateCouponEligibility(c, ctx);
+          if (!check.valid) return;
+          const saved = c.calcSavings(ctx);
+          if (c.stackableGroup === 'shipping') {
+            shippingDiscount = Math.min(BASE_SHIPPING, shippingDiscount + saved);
+            appliedDetails.push({ code: c.code, saved, type: 'shipping' });
+          } else {
+            const capped = Math.min(ctx.subtotal, saved);
+            orderDiscount += capped;
+            appliedDetails.push({ code: c.code, saved: capped, type: 'order' });
+          }
+        });
+
+        orderDiscount = Math.min(ctx.subtotal, orderDiscount);
+        const shippingFee = ctx.subtotal > 0 ? Math.max(0, BASE_SHIPPING - shippingDiscount) : 0;
+        const taxableBase = Math.max(0, ctx.subtotal - orderDiscount);
+        const tax = ctx.subtotal > 0 ? taxableBase * TAX_RATE : 0;
+        const beforeGift = taxableBase + shippingFee + tax;
+
+        const giftValue = state.giftCode && GIFT_CARDS[state.giftCode] ? GIFT_CARDS[state.giftCode] : 0;
+        const giftApplied = ctx.subtotal > 0 ? Math.min(beforeGift, giftValue) : 0;
+        const finalTotal = Math.max(0, beforeGift - giftApplied);
+        const promoSavingsTotal = orderDiscount + shippingDiscount;
+
+        return {
+          ctx,
+          subtotal: ctx.subtotal,
+          orderDiscount,
+          shippingDiscount,
+          shippingFee,
+          tax,
+          giftApplied,
+          finalTotal,
+          promoSavingsTotal,
+          appliedDetails
+        };
+      }
+
+      function findBestValidCombination() {
+        const ctx = getCartContext();
+        if (ctx.subtotal <= 0) return { codes: [], savings: 0 };
+
+        const eligibleOrder = COUPON_CATALOG.filter(
+          (c) => c.stackableGroup === 'order' && validateCouponEligibility(c, ctx).valid
+        );
+        const freeShip = COUPON_CATALOG.find((c) => c.code === 'FREESHIP');
+        const hasFreeShip = freeShip && validateCouponEligibility(freeShip, ctx).valid;
+
+        let bestOrder = null;
+        let bestOrderVal = 0;
+        eligibleOrder.forEach((c) => {
+          const val = Math.min(ctx.subtotal, c.calcSavings(ctx));
+          if (val > bestOrderVal) {
+            bestOrderVal = val;
+            bestOrder = c.code;
+          }
+        });
+
+        const bestCodes = [];
+        if (bestOrder) bestCodes.push(bestOrder);
+        if (hasFreeShip) bestCodes.push('FREESHIP');
+        const bestSavings = bestOrderVal + (hasFreeShip ? BASE_SHIPPING : 0);
+        return { codes: bestCodes, savings: bestSavings };
+      }
+
+      function setFeedback(tone, msg, actionCfg = null) {
+        els.couponFeedbackBox.classList.remove('hidden', 'bg-emerald-500/15', 'border-emerald-400/35', 'text-emerald-200', 'bg-rose-500/15', 'border-rose-400/35', 'text-rose-200', 'bg-amber-500/15', 'border-amber-400/35', 'text-amber-200', 'animate-shake');
+        if (tone === 'success') {
+          els.couponFeedbackBox.classList.add('bg-emerald-500/15', 'border-emerald-400/35', 'text-emerald-200');
+        } else if (tone === 'error') {
+          els.couponFeedbackBox.classList.add('bg-rose-500/15', 'border-rose-400/35', 'text-rose-200', 'animate-shake');
+        } else {
+          els.couponFeedbackBox.classList.add('bg-amber-500/15', 'border-amber-400/35', 'text-amber-200');
+        }
+        els.couponFeedbackMsg.textContent = msg;
+
+        if (actionCfg && actionCfg.actionLabel) {
+          els.couponFeedbackAction.classList.remove('hidden');
+          els.couponFeedbackAction.textContent = actionCfg.actionLabel;
+          els.couponFeedbackAction.dataset.actionCode = actionCfg.actionCode || '';
+          els.couponFeedbackAction.dataset.actionTopUp = actionCfg.actionTopUp ? 'true' : '';
+        } else {
+          els.couponFeedbackAction.classList.add('hidden');
+          delete els.couponFeedbackAction.dataset.actionCode;
+          delete els.couponFeedbackAction.dataset.actionTopUp;
+        }
+      }
+
+      function applyPromoCode(rawCode) {
+        const normalized = String(rawCode || '').trim().toUpperCase();
+        if (!normalized) {
+          setFeedback('error', 'Please enter a promo code before applying.');
+          playChime(240, 0.08);
+          return;
+        }
+
+        const coupon = COUPON_CATALOG.find((c) => c.code === normalized);
+        const ctx = getCartContext();
+        const check = validateCouponEligibility(coupon, ctx);
+
+        if (!check.valid) {
+          setFeedback('error', check.message, check);
+          playChime(240, 0.08);
+          return;
+        }
+
+        if (state.appliedCodes.includes(normalized)) {
+          setFeedback('warning', `${normalized} is already active on your order.`);
+          return;
+        }
+
+        // Replace existing non-stackable exclusive order promo if applicable
+        let replacedMsg = '';
+        if (coupon.stackableGroup === 'order') {
+          const prevOrder = state.appliedCodes.find((code) => {
+            const c = COUPON_CATALOG.find((item) => item.code === code);
+            return c && c.stackableGroup === 'order';
+          });
+          if (prevOrder) {
+            state.appliedCodes = state.appliedCodes.filter((c) => c !== prevOrder);
+            replacedMsg = ` (replaced ${prevOrder})`;
+          }
+        }
+
+        state.appliedCodes.push(normalized);
+        const savedAmount = coupon.calcSavings(ctx);
+        els.couponInput.value = '';
+        setFeedback('success', `Applied ${normalized} for ${fmtMoney(savedAmount)} savings${replacedMsg}.`);
+        playChime(720, 0.06);
+        showToast(`Redeemed ${normalized} (-${fmtMoney(savedAmount)})`);
+        renderAll();
+      }
+
+      function renderCart() {
+        const totalQty = state.cart.reduce((s, i) => s + i.qty, 0);
+        els.bagCountBadge.textContent = `${totalQty} item${totalQty === 1 ? '' : 's'}`;
+
+        if (totalQty === 0) {
+          els.cartItemsList.innerHTML = `
+            <div class="rounded-xl p-5 border border-dashed border-white/15 bg-black/25 text-center space-y-2.5">
+              <p class="text-xs text-slate-300">Your checkout bag is currently empty.</p>
+              <button
+                id="btn-restore-bag"
+                type="button"
+                class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-400/20 hover:bg-emerald-400/30 text-emerald-200 border border-emerald-400/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+              >
+                Restore Starter Bag
+              </button>
+            </div>
+          `;
+          return;
+        }
+
+        els.cartItemsList.innerHTML = state.cart.map((item) => `
+          <div class="rounded-xl p-3 bg-slate-950/75 border border-white/10 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2">
+                <span class="text-xs sm:text-sm font-semibold text-slate-100 truncate">${escapeHTML(item.name)}</span>
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-white/5 text-slate-400 border border-white/10 shrink-0">${escapeHTML(item.category)}</span>
+              </div>
+              <div class="text-xs font-mono text-slate-400 tabular-nums mt-0.5">${fmtMoney(item.price)} each</div>
+            </div>
+
+            <div class="flex items-center gap-3 shrink-0">
+              <div class="inline-flex items-center rounded-lg bg-white/5 border border-white/10">
+                <button
+                  type="button"
+                  data-qty-delta="-1"
+                  data-item-id="${escapeHTML(item.id)}"
+                  aria-label="Decrease quantity of ${escapeHTML(item.name)}"
+                  class="qty-btn w-7 h-7 flex items-center justify-center text-slate-300 hover:text-white hover:bg-white/10 rounded-l-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+                >&minus;</button>
+                <span class="w-8 text-center text-xs font-mono font-semibold text-slate-100 tabular-nums">${item.qty}</span>
+                <button
+                  type="button"
+                  data-qty-delta="1"
+                  data-item-id="${escapeHTML(item.id)}"
+                  aria-label="Increase quantity of ${escapeHTML(item.name)}"
+                  class="qty-btn w-7 h-7 flex items-center justify-center text-slate-300 hover:text-white hover:bg-white/10 rounded-r-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+                >+</button>
+              </div>
+              <div class="w-20 text-right font-mono text-xs sm:text-sm font-bold text-slate-100 tabular-nums">
+                ${fmtMoney(item.price * item.qty)}
+              </div>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      function renderVault(ctx) {
+        document.querySelectorAll('.vault-filter').forEach((tab) => {
+          const active = tab.dataset.filter === state.vaultFilter;
+          tab.setAttribute('aria-selected', String(active));
+          tab.className = `vault-filter px-2.5 py-1 rounded-lg text-[11px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${
+            active ? 'bg-emerald-400/20 text-emerald-200' : 'text-slate-400 hover:text-slate-200'
+          }`;
+        });
+
+        const filtered = COUPON_CATALOG.filter((c) => {
+          const check = validateCouponEligibility(c, ctx);
+          if (state.vaultFilter === 'unlocked') return check.valid;
+          if (state.vaultFilter === 'locked') return !check.valid && !c.expired;
+          return true;
+        });
+
+        if (filtered.length === 0) {
+          els.offerVaultList.innerHTML = `<div class="text-xs text-slate-400 py-4 text-center">No offers match this filter for the current bag.</div>`;
+          return;
+        }
+
+        els.offerVaultList.innerHTML = filtered.map((c) => {
+          const check = validateCouponEligibility(c, ctx);
+          const isApplied = state.appliedCodes.includes(c.code);
+          const progressPct = c.minSpend > 0 ? Math.min(100, Math.round((ctx.subtotal / c.minSpend) * 100)) : 100;
+          const badgeStyle = c.expired
+            ? 'bg-rose-500/15 text-rose-300 border-rose-400/30'
+            : check.valid
+              ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/30'
+              : 'bg-amber-500/15 text-amber-300 border-amber-400/30';
+
+          return `
+            <div class="coupon-ticket rounded-xl p-3.5 pl-5 pr-5 border transition-colors ${
+              isApplied
+                ? 'bg-emerald-500/10 border-emerald-400/45'
+                : 'bg-slate-950/75 border-white/10'
+            }">
+              <div class="flex flex-wrap items-center justify-between gap-2.5">
+                <div class="min-w-0 flex-1 space-y-1">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="px-2 py-0.5 rounded-md text-[11px] font-mono font-bold border ${badgeStyle}">
+                      ${escapeHTML(c.badge)}
+                    </span>
+                    <code class="px-2 py-0.5 rounded bg-white/10 text-xs font-mono font-bold text-slate-100 tracking-wider">
+                      ${escapeHTML(c.code)}
+                    </code>
+                    <span class="text-xs sm:text-sm font-semibold text-slate-100">${escapeHTML(c.title)}</span>
+                  </div>
+                  <p class="text-xs text-slate-400">${escapeHTML(c.description)}</p>
+                </div>
+
+                <div class="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    data-copy-code="${escapeHTML(c.code)}"
+                    class="copy-vault-btn px-2.5 py-1.5 rounded-lg text-[11px] font-mono bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+                  >Copy</button>
+
+                  <button
+                    type="button"
+                    data-apply-code="${escapeHTML(c.code)}"
+                    class="apply-vault-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${
+                      isApplied
+                        ? 'bg-emerald-400 text-slate-950'
+                        : check.valid
+                          ? 'bg-emerald-400/20 hover:bg-emerald-400/30 text-emerald-200 border border-emerald-400/35'
+                          : 'bg-white/5 hover:bg-white/10 text-slate-300 border border-white/15'
+                    }"
+                  >
+                    ${isApplied ? 'Applied ✓' : c.expired ? 'Test Expired' : check.valid ? 'Apply' : 'Check Rule'}
+                  </button>
+                </div>
+              </div>
+
+              ${c.minSpend > 0 && !c.expired ? `
+                <div class="mt-2.5 space-y-1">
+                  <div class="flex items-center justify-between text-[10px] font-mono tabular-nums">
+                    <span class="${check.valid ? 'text-emerald-300' : 'text-amber-300'}">
+                      ${check.valid
+                        ? `Unlocked (${fmtMoney(c.minSpend)} threshold met)`
+                        : `${fmtMoney(c.minSpend - ctx.subtotal)} away from ${fmtMoney(c.minSpend)} threshold`
+                      }
+                    </span>
+                    <span class="text-slate-400">${progressPct}%</span>
+                  </div>
+                  <div class="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
+                    <div class="h-full rounded-full transition-all duration-300 ${check.valid ? 'bg-emerald-400' : 'bg-amber-400'}" style="width: ${progressPct}%;"></div>
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderSummaryAndOptimizer() {
+        const ledger = computeLedger();
+        const best = findBestValidCombination();
+
+        // Optimizer Card
+        if (ledger.subtotal <= 0) {
+          els.optimizerSummary.textContent = 'Add items to compute eligible discount combinations.';
+          els.optimizerDeltaBadge.textContent = 'Waiting for items';
+          els.btnOptimizeNow.disabled = true;
+          els.btnOptimizeNow.classList.add('opacity-40', 'cursor-not-allowed');
+        } else if (best.savings > ledger.promoSavingsTotal + 0.005) {
+          const extra = best.savings - ledger.promoSavingsTotal;
+          els.optimizerSummary.textContent = `Recommended stack: ${best.codes.join(' + ')} saves ${fmtMoney(best.savings)} total.`;
+          els.optimizerDeltaBadge.textContent = `+${fmtMoney(extra)} extra savings`;
+          els.optimizerActionRow.classList.remove('hidden');
+          els.btnOptimizeNow.disabled = false;
+          els.btnOptimizeNow.classList.remove('opacity-40', 'cursor-not-allowed');
+        } else if (best.savings > 0) {
+          els.optimizerSummary.textContent = `Maximum savings active (${state.appliedCodes.join(' + ')}): ${fmtMoney(ledger.promoSavingsTotal)} saved.`;
+          els.optimizerDeltaBadge.textContent = 'Optimal Stack Active ✓';
+          els.btnOptimizeNow.disabled = true;
+          els.btnOptimizeNow.classList.add('opacity-40', 'cursor-not-allowed');
+        } else {
+          els.optimizerSummary.textContent = 'No discount codes unlocked yet — review thresholds in Offer Vault.';
+          els.optimizerDeltaBadge.textContent = '$0.00 unlocked';
+          els.btnOptimizeNow.disabled = true;
+          els.btnOptimizeNow.classList.add('opacity-40', 'cursor-not-allowed');
+        }
+
+        // Applied Chips List
+        if (ledger.appliedDetails.length === 0 && !state.giftCode) {
+          els.appliedChipsList.innerHTML = `<span class="text-xs text-slate-500 italic">No promo codes or credits currently active</span>`;
+        } else {
+          const promoChips = ledger.appliedDetails.map((d) => `
+            <div role="listitem" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-400/35 text-xs font-mono text-emerald-200 tabular-nums">
+              <span class="font-bold">${escapeHTML(d.code)}</span>
+              <span class="text-emerald-300">-${fmtMoney(d.saved)}</span>
+              <button
+                type="button"
+                data-remove-code="${escapeHTML(d.code)}"
+                aria-label="Remove promo code ${escapeHTML(d.code)}"
+                class="remove-chip-btn ml-0.5 w-4 h-4 rounded hover:bg-white/15 flex items-center justify-center text-emerald-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+              >&times;</button>
+            </div>
+          `);
+
+          const giftChip = state.giftCode ? [`
+            <div role="listitem" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-sky-500/15 border border-sky-400/35 text-xs font-mono text-sky-200 tabular-nums">
+              <span class="font-bold">${escapeHTML(state.giftCode)}</span>
+              <span class="text-sky-300">-${fmtMoney(ledger.giftApplied)}</span>
+              <button
+                type="button"
+                id="btn-remove-gift"
+                aria-label="Remove gift card ${escapeHTML(state.giftCode)}"
+                class="ml-0.5 w-4 h-4 rounded hover:bg-white/15 flex items-center justify-center text-sky-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+              >&times;</button>
+            </div>
+          `] : [];
+
+          els.appliedChipsList.innerHTML = [...promoChips, ...giftChip].join('');
+        }
+
+        // Financial Numbers
+        els.ledgerSubtotal.textContent = fmtMoney(ledger.subtotal);
+        if (ledger.orderDiscount > 0) {
+          els.rowPromoDiscount.classList.remove('hidden');
+          els.ledgerDiscount.textContent = `-${fmtMoney(ledger.orderDiscount)}`;
+        } else {
+          els.rowPromoDiscount.classList.add('hidden');
+        }
+
+        if (ledger.shippingDiscount > 0 && ledger.subtotal > 0) {
+          els.shippingFreeTag.classList.remove('hidden');
+          els.ledgerShipping.textContent = fmtMoney(0);
+        } else {
+          els.shippingFreeTag.classList.add('hidden');
+          els.ledgerShipping.textContent = fmtMoney(ledger.shippingFee);
+        }
+
+        els.ledgerTax.textContent = fmtMoney(ledger.tax);
+
+        if (ledger.giftApplied > 0) {
+          els.rowGiftCredit.classList.remove('hidden');
+          els.giftCreditLabel.textContent = `Gift Card (${state.giftCode})`;
+          els.ledgerGift.textContent = `-${fmtMoney(ledger.giftApplied)}`;
+        } else {
+          els.rowGiftCredit.classList.add('hidden');
+        }
+
+        els.ledgerTotal.textContent = fmtMoney(ledger.finalTotal);
+        els.headerSavingsPill.textContent = fmtMoney(ledger.promoSavingsTotal + ledger.giftApplied);
+        els.headerTotalPill.textContent = fmtMoney(ledger.finalTotal);
+
+        const totalCombinedSaved = ledger.promoSavingsTotal + ledger.giftApplied;
+        const baselineTotal = ledger.subtotal + (ledger.subtotal > 0 ? BASE_SHIPPING : 0);
+        if (totalCombinedSaved > 0 && baselineTotal > 0) {
+          const pctSaved = Math.round((totalCombinedSaved / baselineTotal) * 100);
+          els.savingsRatePill.classList.remove('hidden');
+          els.savingsRatePill.textContent = `${pctSaved}% Saved`;
+          els.ledgerTotalSaved.classList.remove('hidden');
+          els.ledgerTotalSaved.textContent = `Total value saved: ${fmtMoney(totalCombinedSaved)}`;
+        } else {
+          els.savingsRatePill.classList.add('hidden');
+          els.ledgerTotalSaved.classList.add('hidden');
+        }
+
+        els.btnCompleteOrder.disabled = ledger.subtotal <= 0;
+      }
+
+      function renderAll() {
+        pruneIneligibleApplied();
+        const ctx = getCartContext();
+        renderCart();
+        renderVault(ctx);
+        renderSummaryAndOptimizer();
+      }
+
+      function applyBestCombo() {
+        const best = findBestValidCombination();
+        if (best.codes.length === 0) {
+          setFeedback('warning', 'Increase bag subtotal to $100+ or add items to unlock combo discounts.');
+          return;
+        }
+        state.appliedCodes = [...best.codes];
+        setFeedback('success', `Applied optimal stack (${best.codes.join(' + ')}) for ${fmtMoney(best.savings)} total promo savings.`);
+        playChime(780, 0.065);
+        showToast(`Optimal combo applied: -${fmtMoney(best.savings)}`);
+        renderAll();
+      }
+
+      // ---- Event Listeners ----
+      els.promoForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        applyPromoCode(els.couponInput.value);
+      });
+
+      els.couponFeedbackAction.addEventListener('click', () => {
+        if (els.couponFeedbackAction.dataset.actionCode) {
+          applyPromoCode(els.couponFeedbackAction.dataset.actionCode);
+          return;
+        }
+        if (els.couponFeedbackAction.dataset.actionTopUp === 'true') {
+          const targetItem = state.cart.find((i) => i.id === 'cable') || state.cart[0];
+          if (targetItem) {
+            targetItem.qty += 1;
+            playChime(600, 0.045);
+            renderAll();
+            showToast(`Added +1 ${targetItem.name}`);
+          }
+        }
+      });
+
+      els.cartItemsList.addEventListener('click', (e) => {
+        if (e.target.closest('#btn-restore-bag')) {
+          state.cart = INITIAL_CART.map((item) => ({ ...item }));
+          state.appliedCodes = ['WELCOME10'];
+          playChime(620, 0.05);
+          renderAll();
+          showToast('Starter bag restored');
+          return;
+        }
+        const qtyBtn = e.target.closest('.qty-btn');
+        if (!qtyBtn) return;
+        const delta = Number(qtyBtn.dataset.qtyDelta);
+        const item = state.cart.find((i) => i.id === qtyBtn.dataset.itemId);
+        if (!item) return;
+        item.qty = Math.max(0, Math.min(12, item.qty + delta));
+        playChime(delta > 0 ? 580 : 460, 0.035);
+        renderAll();
+      });
+
+      document.querySelectorAll('.vault-filter').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          state.vaultFilter = tab.dataset.filter;
+          playChime(500, 0.035);
+          renderVault(getCartContext());
+        });
+      });
+
+      els.offerVaultList.addEventListener('click', async (e) => {
+        const copyBtn = e.target.closest('.copy-vault-btn');
+        if (copyBtn) {
+          const code = copyBtn.dataset.copyCode;
+          try { await navigator.clipboard.writeText(code); } catch (_) {}
+          els.couponInput.value = code;
+          playChime(640, 0.04);
+          showToast(`Copied ${code} into entry box`);
+          return;
+        }
+        const applyBtn = e.target.closest('.apply-vault-btn');
+        if (applyBtn) {
+          const code = applyBtn.dataset.applyCode;
+          if (state.appliedCodes.includes(code)) {
+            state.appliedCodes = state.appliedCodes.filter((c) => c !== code);
+            setFeedback('warning', `Removed ${code} from active redemptions.`);
+            playChime(430, 0.04);
+            renderAll();
+          } else {
+            applyPromoCode(code);
+          }
+        }
+      });
+
+      els.appliedChipsList.addEventListener('click', (e) => {
+        if (e.target.closest('#btn-remove-gift')) {
+          state.giftCode = null;
+          playChime(430, 0.04);
+          showToast('Gift card credit removed');
+          renderAll();
+          return;
+        }
+        const rmBtn = e.target.closest('.remove-chip-btn');
+        if (!rmBtn) return;
+        const code = rmBtn.dataset.removeCode;
+        state.appliedCodes = state.appliedCodes.filter((c) => c !== code);
+        setFeedback('warning', `Removed ${code} from order.`);
+        playChime(430, 0.04);
+        renderAll();
+      });
+
+      els.btnToggleGift.addEventListener('click', () => {
+        state.giftOpen = !state.giftOpen;
+        els.btnToggleGift.setAttribute('aria-expanded', String(state.giftOpen));
+        els.giftCardDrawer.classList.toggle('hidden', !state.giftOpen);
+        els.giftToggleLabel.textContent = state.giftOpen ? 'Hide' : '+ Add';
+        if (state.giftOpen) els.giftInput.focus();
+      });
+
+      function redeemGiftCard(rawCode) {
+        const normalized = String(rawCode || '').trim().toUpperCase();
+        if (!GIFT_CARDS[normalized]) {
+          showToast('Try GIFT-20 ($20) or GIFT-40 ($40)');
+          playChime(240, 0.07);
+          return;
+        }
+        state.giftCode = normalized;
+        els.giftInput.value = '';
+        playChime(740, 0.06);
+        showToast(`Applied ${normalized} (${fmtMoney(GIFT_CARDS[normalized])} store credit)`);
+        renderAll();
+      }
+
+      els.giftForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        redeemGiftCard(els.giftInput.value);
+      });
+
+      document.querySelectorAll('.quick-gift-btn').forEach((btn) => {
+        btn.addEventListener('click', () => redeemGiftCard(btn.dataset.quickGift));
+      });
+
+      els.btnOptimizeNow.addEventListener('click', applyBestCombo);
+      els.btnApplyBestHeader.addEventListener('click', applyBestCombo);
+
+      function resetStudio() {
+        state.cart = INITIAL_CART.map((item) => ({ ...item }));
+        state.appliedCodes = ['WELCOME10'];
+        state.giftCode = null;
+        state.vaultFilter = 'all';
+        els.couponInput.value = '';
+        els.couponFeedbackBox.classList.add('hidden');
+        playChime(480, 0.045);
+        renderAll();
+        showToast('Checkout simulation reset');
+      }
+
+      els.btnResetDemo.addEventListener('click', resetStudio);
+
+      // Receipt Confirmation Modal
+      function openReceiptModal() {
+        const ledger = computeLedger();
+        state.lastFocusBeforeModal = document.activeElement;
+        els.modalReceiptDetails.innerHTML = `
+          <div class="flex justify-between text-slate-300"><span>Items (${ledger.ctx.totalQty})</span><span>${fmtMoney(ledger.subtotal)}</span></div>
+          <div class="flex justify-between text-emerald-300"><span>Promos (${escapeHTML(state.appliedCodes.join(', ') || 'None')})</span><span>-${fmtMoney(ledger.orderDiscount + ledger.shippingDiscount)}</span></div>
+          <div class="flex justify-between text-slate-400"><span>Express Shipping</span><span>${fmtMoney(ledger.shippingFee)}</span></div>
+          <div class="flex justify-between text-slate-400"><span>Tax (8.25%)</span><span>${fmtMoney(ledger.tax)}</span></div>
+          ${ledger.giftApplied > 0 ? `<div class="flex justify-between text-sky-300"><span>Gift Credit (${escapeHTML(state.giftCode)})</span><span>-${fmtMoney(ledger.giftApplied)}</span></div>` : ''}
+          <div class="pt-2 border-t border-white/10 flex justify-between text-sm font-bold text-slate-100">
+            <span>Final Charged</span>
+            <span>${fmtMoney(ledger.finalTotal)}</span>
+          </div>
+        `;
+        els.receiptModal.classList.remove('hidden');
+        els.btnCloseModal.focus();
+        playChime(820, 0.08);
+      }
+
+      function closeReceiptModal() {
+        els.receiptModal.classList.add('hidden');
+        if (state.lastFocusBeforeModal && typeof state.lastFocusBeforeModal.focus === 'function') {
+          state.lastFocusBeforeModal.focus();
+        }
+      }
+
+      els.btnCompleteOrder.addEventListener('click', openReceiptModal);
+      els.btnCloseModal.addEventListener('click', closeReceiptModal);
+      els.receiptModal.addEventListener('click', (e) => {
+        if (e.target === els.receiptModal) closeReceiptModal();
+      });
+      els.btnModalReset.addEventListener('click', () => {
+        closeReceiptModal();
+        resetStudio();
+      });
+      els.btnCopyReceipt.addEventListener('click', async () => {
+        const ledger = computeLedger();
+        const payload = JSON.stringify({
+          orderId: 'ORD-061-9482',
+          items: state.cart.filter((i) => i.qty > 0),
+          appliedPromos: ledger.appliedDetails,
+          giftCard: state.giftCode ? { code: state.giftCode, applied: Number(ledger.giftApplied.toFixed(2)) } : null,
+          totals: {
+            subtotal: Number(ledger.subtotal.toFixed(2)),
+            promoSavings: Number(ledger.promoSavingsTotal.toFixed(2)),
+            shipping: Number(ledger.shippingFee.toFixed(2)),
+            tax: Number(ledger.tax.toFixed(2)),
+            totalDue: Number(ledger.finalTotal.toFixed(2))
+          }
+        }, null, 2);
+        try { await navigator.clipboard.writeText(payload); } catch (_) {}
+        playChime(680, 0.05);
+        showToast('Order ledger JSON copied to clipboard');
+      });
+
+      // Sound Toggle
+      els.soundToggleBtn.addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        els.soundToggleBtn.setAttribute('aria-pressed', String(state.soundEnabled));
+        els.soundIconWrap.innerHTML = `<i data-lucide="${state.soundEnabled ? 'volume-2' : 'volume-x'}" class="w-4 h-4" aria-hidden="true"></i>`;
+        if (window.lucide) {
+          window.lucide.createIcons({ nodes: [els.soundIconWrap] });
+        }
+        if (state.soundEnabled) playChime(620, 0.05);
+      });
+
+      // Global Keyboard Shortcuts
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !els.receiptModal.classList.contains('hidden')) {
+          e.preventDefault();
+          closeReceiptModal();
+          return;
+        }
+        const tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : '';
+        if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.metaKey || e.ctrlKey || e.altKey) {
+          return;
+        }
+        if (e.key === '/') {
+          e.preventDefault();
+          els.couponInput.focus();
+        } else if (e.key.toLowerCase() === 'b') {
+          e.preventDefault();
+          applyBestCombo();
+        } else if (e.key.toLowerCase() === 'r') {
+          e.preventDefault();
+          resetStudio();
+        }
+      });
+
+      if (window.lucide) {
+        window.lucide.createIcons();
+      }
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
