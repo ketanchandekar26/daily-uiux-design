@@ -1,0 +1,1180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Day 062 — Workout of the Day &amp; Split Timer Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
+    :root {
+      color-scheme: dark;
+    }
+
+    body {
+      background-color: #070a12;
+      color: #f8fafc;
+      font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 9999px;
+      background: rgba(148, 163, 184, 0.2);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #84cc16;
+      border: 2px solid #070a12;
+      box-shadow: 0 0 0 2px rgba(132, 204, 22, 0.35);
+      transition: transform 150ms ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.1);
+    }
+
+    input[type="range"]:focus-visible {
+      outline: 2px solid #a3e635;
+      outline-offset: 4px;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #84cc16;
+      border: 2px solid #070a12;
+      cursor: pointer;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.4);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.25);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.45);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-lime-400/30 selection:text-lime-100">
+  <!-- Skip Navigation -->
+  <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-lime-400 focus:text-slate-950 focus:font-semibold focus:shadow-lg">
+    Skip to Workout Timer Studio
+  </a>
+
+  <!-- Live Screen Reader Phase Announcer (only updates on discrete interval transitions) -->
+  <div id="sr-announcer" aria-live="polite" aria-atomic="true" class="sr-only"></div>
+
+  <!-- Sticky Header -->
+  <header class="sticky top-0 z-30 border-b border-white/10 bg-slate-950/90 backdrop-blur-xl">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-lime-400/20 to-emerald-500/20 border border-lime-400/35 flex items-center justify-center shrink-0">
+          <i data-lucide="timer" class="w-4 h-4 text-lime-300" aria-hidden="true"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-lime-400/15 text-lime-300 border border-lime-400/25 shrink-0">
+              Day 062
+            </span>
+            <h1 class="text-sm sm:text-base font-bold text-slate-100 truncate">
+              Workout of the Day &amp; Split Timer Studio
+            </h1>
+          </div>
+          <p class="hidden sm:block text-xs text-slate-400 truncate">
+            High-Glance Radial Interval Clock, Split Coaching Cues &amp; Audio Pacing
+          </p>
+        </div>
+      </div>
+
+      <!-- Session Stats & Actions -->
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs tabular-nums">
+          <span class="text-slate-400">Est. Total:</span>
+          <span id="header-est-time" class="font-mono font-bold text-lime-300">04:15</span>
+          <span class="text-white/20">|</span>
+          <span class="text-slate-400">Burn:</span>
+          <span id="header-est-kcal" class="font-mono font-bold text-slate-100">68 kcal</span>
+        </div>
+
+        <button
+          id="btn-prep-toggle"
+          type="button"
+          aria-pressed="true"
+          title="Toggle 5-second Get Ready prep countdown before Set 1"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-lime-400/15 text-lime-200 border border-lime-400/30 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-400"
+        >
+          <i data-lucide="hourglass" class="w-3.5 h-3.5" aria-hidden="true"></i>
+          <span class="hidden md:inline">5s Prep:</span>
+          <span id="prep-state-text" class="font-mono">ON</span>
+        </button>
+
+        <button
+          id="btn-reset-header"
+          type="button"
+          title="Reset current workout timer (Shortcut: R)"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-400"
+        >
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5" aria-hidden="true"></i>
+          <span class="sr-only sm:not-sr-only">Reset</span>
+        </button>
+
+        <button
+          id="sound-toggle-btn"
+          type="button"
+          aria-pressed="true"
+          title="Toggle 3-2-1 countdown beeps and phase chimes"
+          class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-400"
+        >
+          <span id="sound-icon-wrap" class="flex items-center justify-center">
+            <i data-lucide="volume-2" class="w-4 h-4" aria-hidden="true"></i>
+          </span>
+          <span class="sr-only">Toggle countdown cues audio</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main id="main-content" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <!-- Left Column: Active Radial Clock + Transport Controls + Up Next -->
+    <section aria-label="Active workout interval clock and transport" class="lg:col-span-6 xl:col-span-6 space-y-5">
+      <!-- Radial Interval Stage -->
+      <div id="clock-stage-card" class="rounded-2xl bg-slate-900/90 border border-white/10 p-5 sm:p-6 shadow-2xl space-y-5 transition-colors">
+        <!-- Top Phase & Round Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <span id="phase-badge" class="px-3 py-1 rounded-full text-xs font-mono font-bold uppercase tracking-wider bg-amber-400/15 text-amber-300 border border-amber-400/35">
+              READY · PREP
+            </span>
+            <span id="wod-title-pill" class="text-xs font-medium text-slate-300 truncate">
+              HIIT Metabolic Burn
+            </span>
+          </div>
+          <div class="text-xs font-mono text-slate-300 tabular-nums">
+            Round <span id="round-counter" class="font-bold text-slate-100">1</span> / <span id="round-total">6</span>
+          </div>
+        </div>
+
+        <!-- Giant Circular Progress Ring -->
+        <div class="flex flex-col items-center justify-center py-2">
+          <div class="relative w-60 h-60 sm:w-64 sm:h-64 flex items-center justify-center">
+            <svg class="w-full h-full" viewBox="0 0 240 240" aria-hidden="true">
+              <circle
+                cx="120"
+                cy="120"
+                r="104"
+                fill="none"
+                stroke="rgba(148, 163, 184, 0.14)"
+                stroke-width="12"
+              />
+              <circle
+                id="progress-ring"
+                cx="120"
+                cy="120"
+                r="104"
+                fill="none"
+                stroke="#f59e0b"
+                stroke-width="12"
+                stroke-linecap="round"
+                stroke-dasharray="653.45"
+                stroke-dashoffset="0"
+                transform="rotate(-90 120 120)"
+                class="transition-colors duration-200"
+              />
+            </svg>
+
+            <!-- Center Readout -->
+            <div class="absolute inset-0 flex flex-col items-center justify-center text-center px-6">
+              <span id="center-phase-sub" class="text-[11px] font-mono uppercase tracking-widest text-slate-400">
+                Get Ready
+              </span>
+              <div id="clock-readout" class="text-5xl sm:text-6xl font-mono font-extrabold tracking-tight text-slate-100 tabular-nums my-1">
+                00:05
+              </div>
+              <div class="text-xs font-mono text-slate-400 tabular-nums">
+                Elapsed <span id="elapsed-readout" class="text-slate-200">00:00</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Current Exercise & Coaching Cue Card -->
+        <div class="rounded-xl bg-slate-950/85 border border-white/10 p-4 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span id="active-target-tag" class="px-2 py-0.5 rounded text-[11px] font-mono font-semibold bg-lime-400/15 text-lime-300 border border-lime-400/25">
+              Full Body · Power
+            </span>
+            <span id="active-rpe-tag" class="text-[11px] font-mono text-slate-400 tabular-nums">
+              Target RPE 8/10 · 12–15 reps
+            </span>
+          </div>
+          <h2 id="active-exercise-name" class="text-lg sm:text-xl font-bold text-slate-100">
+            Kettlebell Swings
+          </h2>
+          <p id="active-exercise-cue" class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+            Hinge crisply at the hips, snap glutes at lockout, and keep ribs stacked with arms relaxed.
+          </p>
+
+          <!-- Up Next Strip -->
+          <div id="up-next-strip" class="pt-2 mt-2 border-t border-white/10 flex items-center justify-between gap-2 text-xs">
+            <span class="font-mono uppercase tracking-wider text-slate-400 shrink-0">Up Next:</span>
+            <span id="up-next-label" class="font-medium text-sky-300 truncate">15s Active Recovery &rarr; Explosive Push-Ups</span>
+          </div>
+        </div>
+
+        <!-- Fitts's Law Large Transport Controls -->
+        <div class="grid grid-cols-12 gap-2.5">
+          <button
+            id="btn-prev-step"
+            type="button"
+            title="Previous interval"
+            class="col-span-3 py-3.5 px-3 rounded-xl bg-white/5 hover:bg-white/10 text-slate-200 border border-white/10 text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-400"
+          >
+            <i data-lucide="skip-back" class="w-4 h-4" aria-hidden="true"></i>
+            <span class="hidden sm:inline">Prev</span>
+          </button>
+
+          <button
+            id="btn-play-pause"
+            type="button"
+            title="Start or Pause timer (Shortcut: Space)"
+            class="col-span-6 py-3.5 px-4 rounded-xl bg-lime-400 hover:bg-lime-300 text-slate-950 text-sm sm:text-base font-bold shadow-lg shadow-lime-500/10 flex items-center justify-center gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-300"
+          >
+            <span id="play-icon-wrap" class="flex items-center justify-center">
+              <i data-lucide="play" class="w-5 h-5" aria-hidden="true"></i>
+            </span>
+            <span id="play-btn-label">Start Workout</span>
+          </button>
+
+          <button
+            id="btn-next-step"
+            type="button"
+            title="Skip to next interval (Shortcut: N)"
+            class="col-span-3 py-3.5 px-3 rounded-xl bg-white/5 hover:bg-white/10 text-slate-200 border border-white/10 text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-400"
+          >
+            <span class="hidden sm:inline">Skip</span>
+            <i data-lucide="skip-forward" class="w-4 h-4" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Post-Workout Summary Card (Shown on Completion or Manual Finish) -->
+      <div id="completion-card" class="hidden rounded-2xl bg-gradient-to-br from-lime-500/15 via-slate-900/90 to-emerald-500/15 border border-lime-400/40 p-5 shadow-xl space-y-4">
+        <div class="flex items-start justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-lime-400/20 border border-lime-400/35 flex items-center justify-center shrink-0">
+              <i data-lucide="trophy" class="w-5 h-5 text-lime-300" aria-hidden="true"></i>
+            </div>
+            <div>
+              <h2 class="text-base font-bold text-slate-100">Session Complete!</h2>
+              <p id="completion-subtitle" class="text-xs text-slate-300">All scheduled splits recorded cleanly.</p>
+            </div>
+          </div>
+          <span class="px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-lime-400/20 text-lime-200 border border-lime-400/35">
+            100% DONE
+          </span>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5 text-center tabular-nums">
+          <div class="rounded-xl p-3 bg-slate-950/75 border border-white/10">
+            <div class="text-[10px] font-mono uppercase text-slate-400">Elapsed</div>
+            <div id="summary-elapsed" class="text-sm sm:text-base font-mono font-bold text-slate-100 mt-0.5">00:00</div>
+          </div>
+          <div class="rounded-xl p-3 bg-slate-950/75 border border-white/10">
+            <div class="text-[10px] font-mono uppercase text-slate-400">Sets Logged</div>
+            <div id="summary-sets" class="text-sm sm:text-base font-mono font-bold text-lime-300 mt-0.5">6 / 6</div>
+          </div>
+          <div class="rounded-xl p-3 bg-slate-950/75 border border-white/10">
+            <div class="text-[10px] font-mono uppercase text-slate-400">Est. Burn</div>
+            <div id="summary-kcal" class="text-sm sm:text-base font-mono font-bold text-amber-300 mt-0.5">68 kcal</div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2.5">
+          <button
+            id="btn-copy-log"
+            type="button"
+            class="flex-1 py-2.5 px-3 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/15 text-slate-100 border border-white/15 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-400"
+          >
+            Copy Session Log JSON
+          </button>
+          <button
+            id="btn-restart-wod"
+            type="button"
+            class="flex-1 py-2.5 px-3 rounded-xl text-xs font-semibold bg-lime-400 hover:bg-lime-300 text-slate-950 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-400"
+          >
+            Run Again
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Column: WOD Presets, Custom Interval Timing & Split Queue -->
+    <aside aria-label="Workout split builder and exercise sequence" class="lg:col-span-6 xl:col-span-6 space-y-5">
+      <!-- 1. WOD Program Selector & Custom Intervals -->
+      <div class="rounded-2xl bg-slate-900/85 border border-white/10 p-4 sm:p-5 shadow-xl space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-semibold text-slate-100 flex items-center gap-2">
+              <i data-lucide="dumbbell" class="w-4 h-4 text-lime-300" aria-hidden="true"></i>
+              1. Training Block &amp; Interval Split
+            </h2>
+            <p class="text-xs text-slate-400 mt-0.5">Choose a coached split or dial custom Work / Rest cadence</p>
+          </div>
+        </div>
+
+        <!-- Program Selector Grid -->
+        <div id="wod-selector-grid" role="radiogroup" aria-label="Workout Programs" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- Interval Tuning Sliders -->
+        <div class="pt-3 border-t border-white/10 grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <label for="slider-work" class="font-medium text-slate-300">Work</label>
+              <span id="val-work" class="font-mono text-lime-300 tabular-nums">30s</span>
+            </div>
+            <input id="slider-work" type="range" min="15" max="90" step="5" value="30">
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <label for="slider-rest" class="font-medium text-slate-300">Rest</label>
+              <span id="val-rest" class="font-mono text-sky-300 tabular-nums">15s</span>
+            </div>
+            <input id="slider-rest" type="range" min="5" max="60" step="5" value="15">
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <label for="slider-rounds" class="font-medium text-slate-300">Rounds</label>
+              <span id="val-rounds" class="font-mono text-amber-300 tabular-nums">6 sets</span>
+            </div>
+            <input id="slider-rounds" type="range" min="2" max="12" step="1" value="6">
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Exercise Split Queue & Live Progress Checkoff -->
+      <div class="rounded-2xl bg-slate-900/85 border border-white/10 p-4 sm:p-5 shadow-xl space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-semibold text-slate-100 flex items-center gap-2">
+              <i data-lucide="list-checks" class="w-4 h-4 text-lime-300" aria-hidden="true"></i>
+              2. Split Queue &amp; Set Log
+            </h2>
+            <p class="text-xs text-slate-400 mt-0.5">Jump directly to any set or manually toggle set checkoffs</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="queue-progress-pill" class="px-2.5 py-0.5 rounded-full text-xs font-mono bg-lime-400/15 text-lime-300 border border-lime-400/25 tabular-nums">
+              0 / 6 done
+            </span>
+            <button
+              id="btn-finish-early"
+              type="button"
+              class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-400"
+            >
+              Finish WOD
+            </button>
+          </div>
+        </div>
+
+        <!-- Linear Session Bar -->
+        <div class="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
+          <div id="overall-progress-bar" class="h-full bg-gradient-to-r from-lime-400 to-emerald-400 transition-all duration-300" style="width: 0%;"></div>
+        </div>
+
+        <ol id="split-queue-list" class="space-y-2 max-h-[340px] overflow-y-auto pr-1">
+          <!-- Populated dynamically -->
+        </ol>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Toast Notification -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900/95 border border-lime-400/40 text-xs font-medium text-slate-100 shadow-2xl backdrop-blur-md"
+  >
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-lime-400 shrink-0" aria-hidden="true"></i>
+    <span id="toast-message">Workout updated</span>
+  </div>
+
+  <!-- Footer -->
+  <footer class="border-t border-white/10 bg-slate-950/80 backdrop-blur-md mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
+      <div class="flex items-center gap-2">
+        <span class="font-semibold text-slate-300">Day 062</span>
+        <span>&middot;</span>
+        <span>Drift-Free Performance.now() Interval &amp; Split Coaching Engine</span>
+      </div>
+      <div class="flex items-center gap-3 font-mono text-[11px]">
+        <span>Keys: <kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-300">Space</kbd> Start/Pause</span>
+        <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-300">N</kbd> Skip</span>
+        <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-300">R</kbd> Reset</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const RING_CIRCUMFERENCE = 2 * Math.PI * 104;
+
+      function escapeHTML(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function formatClock(totalSeconds) {
+        const clamped = Math.max(0, Math.ceil(totalSeconds));
+        const m = Math.floor(clamped / 60);
+        const s = clamped % 60;
+        return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      }
+
+      function formatElapsed(ms) {
+        const sec = Math.floor(Math.max(0, ms) / 1000);
+        const m = Math.floor(sec / 60);
+        const s = sec % 60;
+        return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      }
+
+      // Curated WOD Programs
+      const WOD_PROGRAMS = [
+        {
+          id: 'hiit',
+          name: 'HIIT Metabolic Burn',
+          tag: 'Conditioning · High Output',
+          workSec: 30,
+          restSec: 15,
+          rounds: 6,
+          kcalPerMin: 12.5,
+          exercises: [
+            { name: 'Kettlebell Swings', muscle: 'Posterior Chain', rpe: 'RPE 8/10 · 15 reps', cue: 'Snap hips cleanly and keep shoulders packed back.' },
+            { name: 'Explosive Push-Ups', muscle: 'Chest & Triceps', rpe: 'RPE 8/10 · 10–12 reps', cue: 'Maintain plank tension; drive palms fast off the floor.' },
+            { name: 'Goblet Squat Pulse', muscle: 'Quads & Glutes', rpe: 'RPE 8/10 · 14 reps', cue: 'Drop elbows inside knees and control the bottom bounce.' }
+          ]
+        },
+        {
+          id: 'strength',
+          name: 'Upper Push / Pull Split',
+          tag: 'Hypertrophy · Controlled Tempo',
+          workSec: 45,
+          restSec: 30,
+          rounds: 6,
+          kcalPerMin: 8.5,
+          exercises: [
+            { name: 'Incline Dumbbell Press', muscle: 'Upper Chest', rpe: 'RPE 8/10 · 3-1-1 tempo', cue: '3-second eccentric lower, light chest pause, press strong.' },
+            { name: 'Chest-Supported Row', muscle: 'Upper Back & Lats', rpe: 'RPE 8/10 · 10–12 reps', cue: 'Lead elbows toward hips and hold peak squeeze 1 second.' },
+            { name: 'Overhead Landmine Press', muscle: 'Shoulders & Core', rpe: 'RPE 7/10 · 10/side', cue: 'Brace abs tight to prevent lower-back hyperextension.' }
+          ]
+        },
+        {
+          id: 'tabata',
+          name: 'Tabata Anaerobic Sprint',
+          tag: 'Max Effort · 20/10 Classic',
+          workSec: 20,
+          restSec: 10,
+          rounds: 8,
+          kcalPerMin: 14.0,
+          exercises: [
+            { name: 'Assault Bike Sprint', muscle: 'Full Body Aerobic', rpe: 'RPE 9.5/10 · All-out', cue: 'High cadence push-pull on handles from second one.' },
+            { name: 'Burpee Tuck Jumps', muscle: 'Explosive Power', rpe: 'RPE 9/10 · Max reps', cue: 'Soft midfoot landings, crisp hip snap on every rep.' },
+            { name: 'Battle Rope Alternating Waves', muscle: 'Shoulders & Grip', rpe: 'RPE 9/10 · Continuous', cue: 'Drop into quarter squat and whip alternating slack waves.' },
+            { name: 'Mountain Climber Sprint', muscle: 'Core & Hip Flexors', rpe: 'RPE 9/10 · Fast knees', cue: 'Keep hands stacked under shoulders and hips level.' }
+          ]
+        },
+        {
+          id: 'mobility',
+          name: 'Core & Mobility Flow',
+          tag: 'Recovery · Isometric Control',
+          workSec: 40,
+          restSec: 15,
+          rounds: 5,
+          kcalPerMin: 5.5,
+          exercises: [
+            { name: 'Hollow Body Hold', muscle: 'Anterior Core', rpe: 'RPE 7/10 · Isometric', cue: 'Press lumbar flat into the mat; steady nasal breathing.' },
+            { name: 'World’s Greatest Stretch', muscle: 'Thoracic & Hips', rpe: 'RPE 6/10 · Slow switch', cue: 'Rotate open toward lead knee and follow fingertips with eyes.' },
+            { name: 'Copenhagen Side Plank', muscle: 'Adductors & Obliques', rpe: 'RPE 7/10 · 20s/side', cue: 'Stack hips vertically and avoid sagging through bottom ribcage.' }
+          ]
+        }
+      ];
+
+      // Web Audio Synthesizer for 3-2-1 countdown & phase switch
+      let audioCtx = null;
+      function playCueTone(freq = 520, duration = 0.08, gainLevel = 0.04, delaySec = 0) {
+        if (!state.soundEnabled) return;
+        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reduced) return;
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            audioCtx = new Ctx();
+          }
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const start = audioCtx.currentTime + delaySec;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, start);
+          gain.gain.setValueAtTime(gainLevel, start);
+          gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(start);
+          osc.stop(start + duration);
+        } catch (_) {}
+      }
+
+      function playPhaseTransitionChime(phaseType) {
+        if (phaseType === 'work') {
+          playCueTone(660, 0.09, 0.045, 0);
+          playCueTone(880, 0.14, 0.045, 0.09);
+        } else if (phaseType === 'rest') {
+          playCueTone(640, 0.09, 0.035, 0);
+          playCueTone(480, 0.14, 0.035, 0.09);
+        } else if (phaseType === 'complete') {
+          playCueTone(523.25, 0.1, 0.045, 0);
+          playCueTone(659.25, 0.1, 0.045, 0.1);
+          playCueTone(783.99, 0.22, 0.05, 0.2);
+        }
+      }
+
+      const state = {
+        wodId: 'hiit',
+        workSec: 30,
+        restSec: 15,
+        rounds: 6,
+        prepEnabled: true,
+        soundEnabled: true,
+        timeline: [],
+        currentStepIdx: 0,
+        stepRemainingMs: 5000,
+        elapsedMs: 0,
+        running: false,
+        completed: false,
+        completedSets: new Set(),
+        lastTickMs: null,
+        lastAnnouncedSecond: null,
+        rafId: null
+      };
+
+      const els = {
+        headerEstTime: document.getElementById('header-est-time'),
+        headerEstKcal: document.getElementById('header-est-kcal'),
+        btnPrepToggle: document.getElementById('btn-prep-toggle'),
+        prepStateText: document.getElementById('prep-state-text'),
+        btnResetHeader: document.getElementById('btn-reset-header'),
+        soundToggleBtn: document.getElementById('sound-toggle-btn'),
+        soundIconWrap: document.getElementById('sound-icon-wrap'),
+        phaseBadge: document.getElementById('phase-badge'),
+        wodTitlePill: document.getElementById('wod-title-pill'),
+        roundCounter: document.getElementById('round-counter'),
+        roundTotal: document.getElementById('round-total'),
+        progressRing: document.getElementById('progress-ring'),
+        centerPhaseSub: document.getElementById('center-phase-sub'),
+        clockReadout: document.getElementById('clock-readout'),
+        elapsedReadout: document.getElementById('elapsed-readout'),
+        activeTargetTag: document.getElementById('active-target-tag'),
+        activeRpeTag: document.getElementById('active-rpe-tag'),
+        activeExerciseName: document.getElementById('active-exercise-name'),
+        activeExerciseCue: document.getElementById('active-exercise-cue'),
+        upNextLabel: document.getElementById('up-next-label'),
+        btnPrevStep: document.getElementById('btn-prev-step'),
+        btnPlayPause: document.getElementById('btn-play-pause'),
+        playIconWrap: document.getElementById('play-icon-wrap'),
+        playBtnLabel: document.getElementById('play-btn-label'),
+        btnNextStep: document.getElementById('btn-next-step'),
+        completionCard: document.getElementById('completion-card'),
+        completionSubtitle: document.getElementById('completion-subtitle'),
+        summaryElapsed: document.getElementById('summary-elapsed'),
+        summarySets: document.getElementById('summary-sets'),
+        summaryKcal: document.getElementById('summary-kcal'),
+        btnCopyLog: document.getElementById('btn-copy-log'),
+        btnRestartWod: document.getElementById('btn-restart-wod'),
+        wodSelectorGrid: document.getElementById('wod-selector-grid'),
+        sliderWork: document.getElementById('slider-work'),
+        sliderRest: document.getElementById('slider-rest'),
+        sliderRounds: document.getElementById('slider-rounds'),
+        valWork: document.getElementById('val-work'),
+        valRest: document.getElementById('val-rest'),
+        valRounds: document.getElementById('val-rounds'),
+        queueProgressPill: document.getElementById('queue-progress-pill'),
+        btnFinishEarly: document.getElementById('btn-finish-early'),
+        overallProgressBar: document.getElementById('overall-progress-bar'),
+        splitQueueList: document.getElementById('split-queue-list'),
+        srAnnouncer: document.getElementById('sr-announcer'),
+        toast: document.getElementById('toast'),
+        toastMessage: document.getElementById('toast-message')
+      };
+
+      let toastTimer = null;
+      function showToast(msg) {
+        els.toastMessage.textContent = msg;
+        els.srAnnouncer.textContent = msg;
+        els.toast.classList.remove('opacity-0', 'translate-y-2');
+        els.toast.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          els.toast.classList.remove('opacity-100', 'translate-y-0');
+          els.toast.classList.add('opacity-0', 'translate-y-2');
+        }, 2100);
+      }
+
+      function getCurrentWod() {
+        return WOD_PROGRAMS.find((w) => w.id === state.wodId) || WOD_PROGRAMS[0];
+      }
+
+      function buildTimeline() {
+        const wod = getCurrentWod();
+        const steps = [];
+        if (state.prepEnabled) {
+          const firstEx = wod.exercises[0];
+          steps.push({
+            id: 'prep',
+            type: 'prep',
+            round: 1,
+            durationSec: 5,
+            exercise: firstEx,
+            label: 'Get Ready'
+          });
+        }
+        for (let r = 1; r <= state.rounds; r++) {
+          const ex = wod.exercises[(r - 1) % wod.exercises.length];
+          steps.push({
+            id: `work-${r}`,
+            type: 'work',
+            round: r,
+            durationSec: state.workSec,
+            exercise: ex,
+            label: ex.name
+          });
+          if (r < state.rounds) {
+            const nextEx = wod.exercises[r % wod.exercises.length];
+            steps.push({
+              id: `rest-${r}`,
+              type: 'rest',
+              round: r,
+              durationSec: state.restSec,
+              exercise: nextEx,
+              label: `Rest before ${nextEx.name}`
+            });
+          }
+        }
+        state.timeline = steps;
+      }
+
+      function resetSession(keepRunning = false) {
+        stopTimerLoop();
+        buildTimeline();
+        state.currentStepIdx = 0;
+        state.stepRemainingMs = state.timeline[0] ? state.timeline[0].durationSec * 1000 : 0;
+        state.elapsedMs = 0;
+        state.running = keepRunning;
+        state.completed = false;
+        state.completedSets = new Set();
+        state.lastAnnouncedSecond = null;
+        renderStaticLists();
+        renderClock();
+        if (keepRunning) startTimerLoop();
+      }
+
+      function getEstimatedStats() {
+        const wod = getCurrentWod();
+        const totalSec = (state.prepEnabled ? 5 : 0) + state.rounds * state.workSec + Math.max(0, state.rounds - 1) * state.restSec;
+        const estKcal = Math.round((totalSec / 60) * wod.kcalPerMin);
+        return { totalSec, estKcal };
+      }
+
+      function renderStaticLists() {
+        const wod = getCurrentWod();
+        const { totalSec, estKcal } = getEstimatedStats();
+
+        els.headerEstTime.textContent = formatClock(totalSec);
+        els.headerEstKcal.textContent = `${estKcal} kcal`;
+        els.wodTitlePill.textContent = wod.name;
+        els.roundTotal.textContent = String(state.rounds);
+
+        els.sliderWork.value = state.workSec;
+        els.sliderRest.value = state.restSec;
+        els.sliderRounds.value = state.rounds;
+        els.valWork.textContent = `${state.workSec}s`;
+        els.valRest.textContent = `${state.restSec}s`;
+        els.valRounds.textContent = `${state.rounds} sets`;
+
+        els.btnPrepToggle.setAttribute('aria-pressed', String(state.prepEnabled));
+        els.prepStateText.textContent = state.prepEnabled ? 'ON' : 'OFF';
+        els.btnPrepToggle.className = `inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-400 ${
+          state.prepEnabled
+            ? 'bg-lime-400/15 text-lime-200 border-lime-400/30'
+            : 'bg-white/5 hover:bg-white/10 text-slate-300 border-white/10'
+        }`;
+
+        els.wodSelectorGrid.innerHTML = WOD_PROGRAMS.map((w) => {
+          const active = w.id === state.wodId;
+          return `
+            <button
+              type="button"
+              role="radio"
+              aria-checked="${active}"
+              data-wod-id="${escapeHTML(w.id)}"
+              class="wod-option text-left p-3 rounded-xl border transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-400 ${
+                active
+                  ? 'bg-lime-400/15 border-lime-400/45 shadow-[0_0_16px_rgba(132,204,22,0.1)]'
+                  : 'bg-white/5 hover:bg-white/10 border-white/10'
+              }"
+            >
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs sm:text-sm font-semibold truncate ${active ? 'text-lime-200' : 'text-slate-100'}">${escapeHTML(w.name)}</span>
+                <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-black/30 text-slate-300 shrink-0">${w.workSec}/${w.restSec}s</span>
+              </div>
+              <div class="text-[11px] text-slate-400 mt-1 truncate">${escapeHTML(w.tag)} &middot; ${w.rounds} sets</div>
+            </button>
+          `;
+        }).join('');
+
+        renderQueue();
+      }
+
+      function renderQueue() {
+        const workSteps = state.timeline.filter((s) => s.type === 'work');
+        const activeStep = state.timeline[state.currentStepIdx];
+        const doneCount = state.completedSets.size;
+        const pct = workSteps.length > 0 ? Math.round((doneCount / workSteps.length) * 100) : 0;
+
+        els.queueProgressPill.textContent = `${doneCount} / ${workSteps.length} done`;
+        els.overallProgressBar.style.width = `${pct}%`;
+
+        els.splitQueueList.innerHTML = workSteps.map((step) => {
+          const stepIndexInTimeline = state.timeline.indexOf(step);
+          const isCurrent = !state.completed && activeStep && activeStep.round === step.round;
+          const isChecked = state.completedSets.has(step.round);
+
+          return `
+            <li
+              ${isCurrent ? 'aria-current="step"' : ''}
+              class="rounded-xl p-2.5 border transition-colors flex items-center justify-between gap-2.5 ${
+                isCurrent
+                  ? 'bg-lime-400/15 border-lime-400/40'
+                  : isChecked
+                    ? 'bg-emerald-500/10 border-emerald-400/25'
+                    : 'bg-slate-950/75 border-white/10'
+              }"
+            >
+              <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                <button
+                  type="button"
+                  data-toggle-round="${step.round}"
+                  aria-label="Mark Set ${step.round} (${escapeHTML(step.exercise.name)}) ${isChecked ? 'incomplete' : 'complete'}"
+                  aria-pressed="${isChecked}"
+                  class="toggle-set-btn w-6 h-6 rounded-lg border flex items-center justify-center text-xs font-bold shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-400 ${
+                    isChecked
+                      ? 'bg-lime-400 text-slate-950 border-lime-300'
+                      : 'bg-white/5 hover:bg-white/10 text-slate-400 border-white/20'
+                  }"
+                >${isChecked ? '✓' : step.round}</button>
+
+                <button
+                  type="button"
+                  data-jump-idx="${stepIndexInTimeline}"
+                  class="jump-step-btn text-left min-w-0 flex-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-400 rounded px-1"
+                >
+                  <div class="text-xs font-semibold truncate ${isCurrent ? 'text-lime-200' : isChecked ? 'text-slate-300 line-through' : 'text-slate-100'}">
+                    ${escapeHTML(step.exercise.name)}
+                  </div>
+                  <div class="text-[10px] font-mono text-slate-400 truncate">
+                    ${escapeHTML(step.exercise.muscle)} &middot; ${state.workSec}s work${step.round < state.rounds ? ` / ${state.restSec}s rest` : ''}
+                  </div>
+                </button>
+              </div>
+
+              <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-black/30 text-slate-300 border border-white/10 shrink-0 tabular-nums">
+                Set ${step.round}
+              </span>
+            </li>
+          `;
+        }).join('');
+      }
+
+      let lastPlayVisualKey = '';
+      function updatePlayButtonVisuals() {
+        const iconName = state.running ? 'pause' : 'play';
+        const label = state.completed ? 'Run Again' : state.running ? 'Pause' : state.elapsedMs > 0 ? 'Resume' : 'Start Workout';
+        const key = `${iconName}|${label}`;
+        if (key === lastPlayVisualKey) return;
+        lastPlayVisualKey = key;
+        els.playBtnLabel.textContent = label;
+        els.playIconWrap.innerHTML = `<i data-lucide="${iconName}" class="w-5 h-5" aria-hidden="true"></i>`;
+        if (window.lucide) {
+          window.lucide.createIcons({ nodes: [els.playIconWrap] });
+        }
+      }
+
+      function renderClock() {
+        const step = state.timeline[state.currentStepIdx] || state.timeline[0];
+        const nextStep = state.timeline[state.currentStepIdx + 1];
+
+        if (state.completed) {
+          els.phaseBadge.textContent = 'SESSION COMPLETE';
+          els.phaseBadge.className = 'px-3 py-1 rounded-full text-xs font-mono font-bold uppercase tracking-wider bg-emerald-400/20 text-emerald-200 border border-emerald-400/40';
+          els.centerPhaseSub.textContent = 'Finished';
+          els.clockReadout.textContent = '00:00';
+          els.progressRing.style.stroke = '#34d399';
+          els.progressRing.style.strokeDashoffset = String(RING_CIRCUMFERENCE);
+          els.upNextLabel.textContent = 'Cool down, hydrate & log session';
+
+          const { estKcal } = getEstimatedStats();
+          els.completionCard.classList.remove('hidden');
+          els.summaryElapsed.textContent = formatElapsed(state.elapsedMs);
+          els.summarySets.textContent = `${state.completedSets.size} / ${state.rounds}`;
+          els.summaryKcal.textContent = `${estKcal} kcal`;
+        } else if (step) {
+          els.completionCard.classList.add('hidden');
+          els.roundCounter.textContent = String(step.round);
+          els.clockReadout.textContent = formatClock(state.stepRemainingMs / 1000);
+
+          const totalMs = Math.max(1, step.durationSec * 1000);
+          const ratio = Math.max(0, Math.min(1, state.stepRemainingMs / totalMs));
+          const offset = RING_CIRCUMFERENCE * (1 - ratio);
+          els.progressRing.style.strokeDashoffset = offset.toFixed(2);
+
+          if (step.type === 'prep') {
+            els.phaseBadge.textContent = 'PREP · GET READY';
+            els.phaseBadge.className = 'px-3 py-1 rounded-full text-xs font-mono font-bold uppercase tracking-wider bg-amber-400/15 text-amber-300 border border-amber-400/35';
+            els.centerPhaseSub.textContent = 'Prepare Setup';
+            els.progressRing.style.stroke = '#f59e0b';
+            els.activeTargetTag.textContent = `First: ${step.exercise.muscle}`;
+            els.activeRpeTag.textContent = step.exercise.rpe;
+            els.activeExerciseName.textContent = step.exercise.name;
+            els.activeExerciseCue.textContent = step.exercise.cue;
+          } else if (step.type === 'work') {
+            els.phaseBadge.textContent = 'WORK · ACTIVE SET';
+            els.phaseBadge.className = 'px-3 py-1 rounded-full text-xs font-mono font-bold uppercase tracking-wider bg-lime-400/20 text-lime-200 border border-lime-400/40';
+            els.centerPhaseSub.textContent = 'Execute Set';
+            els.progressRing.style.stroke = '#84cc16';
+            els.activeTargetTag.textContent = step.exercise.muscle;
+            els.activeRpeTag.textContent = step.exercise.rpe;
+            els.activeExerciseName.textContent = step.exercise.name;
+            els.activeExerciseCue.textContent = step.exercise.cue;
+          } else {
+            els.phaseBadge.textContent = 'REST · RECOVER';
+            els.phaseBadge.className = 'px-3 py-1 rounded-full text-xs font-mono font-bold uppercase tracking-wider bg-sky-400/15 text-sky-300 border border-sky-400/35';
+            els.centerPhaseSub.textContent = 'Breathe & Transition';
+            els.progressRing.style.stroke = '#38bdf8';
+            els.activeTargetTag.textContent = 'Active Recovery';
+            els.activeRpeTag.textContent = `Up next: Set ${step.round + 1}`;
+            els.activeExerciseName.textContent = `Rest (${state.restSec}s)`;
+            els.activeExerciseCue.textContent = `Shake it out and prepare for ${step.exercise.name}.`;
+          }
+
+          if (nextStep) {
+            els.upNextLabel.textContent = nextStep.type === 'rest'
+              ? `${nextStep.durationSec}s Rest → ${nextStep.exercise.name}`
+              : `${nextStep.durationSec}s Work → ${nextStep.exercise.name}`;
+          } else {
+            els.upNextLabel.textContent = 'Final round — finish strong!';
+          }
+        }
+
+        els.elapsedReadout.textContent = formatElapsed(state.elapsedMs);
+        updatePlayButtonVisuals();
+      }
+
+      function advanceInterval(direction = 1) {
+        const current = state.timeline[state.currentStepIdx];
+        if (direction > 0 && current && current.type === 'work') {
+          state.completedSets.add(current.round);
+        }
+
+        const nextIdx = state.currentStepIdx + direction;
+        if (nextIdx >= state.timeline.length) {
+          finishWorkout();
+          return;
+        }
+        if (nextIdx < 0) {
+          state.currentStepIdx = 0;
+          state.stepRemainingMs = state.timeline[0].durationSec * 1000;
+          renderClock();
+          renderQueue();
+          return;
+        }
+
+        state.currentStepIdx = nextIdx;
+        const target = state.timeline[state.currentStepIdx];
+        state.stepRemainingMs = target.durationSec * 1000;
+        state.lastAnnouncedSecond = null;
+        els.srAnnouncer.textContent = `${target.type.toUpperCase()}: ${target.label}`;
+        playPhaseTransitionChime(target.type);
+        renderClock();
+        renderQueue();
+      }
+
+      function finishWorkout() {
+        stopTimerLoop();
+        state.running = false;
+        state.completed = true;
+        // Mark all sets completed only if finished naturally at end, keep actual logged on early finish
+        if (state.currentStepIdx >= state.timeline.length - 1) {
+          for (let r = 1; r <= state.rounds; r++) state.completedSets.add(r);
+        }
+        playPhaseTransitionChime('complete');
+        els.srAnnouncer.textContent = 'Workout session complete!';
+        renderClock();
+        renderQueue();
+        showToast('Session complete — great work!');
+      }
+
+      function tickFrame(nowMs) {
+        if (!state.running) return;
+        if (state.lastTickMs === null) state.lastTickMs = nowMs;
+        const delta = Math.min(250, Math.max(0, nowMs - state.lastTickMs));
+        state.lastTickMs = nowMs;
+
+        state.elapsedMs += delta;
+        state.stepRemainingMs -= delta;
+
+        const secLeft = Math.ceil(state.stepRemainingMs / 1000);
+        if (secLeft >= 1 && secLeft <= 3 && secLeft !== state.lastAnnouncedSecond) {
+          state.lastAnnouncedSecond = secLeft;
+          playCueTone(440, 0.06, 0.035);
+        }
+
+        if (state.stepRemainingMs <= 0) {
+          advanceInterval(1);
+        } else {
+          renderClock();
+        }
+
+        if (state.running) {
+          state.rafId = requestAnimationFrame(tickFrame);
+        }
+      }
+
+      function startTimerLoop() {
+        if (state.rafId) cancelAnimationFrame(state.rafId);
+        state.lastTickMs = performance.now();
+        state.rafId = requestAnimationFrame(tickFrame);
+      }
+
+      function stopTimerLoop() {
+        if (state.rafId) {
+          cancelAnimationFrame(state.rafId);
+          state.rafId = null;
+        }
+        state.lastTickMs = null;
+      }
+
+      function toggleStartPause() {
+        if (state.completed) {
+          resetSession(true);
+          playCueTone(660, 0.08);
+          return;
+        }
+        state.running = !state.running;
+        if (state.running) {
+          const cur = state.timeline[state.currentStepIdx];
+          if (state.elapsedMs === 0 && cur) {
+            playCueTone(cur.type === 'work' ? 660 : 520, 0.08);
+          } else {
+            playCueTone(580, 0.05);
+          }
+          startTimerLoop();
+        } else {
+          stopTimerLoop();
+          playCueTone(420, 0.05);
+        }
+        renderClock();
+      }
+
+      // ---- Event Bindings ----
+      els.btnPlayPause.addEventListener('click', toggleStartPause);
+      els.btnPrevStep.addEventListener('click', () => {
+        playCueTone(460, 0.04);
+        advanceInterval(-1);
+      });
+      els.btnNextStep.addEventListener('click', () => {
+        if (!state.completed) {
+          playCueTone(600, 0.04);
+          advanceInterval(1);
+        }
+      });
+
+      els.btnResetHeader.addEventListener('click', () => {
+        resetSession(false);
+        playCueTone(440, 0.05);
+        showToast('Workout timer reset');
+      });
+
+      els.btnRestartWod.addEventListener('click', () => {
+        resetSession(true);
+        showToast('Restarted workout session');
+      });
+
+      els.btnFinishEarly.addEventListener('click', () => {
+        finishWorkout();
+      });
+
+      els.btnPrepToggle.addEventListener('click', () => {
+        state.prepEnabled = !state.prepEnabled;
+        resetSession(false);
+        playCueTone(560, 0.04);
+        showToast(state.prepEnabled ? '5s Prep countdown enabled' : 'Starting straight into Set 1');
+      });
+
+      els.wodSelectorGrid.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-wod-id]');
+        if (!btn) return;
+        const wod = WOD_PROGRAMS.find((w) => w.id === btn.dataset.wodId);
+        if (!wod) return;
+        state.wodId = wod.id;
+        state.workSec = wod.workSec;
+        state.restSec = wod.restSec;
+        state.rounds = wod.rounds;
+        resetSession(false);
+        playCueTone(620, 0.05);
+        showToast(`Loaded ${wod.name}`);
+      });
+
+      [
+        { el: els.sliderWork, key: 'workSec' },
+        { el: els.sliderRest, key: 'restSec' },
+        { el: els.sliderRounds, key: 'rounds' }
+      ].forEach(({ el, key }) => {
+        el.addEventListener('input', (e) => {
+          state[key] = Number(e.target.value);
+          resetSession(false);
+        });
+      });
+
+      els.splitQueueList.addEventListener('click', (e) => {
+        const toggleBtn = e.target.closest('.toggle-set-btn');
+        if (toggleBtn) {
+          const r = Number(toggleBtn.dataset.toggleRound);
+          if (state.completedSets.has(r)) state.completedSets.delete(r);
+          else state.completedSets.add(r);
+          playCueTone(state.completedSets.has(r) ? 700 : 440, 0.045);
+          renderQueue();
+          return;
+        }
+        const jumpBtn = e.target.closest('.jump-step-btn');
+        if (jumpBtn) {
+          const idx = Number(jumpBtn.dataset.jumpIdx);
+          if (state.timeline[idx]) {
+            state.completed = false;
+            state.currentStepIdx = idx;
+            state.stepRemainingMs = state.timeline[idx].durationSec * 1000;
+            playCueTone(580, 0.045);
+            renderClock();
+            renderQueue();
+          }
+        }
+      });
+
+      els.btnCopyLog.addEventListener('click', async () => {
+        const wod = getCurrentWod();
+        const { estKcal } = getEstimatedStats();
+        const payload = JSON.stringify({
+          workout: wod.name,
+          config: { workSec: state.workSec, restSec: state.restSec, rounds: state.rounds },
+          elapsed: formatElapsed(state.elapsedMs),
+          completedSets: Array.from(state.completedSets).sort((a, b) => a - b),
+          estimatedCalories: estKcal
+        }, null, 2);
+        try { await navigator.clipboard.writeText(payload); } catch (_) {}
+        playCueTone(680, 0.05);
+        showToast('Workout session JSON log copied');
+      });
+
+      els.soundToggleBtn.addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        els.soundToggleBtn.setAttribute('aria-pressed', String(state.soundEnabled));
+        els.soundIconWrap.innerHTML = `<i data-lucide="${state.soundEnabled ? 'volume-2' : 'volume-x'}" class="w-4 h-4" aria-hidden="true"></i>`;
+        if (window.lucide) {
+          window.lucide.createIcons({ nodes: [els.soundIconWrap] });
+        }
+        if (state.soundEnabled) playCueTone(620, 0.05);
+      });
+
+      // Keyboard Shortcuts (guarded cleanly against inputs and focused interactive controls)
+      document.addEventListener('keydown', (e) => {
+        const tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : '';
+        if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.metaKey || e.ctrlKey || e.altKey) {
+          return;
+        }
+        if (e.code === 'Space' && tag !== 'button' && tag !== 'a') {
+          e.preventDefault();
+          toggleStartPause();
+        } else if (e.key.toLowerCase() === 'n') {
+          e.preventDefault();
+          els.btnNextStep.click();
+        } else if (e.key.toLowerCase() === 'r') {
+          e.preventDefault();
+          els.btnResetHeader.click();
+        }
+      });
+
+      if (window.lucide) {
+        window.lucide.createIcons();
+      }
+      resetSession(false);
+    })();
+  </script>
+</body>
+</html>
