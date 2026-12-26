@@ -80,7 +80,8 @@ Every daily challenge is executed under four core engineering pillars:
 | **059** | **Background Pattern & Generative Canvas Studio** | Visual Systems / Generative | [Day 059 Prototype](./day-059-background-pattern/index.html) | ✅ Completed |
 | **060** | **Color Picker & Contrast Token Studio** | Design Systems / Tokens | [Day 060 Prototype](./day-060-color-picker/index.html) | ✅ Completed |
 | **061** | **Redeem Coupon & Promo Code Studio** | E-Commerce / Conversion | [Day 061 Prototype](./day-061-redeem-coupon/index.html) | ✅ Completed |
-| **062** | Workout of the Day & Split Timer Studio | Health & Fitness / Coaching | *Upcoming* | ⏳ Queued |
+| **062** | **Workout of the Day & Split Timer Studio** | Health & Fitness / Coaching | [Day 062 Prototype](./day-062-workout-timer/index.html) | ✅ Completed |
+| **063** | Best Of & Curated Collection Studio | Curation / Discovery | *Upcoming* | ⏳ Queued |
 
 ---
 
