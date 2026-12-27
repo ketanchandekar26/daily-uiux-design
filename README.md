@@ -81,7 +81,8 @@ Every daily challenge is executed under four core engineering pillars:
 | **060** | **Color Picker & Contrast Token Studio** | Design Systems / Tokens | [Day 060 Prototype](./day-060-color-picker/index.html) | ✅ Completed |
 | **061** | **Redeem Coupon & Promo Code Studio** | E-Commerce / Conversion | [Day 061 Prototype](./day-061-redeem-coupon/index.html) | ✅ Completed |
 | **062** | **Workout of the Day & Split Timer Studio** | Health & Fitness / Coaching | [Day 062 Prototype](./day-062-workout-timer/index.html) | ✅ Completed |
-| **063** | Best Of & Curated Collection Studio | Curation / Discovery | *Upcoming* | ⏳ Queued |
+| **063** | **Best Of & Curated Collection Studio** | Curation / Discovery | [Day 063 Prototype](./day-063-best-of/index.html) | ✅ Completed |
+| **064** | Select User Type & Role Onboarding Studio | Onboarding / Access | *Upcoming* | ⏳ Queued |
 
 ---
 

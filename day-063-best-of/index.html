@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Day 063 — Best Of &amp; Curated Collection Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
+    :root {
+      color-scheme: dark;
+    }
+
+    body {
+      background-color: #070a12;
+      color: #f8fafc;
+      font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.4);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.25);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.45);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-amber-400/30 selection:text-amber-100">
+  <!-- Skip Link -->
+  <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-amber-400 focus:text-slate-950 focus:font-semibold focus:shadow-lg">
+    Skip to Best Of Curation Studio
+  </a>
+
+  <!-- Live Screen Reader Announcer -->
+  <div id="sr-announcer" aria-live="polite" aria-atomic="true" class="sr-only"></div>
+
+  <!-- Sticky Header -->
+  <header class="sticky top-0 z-30 border-b border-white/10 bg-slate-950/90 backdrop-blur-xl">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400/20 to-orange-500/20 border border-amber-400/35 flex items-center justify-center shrink-0">
+          <i data-lucide="award" class="w-4 h-4 text-amber-300" aria-hidden="true"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/25 shrink-0">
+              Day 063
+            </span>
+            <h1 class="text-sm sm:text-base font-bold text-slate-100 truncate">
+              Best Of &amp; Curated Collection Studio
+            </h1>
+          </div>
+          <p class="hidden sm:block text-xs text-slate-400 truncate">
+            2026 Frontend &amp; Design Systems Awards — Dynamic Jury Weighting &amp; Finalist Compare
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs tabular-nums">
+          <span class="text-slate-400">Lens:</span>
+          <span id="header-lens-pill" class="font-mono font-semibold text-amber-300">Balanced Editorial</span>
+          <span class="text-white/20">|</span>
+          <span class="text-slate-400">Shortlist:</span>
+          <span id="header-shortlist-count" class="font-mono font-bold text-slate-100">2</span>
+        </div>
+
+        <button
+          id="btn-copy-markdown"
+          type="button"
+          title="Copy your curated shortlist as Markdown (Shortcut: C)"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-amber-400/15 hover:bg-amber-400/25 text-amber-200 border border-amber-400/30 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+        >
+          <i data-lucide="clipboard-list" class="w-3.5 h-3.5" aria-hidden="true"></i>
+          <span class="hidden sm:inline">Export List</span>
+          <kbd class="hidden sm:inline-block px-1 py-0.5 text-[10px] font-mono rounded bg-amber-950/60 text-amber-300">C</kbd>
+        </button>
+
+        <button
+          id="btn-reset-all"
+          type="button"
+          title="Reset ranking weights, filters, and compare state (Shortcut: R)"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+        >
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5" aria-hidden="true"></i>
+          <span class="sr-only sm:not-sr-only">Reset</span>
+        </button>
+
+        <button
+          id="sound-toggle-btn"
+          type="button"
+          aria-pressed="true"
+          title="Toggle subtle tactile audio feedback"
+          class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+        >
+          <span id="sound-icon-wrap" class="flex items-center justify-center">
+            <i data-lucide="volume-2" class="w-4 h-4" aria-hidden="true"></i>
+          </span>
+          <span class="sr-only">Toggle tactile sound</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main id="main-content" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <!-- Top Control Strip: Jury Priority Weighting + Category Filter + Search -->
+    <section aria-label="Evaluation weighting and collection filters" class="rounded-2xl bg-slate-900/85 border border-white/10 p-4 sm:p-5 shadow-xl space-y-4">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <!-- Priority Weighting Presets -->
+        <div class="space-y-1.5">
+          <div class="text-xs font-semibold uppercase tracking-wider text-slate-300 flex items-center gap-2">
+            <span>Evaluation Lens (Re-ranks Leaderboard Live)</span>
+            <span class="text-[11px] font-mono text-slate-400">Keys 1–4</span>
+          </div>
+          <div id="weight-presets-bar" role="radiogroup" aria-label="Jury Evaluation Weighting" class="flex flex-wrap gap-2">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Search Filter -->
+        <div class="w-full lg:w-80 space-y-1.5">
+          <div class="flex items-center justify-between text-xs text-slate-400">
+            <label for="search-picks" class="font-medium text-slate-300">Filter Collection</label>
+            <kbd class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-white/5 border border-white/10">/ to search</kbd>
+          </div>
+          <div class="relative">
+            <input
+              id="search-picks"
+              type="search"
+              placeholder="Search tool, stack, or verdict tag..."
+              autocomplete="off"
+              class="w-full px-3.5 py-2 rounded-xl bg-slate-950/90 border border-white/15 text-xs sm:text-sm text-slate-100 placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+            >
+          </div>
+        </div>
+      </div>
+
+      <!-- Category Tabs -->
+      <div class="pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
+        <div id="category-tabs" role="tablist" aria-label="Collection Categories" class="flex flex-wrap gap-1.5">
+          <!-- Populated dynamically -->
+        </div>
+
+        <div class="flex items-center gap-2 text-xs text-slate-400 font-mono tabular-nums">
+          <span id="visible-count-label">Showing 8 of 8 finalists</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Editorial Top-3 Podium Showcase -->
+    <section aria-label="Top 3 ranked podium finalists" class="space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-semibold text-slate-100 flex items-center gap-2">
+          <i data-lucide="trophy" class="w-4 h-4 text-amber-300" aria-hidden="true"></i>
+          Editorial Podium (Current Top 3 Under Selected Lens)
+        </h2>
+        <span class="text-xs font-mono text-slate-400">Click any finalist to inspect full scorecard</span>
+      </div>
+
+      <div id="podium-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <!-- Populated dynamically -->
+      </div>
+    </section>
+
+    <!-- Two-Column Leaderboard + Verdict Inspector & Side-by-Side Compare -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Left: Full Ranked Leaderboard -->
+      <section aria-label="Ranked leaderboard list" class="lg:col-span-7 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-semibold text-slate-100 flex items-center gap-2">
+            <i data-lucide="list-ordered" class="w-4 h-4 text-amber-300" aria-hidden="true"></i>
+            Ranked Collection Matrix
+          </h2>
+          <span id="active-weights-readout" class="text-[11px] font-mono text-slate-400 tabular-nums">
+            Perf 25% · A11y 25% · DX 25% · Eco 25%
+          </span>
+        </div>
+
+        <div id="leaderboard-list" class="space-y-2.5">
+          <!-- Populated dynamically -->
+        </div>
+      </section>
+
+      <!-- Right: Jury Scorecard Inspector + Finalist Compare + Curated Shortlist -->
+      <aside aria-label="Jury scorecard inspector and shortlist" class="lg:col-span-5 space-y-5 lg:sticky lg:top-20">
+        <!-- 1. Jury Scorecard Inspector -->
+        <div id="inspector-card" class="rounded-2xl bg-slate-900/90 border border-white/10 p-5 shadow-2xl space-y-4">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- 2. Finalist Side-by-Side Compare Matrix (Visible when 1-2 items selected) -->
+        <div id="compare-card" class="rounded-2xl bg-slate-900/90 border border-sky-400/30 p-4 sm:p-5 shadow-xl space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-sky-200 flex items-center gap-1.5">
+              <i data-lucide="git-compare" class="w-3.5 h-3.5" aria-hidden="true"></i>
+              Side-by-Side Finalist Compare
+            </h3>
+            <button id="btn-clear-compare" type="button" class="text-[11px] font-mono text-slate-400 hover:text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded px-1">
+              Clear
+            </button>
+          </div>
+          <div id="compare-content" class="text-xs text-slate-300">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- 3. Curated Shortlist Drawer Card -->
+        <div class="rounded-2xl bg-slate-900/85 border border-white/10 p-4 sm:p-5 shadow-xl space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-amber-200 flex items-center gap-1.5">
+              <i data-lucide="bookmark" class="w-3.5 h-3.5" aria-hidden="true"></i>
+              Your Curated Shortlist
+            </h3>
+            <button
+              id="btn-download-json"
+              type="button"
+              class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white/5 hover:bg-white/10 text-slate-200 border border-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+            >
+              Download .JSON
+            </button>
+          </div>
+          <div id="shortlist-chips" class="flex flex-wrap gap-2">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- Toast Notification -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900/95 border border-amber-400/40 text-xs font-medium text-slate-100 shadow-2xl backdrop-blur-md"
+  >
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-amber-300 shrink-0" aria-hidden="true"></i>
+    <span id="toast-message">Collection updated</span>
+  </div>
+
+  <!-- Footer -->
+  <footer class="border-t border-white/10 bg-slate-950/80 backdrop-blur-md mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
+      <div class="flex items-center gap-2">
+        <span class="font-semibold text-slate-300">Day 063</span>
+        <span>&middot;</span>
+        <span>Multi-Criteria Curated Collection &amp; Transparent Verdict Architecture</span>
+      </div>
+      <div class="flex items-center gap-3 font-mono text-[11px]">
+        <span>Keys: <kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-300">1–4</kbd> Jury Lens</span>
+        <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-300">/</kbd> Search</span>
+        <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-300">C</kbd> Export</span>
+        <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-300">R</kbd> Reset</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      'use strict';
+
+      function escapeHTML(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      // Subtle tactile audio cues
+      let audioCtx = null;
+      function playTone(freq = 560, duration = 0.045, level = 0.025) {
+        if (!state.soundEnabled) return;
+        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reduced) return;
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            audioCtx = new Ctx();
+          }
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+          gain.gain.setValueAtTime(level, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + duration);
+        } catch (_) {}
+      }
+
+      const WEIGHT_LENSES = [
+        { id: 'balanced', label: 'Balanced Editorial', weights: { perf: 0.25, a11y: 0.25, dx: 0.25, eco: 0.25 } },
+        { id: 'speed', label: 'Zero-Bloat Speed', weights: { perf: 0.55, a11y: 0.20, dx: 0.15, eco: 0.10 } },
+        { id: 'a11y', label: 'Strict A11y First', weights: { perf: 0.15, a11y: 0.55, dx: 0.20, eco: 0.10 } },
+        { id: 'dx', label: 'Rapid DX & Scale', weights: { perf: 0.10, a11y: 0.20, dx: 0.45, eco: 0.25 } }
+      ];
+
+      const CATEGORIES = ['All', 'UI Frameworks', 'Design Tokens', 'Accessibility', 'Animation & Motion'];
+
+      const COLLECTION_CATALOG = [
+        {
+          id: 'radix-primitives',
+          name: 'Radix UI Primitives',
+          category: 'Accessibility',
+          verdictTag: 'Best Overall A11y',
+          bundle: '7.4 kB gzip',
+          license: 'MIT',
+          votes: 418,
+          scores: { perf: 88, a11y: 99, dx: 91, eco: 95 },
+          summary: 'Unstyled, WAI-ARIA compliant behavioral primitives with rock-solid focus trapping and roving tabindex out of the box.',
+          whyWon: 'Eliminates subtle modal, popover, and combobox keyboard traps that bespoke components repeatedly get wrong.',
+          tradeoff: 'Requires bringing your own CSS/Tailwind styling layer and careful React wrapper composition.'
+        },
+        {
+          id: 'tailwind-v4',
+          name: 'Tailwind CSS Engine',
+          category: 'UI Frameworks',
+          verdictTag: 'Best Styling Architecture',
+          bundle: '0 B runtime',
+          license: 'MIT',
+          votes: 512,
+          scores: { perf: 97, a11y: 84, dx: 98, eco: 99 },
+          summary: 'Atomic CSS compilation yielding tiny production stylesheets without runtime JS hydration overhead.',
+          whyWon: 'CSS-first variables, automatic dead-style purging, and universal team readability keep UI velocity exceptionally high.',
+          tradeoff: 'Utility verbosity in deeply conditional states benefits from disciplined component extraction.'
+        },
+        {
+          id: 'vanilla-popover-anchor',
+          name: 'Native Popover & CSS Anchor API',
+          category: 'UI Frameworks',
+          verdictTag: 'Best Zero-Dependency',
+          bundle: '0.0 kB',
+          license: 'Web Standard',
+          votes: 289,
+          scores: { perf: 100, a11y: 94, dx: 82, eco: 78 },
+          summary: 'Browser-native top-layer rendering with automatic Escape dismissal, light-dismiss, and CSS-only anchored positioning.',
+          whyWon: 'Delivers zero-bundle top-layer stacking and zero z-index wars directly inside the platform.',
+          tradeoff: 'Anchor positioning fallbacks still require careful baseline checks on older mobile engines.'
+        },
+        {
+          id: 'style-dictionary',
+          name: 'Style Dictionary + W3C Tokens',
+          category: 'Design Tokens',
+          verdictTag: 'Best Multi-Platform Sync',
+          bundle: 'Build-time',
+          license: 'Apache-2.0',
+          votes: 244,
+          scores: { perf: 96, a11y: 86, dx: 89, eco: 92 },
+          summary: 'Single source of truth transforming W3C JSON design tokens into CSS custom properties, Swift, and Jetpack Compose outputs.',
+          whyWon: 'Enforces semantic token contracts cleanly between Figma variables and multi-platform engineering teams.',
+          tradeoff: 'Initial pipeline setup adds build complexity for very small single-web-app teams.'
+        },
+        {
+          id: 'oklch-palette-spec',
+          name: 'OKLCH Perceptual Token System',
+          category: 'Design Tokens',
+          verdictTag: 'Best Color Science',
+          bundle: '0.0 kB CSS',
+          license: 'CSS Level 4',
+          votes: 336,
+          scores: { perf: 99, a11y: 95, dx: 87, eco: 84 },
+          summary: 'Perceptually uniform lightness and chroma scales enabling predictable contrast ramps without jarring hue shifts.',
+          whyWon: 'Makes programmatic AA/AAA accessible shade generation math deterministic across dark and light modes.',
+          tradeoff: 'Wide-gamut P3 colors need graceful sRGB fallback boundaries for legacy displays.'
+        },
+        {
+          id: 'axe-core-suite',
+          name: 'Axe-Core Automated Auditor',
+          category: 'Accessibility',
+          verdictTag: 'Best CI Quality Gate',
+          bundle: 'Dev/CI only',
+          license: 'MPL-2.0',
+          votes: 367,
+          scores: { perf: 94, a11y: 98, dx: 90, eco: 96 },
+          summary: 'Zero-false-positive DOM rule engine catching contrast, landmark, ARIA role, and label regressions inside Playwright/CI.',
+          whyWon: 'High signal-to-noise automation protects accessibility baselines on every pull request.',
+          tradeoff: 'Catches ~57% of WCAG defects automatically; manual keyboard tabbing and screen-reader testing remain mandatory.'
+        },
+        {
+          id: 'waapi-css-transitions',
+          name: 'CSS View Transitions & WAAPI',
+          category: 'Animation & Motion',
+          verdictTag: 'Best Motion Performance',
+          bundle: '0.0 kB',
+          license: 'Web Standard',
+          votes: 305,
+          scores: { perf: 99, a11y: 90, dx: 86, eco: 81 },
+          summary: 'Compositor-thread layout morphs and hardware-accelerated keyframe timelines paired cleanly with reduced-motion media queries.',
+          whyWon: 'Runs silky 60/120fps state transitions off the main thread with zero external bundle cost.',
+          tradeoff: 'Interruptible spring physics still require either custom spring solvers or Framer/Motion helpers.'
+        },
+        {
+          id: 'motion-dev',
+          name: 'Motion (Hardware Spring Engine)',
+          category: 'Animation & Motion',
+          verdictTag: 'Best Spring Ergonomics',
+          bundle: '5.1 kB min',
+          license: 'MIT',
+          votes: 392,
+          scores: { perf: 90, a11y: 88, dx: 97, eco: 93 },
+          summary: 'Declarative gesture, shared-layout, and interruptible spring primitives respecting OS reduced-motion preferences cleanly.',
+          whyWon: 'Dramatically simplifies interruptible gesture orchestration and micro-feedback polish.',
+          tradeoff: 'Requires explicit bundle discipline when used on ultra-lightweight landing surfaces.'
+        }
+      ];
+
+      const state = {
+        lensId: 'balanced',
+        category: 'All',
+        query: '',
+        selectedId: 'radix-primitives',
+        shortlist: new Set(['radix-primitives', 'tailwind-v4']),
+        compareIds: ['radix-primitives', 'vanilla-popover-anchor'],
+        upvotedIds: new Set(),
+        soundEnabled: true
+      };
+
+      const els = {
+        headerLensPill: document.getElementById('header-lens-pill'),
+        headerShortlistCount: document.getElementById('header-shortlist-count'),
+        weightPresetsBar: document.getElementById('weight-presets-bar'),
+        searchPicks: document.getElementById('search-picks'),
+        categoryTabs: document.getElementById('category-tabs'),
+        visibleCountLabel: document.getElementById('visible-count-label'),
+        podiumGrid: document.getElementById('podium-grid'),
+        activeWeightsReadout: document.getElementById('active-weights-readout'),
+        leaderboardList: document.getElementById('leaderboard-list'),
+        inspectorCard: document.getElementById('inspector-card'),
+        compareContent: document.getElementById('compare-content'),
+        btnClearCompare: document.getElementById('btn-clear-compare'),
+        shortlistChips: document.getElementById('shortlist-chips'),
+        btnCopyMarkdown: document.getElementById('btn-copy-markdown'),
+        btnDownloadJson: document.getElementById('btn-download-json'),
+        btnResetAll: document.getElementById('btn-reset-all'),
+        soundToggleBtn: document.getElementById('sound-toggle-btn'),
+        soundIconWrap: document.getElementById('sound-icon-wrap'),
+        srAnnouncer: document.getElementById('sr-announcer'),
+        toast: document.getElementById('toast'),
+        toastMessage: document.getElementById('toast-message')
+      };
+
+      let toastTimer = null;
+      function showToast(msg) {
+        els.toastMessage.textContent = msg;
+        els.srAnnouncer.textContent = msg;
+        els.toast.classList.remove('opacity-0', 'translate-y-2');
+        els.toast.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          els.toast.classList.remove('opacity-100', 'translate-y-0');
+          els.toast.classList.add('opacity-0', 'translate-y-2');
+        }, 2100);
+      }
+
+      function getCurrentLens() {
+        return WEIGHT_LENSES.find((l) => l.id === state.lensId) || WEIGHT_LENSES[0];
+      }
+
+      function scoreEntry(entry, lens) {
+        const w = lens.weights;
+        const composite =
+          entry.scores.perf * w.perf +
+          entry.scores.a11y * w.a11y +
+          entry.scores.dx * w.dx +
+          entry.scores.eco * w.eco;
+        return Number(composite.toFixed(1));
+      }
+
+      function getRankedCollection() {
+        const lens = getCurrentLens();
+        const q = state.query.trim().toLowerCase();
+
+        const allRanked = COLLECTION_CATALOG
+          .map((item) => ({
+            ...item,
+            composite: scoreEntry(item, lens),
+            liveVotes: item.votes + (state.upvotedIds.has(item.id) ? 1 : 0)
+          }))
+          .sort((a, b) => b.composite - a.composite || b.liveVotes - a.liveVotes)
+          .map((item, idx) => ({ ...item, globalRank: idx + 1 }));
+
+        const filtered = allRanked.filter((item) => {
+          const catOk = state.category === 'All' || item.category === state.category;
+          const qOk = !q ||
+            item.name.toLowerCase().includes(q) ||
+            item.category.toLowerCase().includes(q) ||
+            item.verdictTag.toLowerCase().includes(q) ||
+            item.summary.toLowerCase().includes(q);
+          return catOk && qOk;
+        });
+
+        return { allRanked, filtered, lens };
+      }
+
+      function renderControls(lens, filtered) {
+        els.headerLensPill.textContent = lens.label;
+        els.headerShortlistCount.textContent = String(state.shortlist.size);
+        const w = lens.weights;
+        els.activeWeightsReadout.textContent = `Perf ${Math.round(w.perf * 100)}% · A11y ${Math.round(w.a11y * 100)}% · DX ${Math.round(w.dx * 100)}% · Eco ${Math.round(w.eco * 100)}%`;
+
+        els.weightPresetsBar.innerHTML = WEIGHT_LENSES.map((l, idx) => {
+          const active = l.id === state.lensId;
+          return `
+            <button
+              type="button"
+              role="radio"
+              aria-checked="${active}"
+              data-lens-id="${escapeHTML(l.id)}"
+              class="lens-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
+                active
+                  ? 'bg-amber-400/20 text-amber-200 border-amber-400/45'
+                  : 'bg-white/5 hover:bg-white/10 text-slate-300 border-white/10'
+              }"
+            >
+              <span>${escapeHTML(l.label)}</span>
+              <kbd class="text-[10px] font-mono px-1 rounded bg-black/30 text-slate-400">${idx + 1}</kbd>
+            </button>
+          `;
+        }).join('');
+
+        els.categoryTabs.innerHTML = CATEGORIES.map((cat) => {
+          const active = cat === state.category;
+          const count = cat === 'All'
+            ? COLLECTION_CATALOG.length
+            : COLLECTION_CATALOG.filter((i) => i.category === cat).length;
+          return `
+            <button
+              type="button"
+              role="tab"
+              aria-selected="${active}"
+              data-category="${escapeHTML(cat)}"
+              class="cat-tab px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
+                active
+                  ? 'bg-amber-400 text-slate-950 border-amber-300 font-semibold'
+                  : 'bg-white/5 hover:bg-white/10 text-slate-300 border-white/10'
+              }"
+            >${escapeHTML(cat)} <span class="font-mono text-[10px] opacity-75">(${count})</span></button>
+          `;
+        }).join('');
+
+        els.visibleCountLabel.textContent = `Showing ${filtered.length} of ${COLLECTION_CATALOG.length} finalists`;
+      }
+
+      function renderPodium(allRanked) {
+        const top3 = allRanked.slice(0, 3);
+        const medalMeta = [
+          { label: '#1 Gold Winner', border: 'border-amber-400/50', bg: 'from-amber-500/15 via-slate-900/90 to-slate-900/95', pill: 'bg-amber-400 text-slate-950' },
+          { label: '#2 Silver Finalist', border: 'border-slate-300/35', bg: 'from-slate-400/10 via-slate-900/90 to-slate-900/95', pill: 'bg-slate-200 text-slate-950' },
+          { label: '#3 Bronze Pick', border: 'border-orange-400/35', bg: 'from-orange-500/10 via-slate-900/90 to-slate-900/95', pill: 'bg-orange-400/20 text-orange-200 border border-orange-400/35' }
+        ];
+
+        els.podiumGrid.innerHTML = top3.map((item, idx) => {
+          const m = medalMeta[idx];
+          const isSelected = item.id === state.selectedId;
+          return `
+            <article class="rounded-2xl bg-gradient-to-br ${m.bg} border ${m.border} p-4 sm:p-5 shadow-xl flex flex-col justify-between gap-3 transition-all ${
+              isSelected ? 'ring-2 ring-amber-300/70' : ''
+            }">
+              <div class="space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold ${m.pill}">
+                    ${m.label}
+                  </span>
+                  <span class="text-lg font-mono font-extrabold text-slate-100 tabular-nums">
+                    ${item.composite.toFixed(1)}
+                  </span>
+                </div>
+
+                <div>
+                  <h3 class="text-base font-bold text-slate-100">${escapeHTML(item.name)}</h3>
+                  <div class="text-[11px] font-mono text-slate-400 mt-0.5">${escapeHTML(item.category)} &middot; ${escapeHTML(item.bundle)}</div>
+                </div>
+
+                <p class="text-xs text-slate-300 leading-relaxed line-clamp-2">${escapeHTML(item.summary)}</p>
+              </div>
+
+              <div class="pt-2 border-t border-white/10 flex items-center justify-between gap-2">
+                <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-white/5 text-amber-200 border border-white/10">
+                  ${escapeHTML(item.verdictTag)}
+                </span>
+                <button
+                  type="button"
+                  data-select-id="${escapeHTML(item.id)}"
+                  class="inspect-pick-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white/10 hover:bg-white/15 text-slate-100 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+                >Inspect &rarr;</button>
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+
+      function renderLeaderboard(filtered) {
+        if (filtered.length === 0) {
+          els.leaderboardList.innerHTML = `
+            <div class="rounded-2xl p-8 border border-dashed border-white/15 bg-slate-900/60 text-center space-y-2">
+              <p class="text-sm font-medium text-slate-300">No curated tools match your current filter.</p>
+              <button id="btn-empty-clear" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-400/20 text-amber-200 border border-amber-400/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400">
+                Clear Search &amp; Filters
+              </button>
+            </div>
+          `;
+          return;
+        }
+
+        els.leaderboardList.innerHTML = filtered.map((item) => {
+          const isSelected = item.id === state.selectedId;
+          const isPinned = state.shortlist.has(item.id);
+          const isCompared = state.compareIds.includes(item.id);
+          const isUpvoted = state.upvotedIds.has(item.id);
+
+          return `
+            <div class="rounded-2xl p-4 border transition-all ${
+              isSelected
+                ? 'bg-amber-400/10 border-amber-400/45 shadow-lg'
+                : 'bg-slate-900/80 hover:bg-slate-900 border-white/10'
+            }">
+              <div class="flex flex-wrap sm:flex-nowrap items-start justify-between gap-3">
+                <button
+                  type="button"
+                  data-select-id="${escapeHTML(item.id)}"
+                  class="inspect-pick-btn text-left flex items-start gap-3 min-w-0 flex-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 rounded-lg"
+                >
+                  <span class="w-8 h-8 rounded-xl flex items-center justify-center font-mono text-xs font-extrabold shrink-0 tabular-nums ${
+                    item.globalRank === 1
+                      ? 'bg-amber-400 text-slate-950'
+                      : item.globalRank <= 3
+                        ? 'bg-white/15 text-amber-200 border border-amber-400/30'
+                        : 'bg-white/5 text-slate-400 border border-white/10'
+                  }">#${item.globalRank}</span>
+
+                  <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="text-sm font-bold text-slate-100">${escapeHTML(item.name)}</span>
+                      <span class="px-2 py-0.5 rounded text-[10px] font-mono bg-white/5 text-slate-300 border border-white/10">${escapeHTML(item.category)}</span>
+                      <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-400/25">${escapeHTML(item.verdictTag)}</span>
+                    </div>
+                    <p class="text-xs text-slate-400 mt-1 line-clamp-2">${escapeHTML(item.summary)}</p>
+                  </div>
+                </button>
+
+                <div class="flex sm:flex-col items-center sm:items-end justify-between w-full sm:w-auto gap-2 shrink-0">
+                  <div class="text-right tabular-nums">
+                    <span class="text-lg font-mono font-extrabold text-amber-300">${item.composite.toFixed(1)}</span>
+                    <span class="text-[10px] font-mono text-slate-400">/100</span>
+                  </div>
+
+                  <div class="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      data-upvote-id="${escapeHTML(item.id)}"
+                      aria-pressed="${isUpvoted}"
+                      class="upvote-btn px-2 py-1 rounded-lg text-[11px] font-mono border transition-colors tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
+                        isUpvoted
+                          ? 'bg-amber-400/20 text-amber-200 border-amber-400/45'
+                          : 'bg-white/5 hover:bg-white/10 text-slate-300 border-white/10'
+                      }"
+                    >▲ ${item.liveVotes}</button>
+
+                    <button
+                      type="button"
+                      data-compare-id="${escapeHTML(item.id)}"
+                      aria-pressed="${isCompared}"
+                      title="Toggle side-by-side comparison"
+                      class="compare-btn px-2 py-1 rounded-lg text-[11px] font-semibold border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+                        isCompared
+                          ? 'bg-sky-400/20 text-sky-200 border-sky-400/45'
+                          : 'bg-white/5 hover:bg-white/10 text-slate-300 border-white/10'
+                      }"
+                    >${isCompared ? 'Comparing' : 'Compare'}</button>
+
+                    <button
+                      type="button"
+                      data-pin-id="${escapeHTML(item.id)}"
+                      aria-pressed="${isPinned}"
+                      title="${isPinned ? 'Remove from shortlist' : 'Save to shortlist'}"
+                      class="pin-btn px-2 py-1 rounded-lg text-[11px] font-semibold border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
+                        isPinned
+                          ? 'bg-amber-400 text-slate-950 border-amber-300'
+                          : 'bg-white/5 hover:bg-white/10 text-slate-300 border-white/10'
+                      }"
+                    >${isPinned ? 'Pinned ✓' : 'Pin'}</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderInspector(allRanked) {
+        const item = allRanked.find((i) => i.id === state.selectedId) || allRanked[0];
+        if (!item) return;
+
+        const axes = [
+          { label: 'Performance & Bundle', score: item.scores.perf, color: 'bg-emerald-400' },
+          { label: 'Accessibility (WCAG)', score: item.scores.a11y, color: 'bg-sky-400' },
+          { label: 'Developer Ergonomics', score: item.scores.dx, color: 'bg-amber-400' },
+          { label: 'Ecosystem Longevity', score: item.scores.eco, color: 'bg-violet-400' }
+        ];
+
+        els.inspectorCard.innerHTML = `
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-amber-400/20 text-amber-200 border border-amber-400/35">
+                  Rank #${item.globalRank}
+                </span>
+                <span class="text-xs font-mono text-slate-400">${escapeHTML(item.license)} &middot; ${escapeHTML(item.bundle)}</span>
+              </div>
+              <h3 class="text-lg font-bold text-slate-100 mt-1.5">${escapeHTML(item.name)}</h3>
+            </div>
+            <div class="text-right tabular-nums shrink-0">
+              <div class="text-2xl font-mono font-extrabold text-amber-300">${item.composite.toFixed(1)}</div>
+              <div class="text-[10px] font-mono uppercase text-slate-400">Weighted Score</div>
+            </div>
+          </div>
+
+          <!-- Multi-Axis Sub-Scores -->
+          <div class="space-y-2.5 pt-2 border-t border-white/10">
+            ${axes.map((ax) => `
+              <div class="space-y-1">
+                <div class="flex justify-between text-xs tabular-nums">
+                  <span class="text-slate-300">${escapeHTML(ax.label)}</span>
+                  <span class="font-mono font-semibold text-slate-100">${ax.score}/100</span>
+                </div>
+                <div class="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
+                  <div class="h-full rounded-full ${ax.color} transition-all duration-300" style="width: ${ax.score}%;"></div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          <!-- Why It Won & Notable Tradeoff -->
+          <div class="space-y-2.5 pt-2 border-t border-white/10 text-xs">
+            <div class="rounded-xl p-3 bg-emerald-500/10 border border-emerald-400/25">
+              <div class="font-mono text-[10px] font-bold uppercase tracking-wider text-emerald-300 mb-1">Why Jury Selected It</div>
+              <p class="text-slate-200 leading-relaxed">${escapeHTML(item.whyWon)}</p>
+            </div>
+            <div class="rounded-xl p-3 bg-amber-500/10 border border-amber-400/25">
+              <div class="font-mono text-[10px] font-bold uppercase tracking-wider text-amber-300 mb-1">Honest Tradeoff</div>
+              <p class="text-slate-200 leading-relaxed">${escapeHTML(item.tradeoff)}</p>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderCompare(allRanked) {
+        const items = state.compareIds
+          .map((id) => allRanked.find((i) => i.id === id))
+          .filter(Boolean);
+
+        if (items.length === 0) {
+          els.compareContent.innerHTML = `<p class="text-slate-400 py-2">Click <strong class="text-slate-200">Compare</strong> on up to 2 finalists to view side-by-side metric deltas.</p>`;
+          return;
+        }
+        if (items.length === 1) {
+          els.compareContent.innerHTML = `<p class="text-slate-300 py-2">Selected <strong class="text-sky-200">${escapeHTML(items[0].name)}</strong>. Pick one more finalist to compare side-by-side.</p>`;
+          return;
+        }
+
+        const [a, b] = items;
+        const rows = [
+          { label: 'Composite', va: a.composite, vb: b.composite, unit: '' },
+          { label: 'Performance', va: a.scores.perf, vb: b.scores.perf, unit: '' },
+          { label: 'Accessibility', va: a.scores.a11y, vb: b.scores.a11y, unit: '' },
+          { label: 'Dev Ergonomics', va: a.scores.dx, vb: b.scores.dx, unit: '' }
+        ];
+
+        els.compareContent.innerHTML = `
+          <div class="grid grid-cols-12 gap-2 pb-2 border-b border-white/10 font-semibold text-[11px] text-slate-200">
+            <div class="col-span-4 text-slate-400 font-mono">Metric</div>
+            <div class="col-span-4 truncate text-sky-200">${escapeHTML(a.name)}</div>
+            <div class="col-span-4 truncate text-amber-200">${escapeHTML(b.name)}</div>
+          </div>
+          <div class="divide-y divide-white/10 tabular-nums">
+            ${rows.map((r) => `
+              <div class="grid grid-cols-12 gap-2 py-2 items-center text-xs font-mono">
+                <div class="col-span-4 text-slate-400 font-sans">${escapeHTML(r.label)}</div>
+                <div class="col-span-4 ${r.va > r.vb ? 'text-emerald-300 font-bold' : 'text-slate-200'}">${r.va}${r.unit}</div>
+                <div class="col-span-4 ${r.vb > r.va ? 'text-emerald-300 font-bold' : 'text-slate-200'}">${r.vb}${r.unit}</div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      function renderShortlist(allRanked) {
+        const pinned = allRanked.filter((i) => state.shortlist.has(i.id));
+        if (pinned.length === 0) {
+          els.shortlistChips.innerHTML = `<span class="text-xs text-slate-500 italic">No tools pinned yet — click Pin on any ranked card.</span>`;
+          return;
+        }
+        els.shortlistChips.innerHTML = pinned.map((item) => `
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-400/15 border border-amber-400/35 text-xs text-amber-100">
+            <button type="button" data-select-id="${escapeHTML(item.id)}" class="inspect-pick-btn font-semibold hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 rounded">
+              ${escapeHTML(item.name)}
+            </button>
+            <span class="font-mono text-[10px] text-amber-300">${item.composite.toFixed(1)}</span>
+            <button
+              type="button"
+              data-pin-id="${escapeHTML(item.id)}"
+              aria-label="Remove ${escapeHTML(item.name)} from shortlist"
+              class="pin-btn ml-0.5 w-4 h-4 rounded hover:bg-white/15 flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+            >&times;</button>
+          </div>
+        `).join('');
+      }
+
+      function renderAll() {
+        const { allRanked, filtered, lens } = getRankedCollection();
+        renderControls(lens, filtered);
+        renderPodium(allRanked);
+        renderLeaderboard(filtered);
+        renderInspector(allRanked);
+        renderCompare(allRanked);
+        renderShortlist(allRanked);
+      }
+
+      async function copyShortlistMarkdown() {
+        const { allRanked, lens } = getRankedCollection();
+        const picks = allRanked.filter((i) => state.shortlist.has(i.id));
+        const targetList = picks.length > 0 ? picks : allRanked.slice(0, 3);
+        const lines = [
+          `# Curated Frontend Stack (${lens.label})`,
+          ...targetList.map((i) => `- **#${i.globalRank} ${i.name}** (${i.composite.toFixed(1)}/100 · ${i.bundle}) — ${i.whyWon}`)
+        ];
+        const md = lines.join('\n');
+        try { await navigator.clipboard.writeText(md); } catch (_) {}
+        playTone(700, 0.055);
+        showToast(picks.length > 0 ? `Copied ${picks.length}-item Markdown shortlist` : 'Copied Top-3 Markdown podium');
+      }
+
+      function downloadCollectionJson() {
+        const { allRanked, lens } = getRankedCollection();
+        const payload = JSON.stringify({
+          evaluationLens: lens.label,
+          weights: lens.weights,
+          shortlistedIds: Array.from(state.shortlist),
+          rankings: allRanked.map((i) => ({
+            rank: i.globalRank,
+            name: i.name,
+            category: i.category,
+            compositeScore: i.composite,
+            scores: i.scores,
+            verdict: i.verdictTag
+          }))
+        }, null, 2);
+        const blob = new Blob([payload], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `best-of-stack-${lens.id}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        playTone(740, 0.06);
+        showToast(`Downloaded best-of-stack-${lens.id}.json`);
+      }
+
+      // ---- Event Listeners ----
+      els.weightPresetsBar.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-lens-id]');
+        if (!btn) return;
+        state.lensId = btn.dataset.lensId;
+        playTone(620, 0.045);
+        renderAll();
+        showToast(`Re-ranked by ${getCurrentLens().label}`);
+      });
+
+      els.categoryTabs.addEventListener('click', (e) => {
+        const tab = e.target.closest('[data-category]');
+        if (!tab) return;
+        state.category = tab.dataset.category;
+        playTone(540, 0.04);
+        renderAll();
+      });
+
+      els.searchPicks.addEventListener('input', (e) => {
+        state.query = e.target.value;
+        renderAll();
+      });
+
+      // Delegated clicks on Podium, Leaderboard, and Shortlist
+      document.addEventListener('click', (e) => {
+        if (e.target.closest('#btn-empty-clear')) {
+          state.category = 'All';
+          state.query = '';
+          els.searchPicks.value = '';
+          renderAll();
+          return;
+        }
+        const inspectBtn = e.target.closest('.inspect-pick-btn');
+        if (inspectBtn) {
+          state.selectedId = inspectBtn.dataset.selectId;
+          playTone(560, 0.04);
+          renderAll();
+          return;
+        }
+        const upvoteBtn = e.target.closest('.upvote-btn');
+        if (upvoteBtn) {
+          const id = upvoteBtn.dataset.upvoteId;
+          if (state.upvotedIds.has(id)) state.upvotedIds.delete(id);
+          else state.upvotedIds.add(id);
+          playTone(state.upvotedIds.has(id) ? 720 : 440, 0.045);
+          renderAll();
+          return;
+        }
+        const pinBtn = e.target.closest('.pin-btn');
+        if (pinBtn) {
+          const id = pinBtn.dataset.pinId;
+          if (state.shortlist.has(id)) {
+            state.shortlist.delete(id);
+            showToast('Removed from shortlist');
+          } else {
+            state.shortlist.add(id);
+            showToast('Pinned to your curated shortlist');
+          }
+          playTone(state.shortlist.has(id) ? 680 : 450, 0.045);
+          renderAll();
+          return;
+        }
+        const cmpBtn = e.target.closest('.compare-btn');
+        if (cmpBtn) {
+          const id = cmpBtn.dataset.compareId;
+          if (state.compareIds.includes(id)) {
+            state.compareIds = state.compareIds.filter((c) => c !== id);
+          } else {
+            if (state.compareIds.length >= 2) state.compareIds.shift();
+            state.compareIds.push(id);
+          }
+          playTone(600, 0.04);
+          renderAll();
+        }
+      });
+
+      els.btnClearCompare.addEventListener('click', () => {
+        state.compareIds = [];
+        playTone(430, 0.04);
+        renderAll();
+      });
+
+      els.btnCopyMarkdown.addEventListener('click', copyShortlistMarkdown);
+      els.btnDownloadJson.addEventListener('click', downloadCollectionJson);
+
+      function resetStudio() {
+        state.lensId = 'balanced';
+        state.category = 'All';
+        state.query = '';
+        els.searchPicks.value = '';
+        state.selectedId = 'radix-primitives';
+        state.compareIds = ['radix-primitives', 'vanilla-popover-anchor'];
+        playTone(480, 0.045);
+        renderAll();
+        showToast('Filters and evaluation lens reset');
+      }
+
+      els.btnResetAll.addEventListener('click', resetStudio);
+
+      els.soundToggleBtn.addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        els.soundToggleBtn.setAttribute('aria-pressed', String(state.soundEnabled));
+        els.soundIconWrap.innerHTML = `<i data-lucide="${state.soundEnabled ? 'volume-2' : 'volume-x'}" class="w-4 h-4" aria-hidden="true"></i>`;
+        if (window.lucide) {
+          window.lucide.createIcons({ nodes: [els.soundIconWrap] });
+        }
+        if (state.soundEnabled) playTone(620, 0.05);
+      });
+
+      // Global Keyboard Shortcuts
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && document.activeElement === els.searchPicks) {
+          els.searchPicks.blur();
+          return;
+        }
+        const tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : '';
+        if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.metaKey || e.ctrlKey || e.altKey) {
+          return;
+        }
+        if (e.key === '/') {
+          e.preventDefault();
+          els.searchPicks.focus();
+        } else if (e.key >= '1' && e.key <= '4') {
+          const lens = WEIGHT_LENSES[Number(e.key) - 1];
+          if (lens) {
+            state.lensId = lens.id;
+            playTone(620, 0.045);
+            renderAll();
+            showToast(`Re-ranked by ${lens.label}`);
+          }
+        } else if (e.key.toLowerCase() === 'c') {
+          const sel = window.getSelection ? window.getSelection().toString() : '';
+          if (!sel) {
+            e.preventDefault();
+            copyShortlistMarkdown();
+          }
+        } else if (e.key.toLowerCase() === 'r') {
+          e.preventDefault();
+          resetStudio();
+        }
+      });
+
+      if (window.lucide) {
+        window.lucide.createIcons();
+      }
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
