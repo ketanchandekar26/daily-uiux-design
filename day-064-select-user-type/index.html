@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Day 064 — Select User Type &amp; Role Onboarding Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
+    :root {
+      color-scheme: dark;
+    }
+
+    body {
+      background-color: #070a12;
+      color: #f8fafc;
+      font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.4);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.25);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.45);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-indigo-400/30 selection:text-indigo-100">
+  <!-- Skip Link -->
+  <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-indigo-400 focus:text-slate-950 focus:font-semibold focus:shadow-lg">
+    Skip to User Role Onboarding Studio
+  </a>
+
+  <!-- Live Screen Reader Announcer -->
+  <div id="sr-announcer" aria-live="polite" aria-atomic="true" class="sr-only"></div>
+
+  <!-- Sticky Header -->
+  <header class="sticky top-0 z-30 border-b border-white/10 bg-slate-950/90 backdrop-blur-xl">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-400/20 to-violet-500/20 border border-indigo-400/35 flex items-center justify-center shrink-0">
+          <i data-lucide="user-cog" class="w-4 h-4 text-indigo-300" aria-hidden="true"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-400/15 text-indigo-300 border border-indigo-400/25 shrink-0">
+              Day 064
+            </span>
+            <h1 class="text-sm sm:text-base font-bold text-slate-100 truncate">
+              Select User Type &amp; Role Onboarding Studio
+            </h1>
+          </div>
+          <p class="hidden sm:block text-xs text-slate-400 truncate">
+            Adaptive Persona Routing, Transparent RBAC Scope &amp; Instant Workspace Preview
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs tabular-nums">
+          <span class="text-slate-400">Active Role:</span>
+          <span id="header-role-pill" class="font-mono font-semibold text-indigo-300">Product Designer</span>
+          <span class="text-white/20">|</span>
+          <span class="text-slate-400">Intents:</span>
+          <span id="header-intent-count" class="font-mono font-bold text-slate-100">2</span>
+        </div>
+
+        <button
+          id="btn-copy-manifest"
+          type="button"
+          title="Copy provisioned role JSON manifest (Shortcut: C)"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-400/15 hover:bg-indigo-400/25 text-indigo-200 border border-indigo-400/30 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+        >
+          <i data-lucide="braces" class="w-3.5 h-3.5" aria-hidden="true"></i>
+          <span class="hidden sm:inline">Copy Manifest</span>
+          <kbd class="hidden sm:inline-block px-1 py-0.5 text-[10px] font-mono rounded bg-indigo-950/60 text-indigo-300">C</kbd>
+        </button>
+
+        <button
+          id="btn-reset"
+          type="button"
+          title="Reset role selection and tailoring (Shortcut: R)"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+        >
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5" aria-hidden="true"></i>
+          <span class="sr-only sm:not-sr-only">Reset</span>
+        </button>
+
+        <button
+          id="sound-toggle-btn"
+          type="button"
+          aria-pressed="true"
+          title="Toggle subtle tactile audio feedback"
+          class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+        >
+          <span id="sound-icon-wrap" class="flex items-center justify-center">
+            <i data-lucide="volume-2" class="w-4 h-4" aria-hidden="true"></i>
+          </span>
+          <span class="sr-only">Toggle tactile sound</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main id="main-content" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <!-- Top Progress & Reassurance Strip -->
+    <section aria-label="Onboarding step indicator" class="rounded-2xl bg-slate-900/80 border border-white/10 px-4 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2 sm:gap-3 text-xs font-medium flex-wrap">
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-400/20 text-indigo-200 border border-indigo-400/35">
+          <span class="w-4 h-4 rounded-full bg-indigo-400 text-slate-950 font-mono font-bold text-[10px] flex items-center justify-center">1</span>
+          Select Role
+        </span>
+        <span class="text-slate-500" aria-hidden="true">&rarr;</span>
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/5 text-slate-200 border border-white/10">
+          <span class="w-4 h-4 rounded-full bg-white/15 text-slate-200 font-mono font-bold text-[10px] flex items-center justify-center">2</span>
+          Tailor Focus &amp; Permissions
+        </span>
+        <span class="text-slate-500" aria-hidden="true">&rarr;</span>
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/5 text-slate-300 border border-white/10">
+          <span class="w-4 h-4 rounded-full bg-white/15 text-slate-300 font-mono font-bold text-[10px] flex items-center justify-center">3</span>
+          Preview Adaptive Workspace
+        </span>
+      </div>
+
+      <div class="inline-flex items-center gap-1.5 text-[11px] font-mono text-emerald-300 bg-emerald-500/10 border border-emerald-400/25 px-2.5 py-1 rounded-lg">
+        <i data-lucide="shield-check" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
+        <span>Non-destructive: switch roles anytime</span>
+      </div>
+    </section>
+
+    <!-- Two-Column Studio -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Left Column: Step 1 Persona Cards + Step 2 Intent Tailoring & RBAC -->
+      <section aria-label="Role selection and capability tailoring" class="lg:col-span-7 space-y-5">
+        <!-- 1. Persona Cards -->
+        <div class="rounded-2xl bg-slate-900/85 border border-white/10 p-4 sm:p-5 shadow-xl space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm sm:text-base font-bold text-slate-100">How will you primarily use the platform?</h2>
+              <p class="text-xs text-slate-400 mt-0.5">Your choice tailors default navigation, quickstart tasks, and access controls (Keys 1–4)</p>
+            </div>
+          </div>
+
+          <div id="persona-grid" role="radiogroup" aria-label="Select User Persona" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <!-- Populated dynamically via JS -->
+          </div>
+        </div>
+
+        <!-- 2. Tailoring Intents & Honest RBAC Scope -->
+        <div class="rounded-2xl bg-slate-900/85 border border-white/10 p-4 sm:p-5 shadow-xl space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-semibold text-slate-100 flex items-center gap-2">
+                <i data-lucide="sliders-horizontal" class="w-4 h-4 text-indigo-300" aria-hidden="true"></i>
+                Tailor Your First-Run Focus &amp; Review Permissions
+              </h2>
+              <p class="text-xs text-slate-400 mt-0.5">Toggle workflows to customize your starter checklist live</p>
+            </div>
+            <span id="role-tier-badge" class="px-2.5 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-indigo-400/15 text-indigo-200 border border-indigo-400/30">
+              Free / Team Seat
+            </span>
+          </div>
+
+          <!-- Dynamic Focus Intent Pills -->
+          <div>
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Workflow Priorities</div>
+            <div id="intent-pills" class="flex flex-wrap gap-2">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+
+          <!-- Transparent RBAC Scope Table -->
+          <div class="pt-3 border-t border-white/10 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Included Capability Scope</span>
+              <span class="text-[11px] font-mono text-slate-400">Zero surprise locks</span>
+            </div>
+            <div id="rbac-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Step 3 Live Adaptive Workspace Preview & Provision Action -->
+      <aside aria-label="Live adaptive workspace preview" class="lg:col-span-5 space-y-5 lg:sticky lg:top-20">
+        <!-- Live Mini Product Shell Preview -->
+        <div class="rounded-2xl bg-slate-900/90 border border-white/10 overflow-hidden shadow-2xl">
+          <!-- Mock Product Topbar -->
+          <div class="px-4 py-3 border-b border-white/10 bg-slate-950/80 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-rose-400/70" aria-hidden="true"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-400/70" aria-hidden="true"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400/70" aria-hidden="true"></span>
+              <span class="ml-1.5 text-[11px] font-mono text-slate-400">workspace.preview</span>
+            </div>
+            <span id="preview-mode-chip" class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-indigo-400/15 text-indigo-200 border border-indigo-400/30">
+              DESIGNER VIEW
+            </span>
+          </div>
+
+          <!-- Adaptive Shell Body -->
+          <div class="p-4 sm:p-5 space-y-4">
+            <!-- Adapted Welcome Hero -->
+            <div id="preview-hero-card" class="rounded-xl p-4 border bg-gradient-to-br from-indigo-500/15 via-slate-950 to-slate-950 border-indigo-400/30 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span id="preview-eyebrow" class="text-[10px] font-mono uppercase tracking-wider font-semibold text-indigo-300">
+                  Curated Home
+                </span>
+                <span id="preview-seat-tag" class="text-[10px] font-mono text-slate-400">1–5 editors</span>
+              </div>
+              <h3 id="preview-headline" class="text-base font-bold text-slate-100">
+                Ready to sync design tokens?
+              </h3>
+              <p id="preview-subcopy" class="text-xs text-slate-300 leading-relaxed">
+                Your home canvas prioritizes Figma variable sync, component critique boards, and WCAG checks.
+              </p>
+              <div class="pt-1">
+                <span id="preview-primary-cta" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-400 text-slate-950">
+                  Sync Figma Tokens &rarr;
+                </span>
+              </div>
+            </div>
+
+            <!-- Adapted Navigation Modules -->
+            <div>
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Pinned Sidebar Modules</div>
+              <div id="preview-modules" class="flex flex-wrap gap-1.5">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+
+            <!-- Adapted Starter Checklist -->
+            <div class="pt-3 border-t border-white/10 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Personalized Launchpad</span>
+                <span id="checklist-count" class="text-[10px] font-mono text-slate-400 tabular-nums">3 actions</span>
+              </div>
+              <ul id="preview-checklist" class="space-y-1.5">
+                <!-- Populated dynamically -->
+              </ul>
+            </div>
+          </div>
+
+          <!-- Provision Footer Action -->
+          <div class="p-4 sm:p-5 border-t border-white/10 bg-slate-950/60 space-y-2.5">
+            <button
+              id="btn-launch-workspace"
+              type="button"
+              class="w-full py-3 px-4 rounded-xl text-sm font-bold bg-indigo-400 hover:bg-indigo-300 text-slate-950 shadow-lg shadow-indigo-500/10 transition-colors flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300"
+            >
+              <i data-lucide="rocket" class="w-4 h-4" aria-hidden="true"></i>
+              <span id="btn-launch-label">Continue as Product Designer</span>
+            </button>
+            <p class="text-[11px] text-center text-slate-400">
+              Generates live workspace profile JSON without locking other team permissions.
+            </p>
+          </div>
+        </div>
+
+        <!-- Live JSON Manifest Preview -->
+        <div class="rounded-2xl bg-slate-900/85 border border-white/10 p-4 shadow-xl space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
+              <i data-lucide="file-code-2" class="w-3.5 h-3.5 text-indigo-300" aria-hidden="true"></i>
+              Provisioning Config
+            </span>
+            <span class="text-[10px] font-mono text-slate-400">JSON Payload</span>
+          </div>
+          <pre id="manifest-preview" tabindex="0" class="text-[11px] leading-relaxed font-mono text-indigo-100/90 overflow-x-auto max-h-40 p-3 rounded-xl bg-black/40 border border-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"></pre>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- Provisioned Confirmation Modal -->
+  <div
+    id="provision-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="provision-modal-title"
+    class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md"
+  >
+    <div class="w-full max-w-md rounded-2xl bg-slate-900 border border-indigo-400/35 p-6 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-indigo-400/15 border border-indigo-400/35 flex items-center justify-center shrink-0">
+            <i data-lucide="check-circle-2" class="w-5 h-5 text-indigo-300" aria-hidden="true"></i>
+          </div>
+          <div>
+            <h2 id="provision-modal-title" class="text-base font-bold text-slate-100">Workspace Provisioned</h2>
+            <p id="modal-role-subtitle" class="text-xs text-slate-400 font-mono">Configured for Product Designer</p>
+          </div>
+        </div>
+        <button
+          id="btn-close-modal"
+          type="button"
+          aria-label="Close workspace confirmation"
+          class="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+        >&times;</button>
+      </div>
+
+      <div id="modal-summary-box" class="rounded-xl bg-slate-950/90 border border-white/10 p-4 space-y-2 text-xs font-mono">
+        <!-- Populated dynamically -->
+      </div>
+
+      <div class="flex items-center gap-2.5 pt-1">
+        <button
+          id="btn-modal-copy"
+          type="button"
+          class="flex-1 py-2 px-3 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/15 text-slate-100 border border-white/15 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+        >
+          Copy Config JSON
+        </button>
+        <button
+          id="btn-modal-done"
+          type="button"
+          class="flex-1 py-2 px-3 rounded-xl text-xs font-semibold bg-indigo-400 hover:bg-indigo-300 text-slate-950 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+        >
+          Explore Another Role
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900/95 border border-indigo-400/40 text-xs font-medium text-slate-100 shadow-2xl backdrop-blur-md"
+  >
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-indigo-300 shrink-0" aria-hidden="true"></i>
+    <span id="toast-message">Role updated</span>
+  </div>
+
+  <!-- Footer -->
+  <footer class="border-t border-white/10 bg-slate-950/80 backdrop-blur-md mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
+      <div class="flex items-center gap-2">
+        <span class="font-semibold text-slate-300">Day 064</span>
+        <span>&middot;</span>
+        <span>Adaptive Persona Onboarding &amp; Role-Aware Provisioning Flow</span>
+      </div>
+      <div class="flex items-center gap-3 font-mono text-[11px]">
+        <span>Keys: <kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-300">1–4</kbd> Switch Persona</span>
+        <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-300">C</kbd> Manifest</span>
+        <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-300">R</kbd> Reset</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      'use strict';
+
+      function escapeHTML(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      // Subtle tactile audio cues
+      let audioCtx = null;
+      function playTone(freq = 560, duration = 0.045, level = 0.025) {
+        if (!state.soundEnabled) return;
+        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reduced) return;
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            audioCtx = new Ctx();
+          }
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+          gain.gain.setValueAtTime(level, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + duration);
+        } catch (_) {}
+      }
+
+      // Inline crisp SVGs so persona cards re-render deterministically without extra hydration
+      const PERSONA_ICONS = {
+        creator: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`,
+        designer: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>`,
+        engineer: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>`,
+        admin: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></svg>`
+      };
+
+      const PERSONAS = [
+        {
+          id: 'creator',
+          title: 'Solo Creator',
+          subtitle: 'Freelancers & Indie Makers',
+          tierBadge: 'Free Forever · 1 Seat',
+          seatSummary: 'Personal Workspace',
+          accentBg: 'bg-violet-400/15',
+          accentBorder: 'border-violet-400/45',
+          accentText: 'text-violet-200',
+          ctaBg: 'bg-violet-400 hover:bg-violet-300 text-slate-950',
+          previewAccent: 'from-violet-500/15 via-slate-950 to-slate-950 border-violet-400/35',
+          outcome: 'Ship client demos fast with zero team overhead or seat complexity.',
+          intents: [
+            { id: 'portfolio', label: 'Interactive Case Studies', defaultOn: true },
+            { id: 'client-links', label: 'Passworded Client Previews', defaultOn: true },
+            { id: 'templates', label: 'Reusable Starter Kits', defaultOn: false },
+            { id: 'invoices', label: 'Client Sign-Off Export', defaultOn: false }
+          ],
+          rbac: [
+            { label: 'Projects', access: 'Full Owner', granted: true },
+            { label: 'Client Links', access: 'Public / Pin', granted: true },
+            { label: 'API Keys', access: 'Personal', granted: true },
+            { label: 'Team Billing', access: 'Self-Only', granted: false }
+          ],
+          previewHeadline: 'Launch your interactive showcase',
+          previewSubcopy: 'Home surfaces private client share links, instant static previews, and reusable project templates.',
+          previewCta: 'Create Showcase Project',
+          modules: ['Showcase Feed', 'Client Links', 'Templates', 'Quick Export'],
+          baseTasks: [
+            { label: 'Pick a starter portfolio template', intent: null },
+            { label: 'Configure branded domain & favicon', intent: 'portfolio' },
+            { label: 'Share first read-only client link', intent: 'client-links' },
+            { label: 'Snapshot reusable component block', intent: 'templates' },
+            { label: 'Generate handoff sign-off bundle', intent: 'invoices' }
+          ]
+        },
+        {
+          id: 'designer',
+          title: 'Product Designer',
+          subtitle: 'UI/UX & Design Systems',
+          tierBadge: 'Editor Seat · Collaborative',
+          seatSummary: '1–12 Design Editors',
+          accentBg: 'bg-indigo-400/15',
+          accentBorder: 'border-indigo-400/45',
+          accentText: 'text-indigo-200',
+          ctaBg: 'bg-indigo-400 hover:bg-indigo-300 text-slate-950',
+          previewAccent: 'from-indigo-500/15 via-slate-950 to-slate-950 border-indigo-400/35',
+          outcome: 'Maintain shared tokens, review UI specs, and enforce WCAG contrast ratios.',
+          intents: [
+            { id: 'tokens', label: 'Figma Token Sync', defaultOn: true },
+            { id: 'a11y', label: 'WCAG Contrast QA', defaultOn: true },
+            { id: 'critique', label: 'Async Design Critique', defaultOn: false },
+            { id: 'motion', label: 'Prototype Motion Specs', defaultOn: false }
+          ],
+          rbac: [
+            { label: 'Design System', access: 'Edit & Publish', granted: true },
+            { label: 'Token Library', access: 'Read & Push', granted: true },
+            { label: 'Prod Deploy', access: 'PR Approval', granted: false },
+            { label: 'Org Billing', access: 'View Only', granted: false }
+          ],
+          previewHeadline: 'Ready to sync design tokens?',
+          previewSubcopy: 'Home prioritizes Figma variable push, automated contrast checks, and component critique threads.',
+          previewCta: 'Connect Figma Library',
+          modules: ['Token Studio', 'Component Specs', 'Contrast Auditor', 'Critique Inbox'],
+          baseTasks: [
+            { label: 'Import core semantic color & type scales', intent: null },
+            { label: 'Link Figma Variables webhook', intent: 'tokens' },
+            { label: 'Run WCAG AA/AAA sweep on UI primitives', intent: 'a11y' },
+            { label: 'Start async pinboard review thread', intent: 'critique' },
+            { label: 'Document spring easing tokens', intent: 'motion' }
+          ]
+        },
+        {
+          id: 'engineer',
+          title: 'Frontend Engineer',
+          subtitle: 'UI Architecture & CI/CD',
+          tierBadge: 'Builder Seat · CLI & Git',
+          seatSummary: 'Git & SDK Access',
+          accentBg: 'bg-emerald-400/15',
+          accentBorder: 'border-emerald-400/45',
+          accentText: 'text-emerald-200',
+          ctaBg: 'bg-emerald-400 hover:bg-emerald-300 text-slate-950',
+          previewAccent: 'from-emerald-500/15 via-slate-950 to-slate-950 border-emerald-400/35',
+          outcome: 'Consume typed tokens via CLI, wire GitHub preview hooks, and enforce CI gates.',
+          intents: [
+            { id: 'cli', label: 'Token CLI & SDK', defaultOn: true },
+            { id: 'github', label: 'GitHub PR Previews', defaultOn: true },
+            { id: 'axe', label: 'Automated Axe CI Gate', defaultOn: false },
+            { id: 'perf', label: 'Bundle Budget Alerts', defaultOn: false }
+          ],
+          rbac: [
+            { label: 'Repositories', access: 'Push & Merge', granted: true },
+            { label: 'API / CLI Keys', access: 'Generate', granted: true },
+            { label: 'CI Pipelines', access: 'Configure', granted: true },
+            { label: 'Org Invoices', access: 'Restricted', granted: false }
+          ],
+          previewHeadline: 'Wire tokens straight into your repo',
+          previewSubcopy: 'Home surfaces CLI install snippets, active PR deployment previews, and automated Axe checks.',
+          previewCta: 'Generate CLI Token',
+          modules: ['CLI & SDK Docs', 'PR Previews', 'CI A11y Gates', 'Webhooks'],
+          baseTasks: [
+            { label: 'Authenticate local CLI with workspace ID', intent: null },
+            { label: 'Pull latest CSS/Tailwind tokens into branch', intent: 'cli' },
+            { label: 'Enable ephemeral preview URLs on PRs', intent: 'github' },
+            { label: 'Configure Axe-Core PR check threshold', intent: 'axe' },
+            { label: 'Set 50 kB gzip performance budget alert', intent: 'perf' }
+          ]
+        },
+        {
+          id: 'admin',
+          title: 'Workspace Admin',
+          subtitle: 'Governance, SSO & Billing',
+          tierBadge: 'Organization Control',
+          seatSummary: 'Unlimited Seat Mgmt',
+          accentBg: 'bg-amber-400/15',
+          accentBorder: 'border-amber-400/45',
+          accentText: 'text-amber-200',
+          ctaBg: 'bg-amber-400 hover:bg-amber-300 text-slate-950',
+          previewAccent: 'from-amber-500/15 via-slate-950 to-slate-950 border-amber-400/35',
+          outcome: 'Enforce SAML SSO, provision cross-team RBAC seats, and centralize billing audit logs.',
+          intents: [
+            { id: 'sso', label: 'SAML / OIDC SSO', defaultOn: true },
+            { id: 'rbac', label: 'Seat & Role Matrix', defaultOn: true },
+            { id: 'audit', label: 'Compliance Audit Log', defaultOn: false },
+            { id: 'billing', label: 'Consolidated Invoices', defaultOn: false }
+          ],
+          rbac: [
+            { label: 'SAML / SSO', access: 'Full Admin', granted: true },
+            { label: 'Member Seats', access: 'Invite & Revoke', granted: true },
+            { label: 'Audit Logs', access: 'Export JSON/CSV', granted: true },
+            { label: 'Org Billing', access: 'Manage Plans', granted: true }
+          ],
+          previewHeadline: 'Configure org governance & seats',
+          previewSubcopy: 'Home surfaces identity provider binding, pending role invites, and real-time seat utilization.',
+          previewCta: 'Configure SAML SSO',
+          modules: ['Member Directory', 'RBAC Matrix', 'SSO Security', 'Billing & Audits'],
+          baseTasks: [
+            { label: 'Verify primary organization domain', intent: null },
+            { label: 'Bind Okta / Google Workspace SAML metadata', intent: 'sso' },
+            { label: 'Invite Design & Engineering team leads', intent: 'rbac' },
+            { label: 'Set 90-day security audit log retention', intent: 'audit' },
+            { label: 'Configure automated monthly invoice routing', intent: 'billing' }
+          ]
+        }
+      ];
+
+      const state = {
+        personaId: 'designer',
+        selectedIntents: new Set(['tokens', 'a11y']),
+        checkedTasks: new Set(),
+        soundEnabled: true,
+        lastFocusBeforeModal: null
+      };
+
+      const els = {
+        headerRolePill: document.getElementById('header-role-pill'),
+        headerIntentCount: document.getElementById('header-intent-count'),
+        personaGrid: document.getElementById('persona-grid'),
+        roleTierBadge: document.getElementById('role-tier-badge'),
+        intentPills: document.getElementById('intent-pills'),
+        rbacGrid: document.getElementById('rbac-grid'),
+        previewModeChip: document.getElementById('preview-mode-chip'),
+        previewHeroCard: document.getElementById('preview-hero-card'),
+        previewSeatTag: document.getElementById('preview-seat-tag'),
+        previewHeadline: document.getElementById('preview-headline'),
+        previewSubcopy: document.getElementById('preview-subcopy'),
+        previewPrimaryCta: document.getElementById('preview-primary-cta'),
+        previewModules: document.getElementById('preview-modules'),
+        checklistCount: document.getElementById('checklist-count'),
+        previewChecklist: document.getElementById('preview-checklist'),
+        btnLaunchWorkspace: document.getElementById('btn-launch-workspace'),
+        btnLaunchLabel: document.getElementById('btn-launch-label'),
+        manifestPreview: document.getElementById('manifest-preview'),
+        btnCopyManifest: document.getElementById('btn-copy-manifest'),
+        btnReset: document.getElementById('btn-reset'),
+        provisionModal: document.getElementById('provision-modal'),
+        modalRoleSubtitle: document.getElementById('modal-role-subtitle'),
+        modalSummaryBox: document.getElementById('modal-summary-box'),
+        btnCloseModal: document.getElementById('btn-close-modal'),
+        btnModalCopy: document.getElementById('btn-modal-copy'),
+        btnModalDone: document.getElementById('btn-modal-done'),
+        soundToggleBtn: document.getElementById('sound-toggle-btn'),
+        soundIconWrap: document.getElementById('sound-icon-wrap'),
+        srAnnouncer: document.getElementById('sr-announcer'),
+        toast: document.getElementById('toast'),
+        toastMessage: document.getElementById('toast-message')
+      };
+
+      let toastTimer = null;
+      function showToast(msg) {
+        els.toastMessage.textContent = msg;
+        els.srAnnouncer.textContent = msg;
+        els.toast.classList.remove('opacity-0', 'translate-y-2');
+        els.toast.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          els.toast.classList.remove('opacity-100', 'translate-y-0');
+          els.toast.classList.add('opacity-0', 'translate-y-2');
+        }, 2100);
+      }
+
+      function getActivePersona() {
+        return PERSONAS.find((p) => p.id === state.personaId) || PERSONAS[1];
+      }
+
+      function selectPersona(personaId) {
+        const p = PERSONAS.find((item) => item.id === personaId);
+        if (!p) return;
+        state.personaId = p.id;
+        state.selectedIntents = new Set(p.intents.filter((i) => i.defaultOn).map((i) => i.id));
+        state.checkedTasks = new Set();
+        playTone(620, 0.05);
+        renderAll();
+        showToast(`Selected ${p.title} role`);
+      }
+
+      function buildManifest(persona) {
+        const activeTasks = persona.baseTasks
+          .filter((t) => t.intent === null || state.selectedIntents.has(t.intent))
+          .map((t) => t.label);
+        return {
+          role: persona.id,
+          roleLabel: persona.title,
+          seatTier: persona.seatSummary,
+          focusWorkflows: Array.from(state.selectedIntents),
+          defaultModules: persona.modules,
+          onboardingChecklist: activeTasks,
+          roleSwitchable: true
+        };
+      }
+
+      function renderAll() {
+        const p = getActivePersona();
+        const activeTasks = p.baseTasks.filter((t) => t.intent === null || state.selectedIntents.has(t.intent));
+        const manifestJson = JSON.stringify(buildManifest(p), null, 2);
+
+        els.headerRolePill.textContent = p.title;
+        els.headerIntentCount.textContent = String(state.selectedIntents.size);
+        els.roleTierBadge.textContent = p.tierBadge;
+
+        // 1. Persona Radio Cards
+        els.personaGrid.innerHTML = PERSONAS.map((item, idx) => {
+          const selected = item.id === p.id;
+          return `
+            <button
+              type="button"
+              role="radio"
+              aria-checked="${selected}"
+              data-persona-id="${escapeHTML(item.id)}"
+              class="persona-card text-left p-4 rounded-xl border transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 flex flex-col justify-between gap-3 ${
+                selected
+                  ? `${item.accentBg} ${item.accentBorder} shadow-lg`
+                  : 'bg-slate-950/75 hover:bg-slate-950 border-white/10'
+              }"
+            >
+              <div class="space-y-2">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="flex items-center gap-2.5">
+                    <span class="w-8 h-8 rounded-lg flex items-center justify-center border ${
+                      selected ? `${item.accentBg} ${item.accentBorder} ${item.accentText}` : 'bg-white/5 border-white/10 text-slate-300'
+                    }">${PERSONA_ICONS[item.id] || ''}</span>
+                    <div>
+                      <div class="text-sm font-bold ${selected ? 'text-white' : 'text-slate-100'}">${escapeHTML(item.title)}</div>
+                      <div class="text-[11px] text-slate-400">${escapeHTML(item.subtitle)}</div>
+                    </div>
+                  </div>
+                  <kbd class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-black/30 text-slate-400">${idx + 1}</kbd>
+                </div>
+
+                <p class="text-xs text-slate-300 leading-relaxed">${escapeHTML(item.outcome)}</p>
+              </div>
+
+              <div class="pt-2 border-t border-white/10 flex items-center justify-between text-[11px] font-mono">
+                <span class="${selected ? item.accentText : 'text-slate-400'}">${escapeHTML(item.seatSummary)}</span>
+                <span class="${selected ? 'text-emerald-300 font-bold' : 'text-slate-500'}">${selected ? 'Selected ✓' : 'Select →'}</span>
+              </div>
+            </button>
+          `;
+        }).join('');
+
+        // 2. Tailoring Focus Intents
+        els.intentPills.innerHTML = p.intents.map((intent) => {
+          const active = state.selectedIntents.has(intent.id);
+          return `
+            <button
+              type="button"
+              aria-pressed="${active}"
+              data-intent-id="${escapeHTML(intent.id)}"
+              class="intent-pill px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
+                active
+                  ? `${p.accentBg} ${p.accentBorder} ${p.accentText}`
+                  : 'bg-white/5 hover:bg-white/10 text-slate-300 border-white/10'
+              }"
+            >
+              ${active ? '✓ ' : '+ '}${escapeHTML(intent.label)}
+            </button>
+          `;
+        }).join('');
+
+        // 3. RBAC Capability Matrix
+        els.rbacGrid.innerHTML = p.rbac.map((cap) => `
+          <div class="rounded-xl p-2.5 border ${cap.granted ? 'bg-emerald-500/10 border-emerald-400/25' : 'bg-white/5 border-white/10'}">
+            <div class="text-[10px] font-mono uppercase text-slate-400">${escapeHTML(cap.label)}</div>
+            <div class="text-xs font-semibold mt-0.5 ${cap.granted ? 'text-emerald-300' : 'text-slate-400'}">${escapeHTML(cap.access)}</div>
+          </div>
+        `).join('');
+
+        // 4. Right Column: Live Adaptive Workspace Preview
+        els.previewModeChip.textContent = `${p.title.toUpperCase()} VIEW`;
+        els.previewHeroCard.className = `rounded-xl p-4 border bg-gradient-to-br ${p.previewAccent} space-y-2 transition-colors`;
+        els.previewSeatTag.textContent = p.seatSummary;
+        els.previewHeadline.textContent = p.previewHeadline;
+        els.previewSubcopy.textContent = p.previewSubcopy;
+        els.previewPrimaryCta.textContent = `${p.previewCta} →`;
+        els.previewPrimaryCta.className = `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold ${p.ctaBg}`;
+
+        els.previewModules.innerHTML = p.modules.map((mod, idx) => `
+          <span class="px-2.5 py-1 rounded-lg text-[11px] font-medium border ${
+            idx === 0
+              ? `${p.accentBg} ${p.accentBorder} ${p.accentText}`
+              : 'bg-white/5 border-white/10 text-slate-300'
+          }">${escapeHTML(mod)}</span>
+        `).join('');
+
+        els.checklistCount.textContent = `${activeTasks.length} tasks`;
+        els.previewChecklist.innerHTML = activeTasks.map((t) => {
+          const checked = state.checkedTasks.has(t.label);
+          return `
+            <li>
+              <button
+                type="button"
+                data-task-key="${escapeHTML(t.label)}"
+                aria-pressed="${checked}"
+                class="task-toggle w-full text-left px-3 py-2 rounded-xl border text-xs flex items-center gap-2.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
+                  checked
+                    ? 'bg-emerald-500/10 border-emerald-400/25 text-slate-400 line-through'
+                    : 'bg-slate-950/75 hover:bg-slate-950 border-white/10 text-slate-200'
+                }"
+              >
+                <span class="w-4 h-4 rounded border flex items-center justify-center text-[10px] font-bold shrink-0 ${
+                  checked ? 'bg-emerald-400 text-slate-950 border-emerald-300' : 'border-white/25 text-transparent'
+                }">✓</span>
+                <span class="flex-1">${escapeHTML(t.label)}</span>
+              </button>
+            </li>
+          `;
+        }).join('');
+
+        els.btnLaunchLabel.textContent = `Continue as ${p.title}`;
+        els.btnLaunchWorkspace.className = `w-full py-3 px-4 rounded-xl text-sm font-bold shadow-lg transition-colors flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300 ${p.ctaBg}`;
+
+        els.manifestPreview.textContent = manifestJson;
+      }
+
+      async function copyManifestJson() {
+        const p = getActivePersona();
+        const json = JSON.stringify(buildManifest(p), null, 2);
+        try { await navigator.clipboard.writeText(json); } catch (_) {}
+        playTone(700, 0.055);
+        showToast(`Copied ${p.title} config JSON`);
+      }
+
+      function openProvisionModal() {
+        const p = getActivePersona();
+        const m = buildManifest(p);
+        state.lastFocusBeforeModal = document.activeElement;
+        els.modalRoleSubtitle.textContent = `Configured for ${p.title} (${p.seatSummary})`;
+        els.modalSummaryBox.innerHTML = `
+          <div class="flex justify-between text-slate-300"><span>Persona</span><span class="text-white font-bold">${escapeHTML(m.roleLabel)}</span></div>
+          <div class="flex justify-between text-slate-300"><span>Focus Intents</span><span class="text-indigo-300">${escapeHTML(m.focusWorkflows.join(', ') || 'Default')}</span></div>
+          <div class="flex justify-between text-slate-300"><span>Pinned Modules</span><span class="text-slate-200">${m.defaultModules.length} enabled</span></div>
+          <div class="flex justify-between text-slate-300"><span>Quickstart Tasks</span><span class="text-emerald-300">${m.onboardingChecklist.length} tailored</span></div>
+        `;
+        els.provisionModal.classList.remove('hidden');
+        els.btnCloseModal.focus();
+        playTone(780, 0.07);
+      }
+
+      function closeProvisionModal() {
+        els.provisionModal.classList.add('hidden');
+        if (state.lastFocusBeforeModal && typeof state.lastFocusBeforeModal.focus === 'function') {
+          state.lastFocusBeforeModal.focus();
+        }
+      }
+
+      // ---- Event Listeners ----
+      els.personaGrid.addEventListener('click', (e) => {
+        const card = e.target.closest('[data-persona-id]');
+        if (!card) return;
+        selectPersona(card.dataset.personaId);
+      });
+
+      // Arrow-key roving selection inside radiogroup
+      els.personaGrid.addEventListener('keydown', (e) => {
+        const idx = PERSONAS.findIndex((p) => p.id === state.personaId);
+        let nextIdx = -1;
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+          nextIdx = (idx + 1) % PERSONAS.length;
+        } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+          nextIdx = (idx - 1 + PERSONAS.length) % PERSONAS.length;
+        }
+        if (nextIdx !== -1) {
+          e.preventDefault();
+          selectPersona(PERSONAS[nextIdx].id);
+          const nextBtn = els.personaGrid.querySelector(`[data-persona-id="${PERSONAS[nextIdx].id}"]`);
+          if (nextBtn) nextBtn.focus();
+        }
+      });
+
+      els.intentPills.addEventListener('click', (e) => {
+        const pill = e.target.closest('[data-intent-id]');
+        if (!pill) return;
+        const id = pill.dataset.intentId;
+        if (state.selectedIntents.has(id)) state.selectedIntents.delete(id);
+        else state.selectedIntents.add(id);
+        playTone(state.selectedIntents.has(id) ? 660 : 460, 0.04);
+        renderAll();
+      });
+
+      els.previewChecklist.addEventListener('click', (e) => {
+        const btn = e.target.closest('.task-toggle');
+        if (!btn) return;
+        const key = btn.dataset.taskKey;
+        if (state.checkedTasks.has(key)) state.checkedTasks.delete(key);
+        else state.checkedTasks.add(key);
+        playTone(state.checkedTasks.has(key) ? 720 : 440, 0.04);
+        renderAll();
+      });
+
+      els.btnLaunchWorkspace.addEventListener('click', openProvisionModal);
+      els.btnCloseModal.addEventListener('click', closeProvisionModal);
+      els.btnModalDone.addEventListener('click', closeProvisionModal);
+      els.provisionModal.addEventListener('click', (e) => {
+        if (e.target === els.provisionModal) closeProvisionModal();
+      });
+
+      els.btnCopyManifest.addEventListener('click', copyManifestJson);
+      els.btnModalCopy.addEventListener('click', copyManifestJson);
+
+      els.btnReset.addEventListener('click', () => {
+        selectPersona('designer');
+        showToast('Onboarding reset to Product Designer defaults');
+      });
+
+      els.soundToggleBtn.addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        els.soundToggleBtn.setAttribute('aria-pressed', String(state.soundEnabled));
+        els.soundIconWrap.innerHTML = `<i data-lucide="${state.soundEnabled ? 'volume-2' : 'volume-x'}" class="w-4 h-4" aria-hidden="true"></i>`;
+        if (window.lucide) {
+          window.lucide.createIcons({ nodes: [els.soundIconWrap] });
+        }
+        if (state.soundEnabled) playTone(620, 0.05);
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !els.provisionModal.classList.contains('hidden')) {
+          e.preventDefault();
+          closeProvisionModal();
+          return;
+        }
+        const tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : '';
+        if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.metaKey || e.ctrlKey || e.altKey) {
+          return;
+        }
+        if (e.key >= '1' && e.key <= '4') {
+          const p = PERSONAS[Number(e.key) - 1];
+          if (p) selectPersona(p.id);
+        } else if (e.key.toLowerCase() === 'c') {
+          const sel = window.getSelection ? window.getSelection().toString() : '';
+          if (!sel) {
+            e.preventDefault();
+            copyManifestJson();
+          }
+        } else if (e.key.toLowerCase() === 'r') {
+          e.preventDefault();
+          els.btnReset.click();
+        }
+      });
+
+      if (window.lucide) {
+        window.lucide.createIcons();
+      }
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
