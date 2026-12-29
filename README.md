@@ -83,7 +83,8 @@ Every daily challenge is executed under four core engineering pillars:
 | **062** | **Workout of the Day & Split Timer Studio** | Health & Fitness / Coaching | [Day 062 Prototype](./day-062-workout-timer/index.html) | ✅ Completed |
 | **063** | **Best Of & Curated Collection Studio** | Curation / Discovery | [Day 063 Prototype](./day-063-best-of/index.html) | ✅ Completed |
 | **064** | **Select User Type & Role Onboarding Studio** | Onboarding / Access | [Day 064 Prototype](./day-064-select-user-type/index.html) | ✅ Completed |
-| **065** | Notes Widget & Quick Capture Studio | Productivity / Writing | *Upcoming* | ⏳ Queued |
+| **065** | **Notes Widget & Quick Capture Studio** | Productivity / Writing | [Day 065 Prototype](./day-065-notes-widget/index.html) | ✅ Completed |
+| **066** | Statistics & Performance Telemetry Studio | Data Visualization / Analytics | *Upcoming* | ⏳ Queued |
 
 ---
 

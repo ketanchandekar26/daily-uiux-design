@@ -1,0 +1,1260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Day 065 — Notes Widget &amp; Quick Capture Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
+    :root {
+      color-scheme: dark;
+    }
+
+    body {
+      background-color: #070a12;
+      color: #f8fafc;
+      font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.4);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.25);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.45);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-teal-400/30 selection:text-teal-100">
+  <!-- Skip Link -->
+  <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-teal-400 focus:text-slate-950 focus:font-semibold focus:shadow-lg">
+    Skip to Notes &amp; Quick Capture Studio
+  </a>
+
+  <!-- Live Screen Reader Announcer -->
+  <div id="sr-announcer" aria-live="polite" aria-atomic="true" class="sr-only"></div>
+
+  <!-- Sticky Header -->
+  <header class="sticky top-0 z-30 border-b border-white/10 bg-slate-950/90 backdrop-blur-xl">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-teal-400/20 to-amber-400/20 border border-teal-400/35 flex items-center justify-center shrink-0">
+          <i data-lucide="notebook-pen" class="w-4 h-4 text-teal-300" aria-hidden="true"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-teal-400/15 text-teal-300 border border-teal-400/25 shrink-0">
+              Day 065
+            </span>
+            <h1 class="text-sm sm:text-base font-bold text-slate-100 truncate">
+              Notes Widget &amp; Quick Capture Studio
+            </h1>
+          </div>
+          <p class="hidden sm:block text-xs text-slate-400 truncate">
+            Zero-Friction Thought Capture, Interactive Card Checklists &amp; Local Scratchpad Sync
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs tabular-nums">
+          <span class="text-slate-400">Notes:</span>
+          <span id="header-note-count" class="font-mono font-bold text-teal-300">5</span>
+          <span class="text-white/20">|</span>
+          <span class="text-emerald-300 font-mono text-[11px] flex items-center gap-1">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            Saved locally
+          </span>
+        </div>
+
+        <button
+          id="btn-new-note-focus"
+          type="button"
+          title="Jump to quick note capture (Shortcut: N)"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-teal-400 hover:bg-teal-300 text-slate-950 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-300"
+        >
+          <i data-lucide="plus" class="w-3.5 h-3.5" aria-hidden="true"></i>
+          <span class="hidden sm:inline">Quick Capture</span>
+          <kbd class="hidden sm:inline-block px-1 py-0.5 text-[10px] font-mono rounded bg-slate-950/20 text-slate-950">N</kbd>
+        </button>
+
+        <button
+          id="btn-reset-samples"
+          type="button"
+          title="Restore starter sample notes"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400"
+        >
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5" aria-hidden="true"></i>
+          <span class="sr-only sm:not-sr-only">Samples</span>
+        </button>
+
+        <button
+          id="sound-toggle-btn"
+          type="button"
+          aria-pressed="true"
+          title="Toggle subtle tactile audio feedback"
+          class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400"
+        >
+          <span id="sound-icon-wrap" class="flex items-center justify-center">
+            <i data-lucide="volume-2" class="w-4 h-4" aria-hidden="true"></i>
+          </span>
+          <span class="sr-only">Toggle tactile sound</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workbench -->
+  <main id="main-content" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <!-- Left Column: Quick Capture + Filter Bar + Pinboard Cards -->
+    <section aria-label="Quick capture and searchable notes pinboard" class="lg:col-span-7 space-y-5">
+      <!-- 1. Instant Quick-Capture Widget -->
+      <form id="capture-form" class="rounded-2xl bg-slate-900/90 border border-white/10 p-4 sm:p-5 shadow-xl space-y-3" novalidate>
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-teal-300 flex items-center gap-1.5">
+            <i data-lucide="zap" class="w-3.5 h-3.5" aria-hidden="true"></i>
+            Instant Capture
+          </span>
+          <span class="text-[11px] font-mono text-slate-400">Ctrl/Cmd + Enter to save</span>
+        </div>
+
+        <div class="space-y-2.5">
+          <label for="quick-capture-title" class="sr-only">Quick note title</label>
+          <input
+            id="quick-capture-title"
+            type="text"
+            placeholder="Title (optional — auto-derived from first line)..."
+            autocomplete="off"
+            class="w-full px-3.5 py-2 rounded-xl bg-slate-950/90 border border-white/10 text-xs sm:text-sm font-semibold text-slate-100 placeholder:font-normal placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400"
+          >
+
+          <label for="quick-capture-body" class="sr-only">Note content or checklist lines</label>
+          <textarea
+            id="quick-capture-body"
+            rows="2"
+            placeholder="Capture an idea, UX observation, or prefix lines with '- ' for instant tasks (Press N)..."
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/90 border border-white/15 text-xs sm:text-sm text-slate-100 placeholder:text-slate-500 resize-y focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400"
+          ></textarea>
+        </div>
+
+        <!-- Capture Tags, Color Dots, Pin & Submit -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <label for="capture-tag-select" class="sr-only">Note category tag</label>
+            <select
+              id="capture-tag-select"
+              class="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-white/15 text-xs font-medium text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400"
+            >
+              <option value="Idea">Idea</option>
+              <option value="UX Critique">UX Critique</option>
+              <option value="Engineering">Engineering</option>
+              <option value="Action List">Action List</option>
+            </select>
+
+            <div id="capture-color-dots" role="radiogroup" aria-label="Note color accent" class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-white/5 border border-white/10">
+              <!-- Populated dynamically -->
+            </div>
+
+            <button
+              id="btn-capture-pin"
+              type="button"
+              aria-pressed="false"
+              class="px-2.5 py-1.5 rounded-lg text-xs font-medium border bg-white/5 hover:bg-white/10 text-slate-300 border-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400"
+            >
+              Pin
+            </button>
+          </div>
+
+          <button
+            type="submit"
+            class="px-4 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-teal-400 hover:bg-teal-300 text-slate-950 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-300"
+          >
+            Save Note
+          </button>
+        </div>
+      </form>
+
+      <!-- Non-Destructive Undo Banner (Hidden until a note is deleted) -->
+      <div
+        id="undo-banner"
+        role="status"
+        aria-live="polite"
+        class="hidden rounded-xl px-4 py-2.5 bg-amber-500/15 border border-amber-400/35 flex items-center justify-between gap-3 text-xs"
+      >
+        <span id="undo-banner-text" class="text-amber-100 font-medium truncate">Note deleted.</span>
+        <button
+          id="btn-undo-delete"
+          type="button"
+          class="px-3 py-1 rounded-lg text-xs font-bold bg-amber-400 hover:bg-amber-300 text-slate-950 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+        >
+          Undo Delete
+        </button>
+      </div>
+
+      <!-- 2. Search, Category Tabs & Layout Toggle -->
+      <div class="rounded-2xl bg-slate-900/80 border border-white/10 p-4 space-y-3">
+        <div class="flex flex-wrap items-center gap-2.5 justify-between">
+          <div class="relative flex-1 min-w-[200px]">
+            <label for="search-notes" class="sr-only">Search notes</label>
+            <input
+              id="search-notes"
+              type="search"
+              placeholder="Filter notes by keyword, tag, or checklist task (Press /)..."
+              autocomplete="off"
+              class="w-full px-3.5 py-2 rounded-xl bg-slate-950/90 border border-white/15 text-xs sm:text-sm text-slate-100 placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400"
+            >
+          </div>
+
+          <div role="group" aria-label="Pinboard View Mode" class="inline-flex items-center rounded-xl bg-white/5 p-1 border border-white/10">
+            <button data-layout="grid" aria-pressed="true" type="button" class="layout-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-teal-400/20 text-teal-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400">Grid</button>
+            <button data-layout="list" aria-pressed="false" type="button" class="layout-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400">List</button>
+          </div>
+        </div>
+
+        <div id="filter-tabs" role="tablist" aria-label="Filter notes by category" class="flex flex-wrap gap-1.5">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <!-- 3. Interactive Notes Feed -->
+      <div id="notes-feed" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <!-- Populated dynamically via JS -->
+      </div>
+    </section>
+
+    <!-- Right Column: Focused Scratchpad Editor & Markdown/JSON Export -->
+    <aside aria-label="Focused scratchpad note editor" class="lg:col-span-5 lg:sticky lg:top-20 space-y-5">
+      <div id="editor-panel" class="rounded-2xl bg-slate-900/90 border border-white/10 overflow-hidden shadow-2xl">
+        <!-- Editor Top Bar -->
+        <div class="px-4 sm:px-5 py-3 border-b border-white/10 bg-slate-950/75 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span id="editor-color-dot" class="w-3 h-3 rounded-full bg-teal-400 shrink-0" aria-hidden="true"></span>
+            <span id="editor-status-label" class="text-xs font-semibold text-slate-200 truncate">Active Scratchpad</span>
+          </div>
+
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button
+              id="btn-editor-pin"
+              type="button"
+              aria-pressed="false"
+              title="Toggle pin status"
+              class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400"
+            >
+              Pin
+            </button>
+            <button
+              id="btn-editor-duplicate"
+              type="button"
+              title="Duplicate note"
+              class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400"
+            >
+              Clone
+            </button>
+            <button
+              id="btn-editor-delete"
+              type="button"
+              title="Delete note (with Undo option)"
+              class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 border border-rose-400/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
+            >
+              Delete
+            </button>
+          </div>
+        </div>
+
+        <!-- Editor Body -->
+        <div id="editor-form-wrap" class="p-4 sm:p-5 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <label for="editor-tag" class="sr-only">Active note category</label>
+            <select
+              id="editor-tag"
+              class="px-2.5 py-1 rounded-lg bg-slate-950 border border-white/15 text-xs font-medium text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400"
+            >
+              <option value="Idea">Idea</option>
+              <option value="UX Critique">UX Critique</option>
+              <option value="Engineering">Engineering</option>
+              <option value="Action List">Action List</option>
+            </select>
+
+            <span id="editor-updated-at" class="text-[11px] font-mono text-slate-400">Updated just now</span>
+          </div>
+
+          <div>
+            <label for="editor-title" class="sr-only">Note title</label>
+            <input
+              id="editor-title"
+              type="text"
+              placeholder="Untitled note..."
+              class="w-full px-3 py-2 rounded-xl bg-slate-950/80 border border-white/10 text-base font-bold text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400"
+            >
+          </div>
+
+          <div>
+            <label for="editor-body" class="sr-only">Note body</label>
+            <textarea
+              id="editor-body"
+              rows="6"
+              placeholder="Write detailed thoughts here..."
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/80 border border-white/10 text-xs sm:text-sm leading-relaxed text-slate-200 resize-y focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400"
+            ></textarea>
+          </div>
+
+          <!-- Interactive Checklist Sub-Module inside Active Note -->
+          <div class="pt-3 border-t border-white/10 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Action Checklist</span>
+              <span id="editor-task-ratio" class="text-[11px] font-mono text-teal-300 tabular-nums">0/0 done</span>
+            </div>
+
+            <div id="editor-tasks-list" class="space-y-1.5">
+              <!-- Populated dynamically -->
+            </div>
+
+            <form id="add-task-form" class="flex gap-2" novalidate>
+              <label for="new-task-input" class="sr-only">Add checklist task</label>
+              <input
+                id="new-task-input"
+                type="text"
+                placeholder="Add action task..."
+                autocomplete="off"
+                class="flex-1 px-3 py-1.5 rounded-lg bg-slate-950 border border-white/15 text-xs text-slate-100 placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400"
+              >
+              <button
+                type="submit"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/10 hover:bg-white/15 text-slate-100 border border-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400"
+              >
+                + Task
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Empty Editor Placeholder -->
+        <div id="editor-empty-state" class="hidden p-8 text-center space-y-2 text-xs text-slate-400">
+          <p>Select a note from the feed or capture a new note on the left to inspect &amp; edit.</p>
+        </div>
+
+        <!-- Word Telemetry & Export Footer -->
+        <div class="px-4 sm:px-5 py-3 border-t border-white/10 bg-slate-950/75 flex flex-wrap items-center justify-between gap-2">
+          <div id="editor-telemetry" class="text-[11px] font-mono text-slate-400 tabular-nums">
+            0 words &middot; 0 chars
+          </div>
+          <div class="flex items-center gap-2">
+            <button
+              id="btn-copy-md"
+              type="button"
+              title="Copy active note as clean Markdown (Shortcut: C)"
+              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-white/10 hover:bg-white/15 text-slate-100 border border-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400"
+            >
+              <span>Copy .MD</span>
+              <kbd class="px-1 rounded bg-black/30 text-[10px] font-mono text-slate-300">C</kbd>
+            </button>
+            <button
+              id="btn-download-md"
+              type="button"
+              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-teal-400 hover:bg-teal-300 text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-300"
+            >
+              Download .MD
+            </button>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Toast Notification -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900/95 border border-teal-400/40 text-xs font-medium text-slate-100 shadow-2xl backdrop-blur-md"
+  >
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-teal-300 shrink-0" aria-hidden="true"></i>
+    <span id="toast-message">Note saved</span>
+  </div>
+
+  <!-- Footer -->
+  <footer class="border-t border-white/10 bg-slate-950/80 backdrop-blur-md mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
+      <div class="flex items-center gap-2">
+        <span class="font-semibold text-slate-300">Day 065</span>
+        <span>&middot;</span>
+        <span>Local-First Quick Capture &amp; Checklist Notes Widget</span>
+      </div>
+      <div class="flex items-center gap-3 font-mono text-[11px]">
+        <span>Keys: <kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-300">N</kbd> New Note</span>
+        <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-300">/</kbd> Search</span>
+        <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-300">C</kbd> Copy Markdown</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const STORAGE_KEY = 'daily_ui_065_notes_v1';
+
+      function escapeHTML(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      // Subtle tactile audio
+      let audioCtx = null;
+      function playTone(freq = 560, duration = 0.045, level = 0.024) {
+        if (!state.soundEnabled) return;
+        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reduced) return;
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            audioCtx = new Ctx();
+          }
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+          gain.gain.setValueAtTime(level, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + duration);
+        } catch (_) {}
+      }
+
+      const ACCENT_COLORS = [
+        { id: 'teal', label: 'Teal', dotClass: 'bg-teal-400', borderClass: 'border-teal-400/35', badgeClass: 'bg-teal-400/15 text-teal-200 border-teal-400/30' },
+        { id: 'amber', label: 'Amber', dotClass: 'bg-amber-400', borderClass: 'border-amber-400/35', badgeClass: 'bg-amber-400/15 text-amber-200 border-amber-400/30' },
+        { id: 'sky', label: 'Sky', dotClass: 'bg-sky-400', borderClass: 'border-sky-400/35', badgeClass: 'bg-sky-400/15 text-sky-200 border-sky-400/30' },
+        { id: 'rose', label: 'Rose', dotClass: 'bg-rose-400', borderClass: 'border-rose-400/35', badgeClass: 'bg-rose-400/15 text-rose-200 border-rose-400/30' },
+        { id: 'violet', label: 'Violet', dotClass: 'bg-violet-400', borderClass: 'border-violet-400/35', badgeClass: 'bg-violet-400/15 text-violet-200 border-violet-400/30' }
+      ];
+
+      const FILTER_TABS = ['All', 'Pinned', 'Idea', 'UX Critique', 'Engineering', 'Action List'];
+
+      const SAMPLE_NOTES = [
+        {
+          id: 'note-1',
+          title: 'Checkout A11y & Focus Order Audit',
+          body: 'Verify that Skip Links, Error Summaries, and Coupon Discount live regions announce cleanly without stealing focus during validation.',
+          tag: 'UX Critique',
+          color: 'teal',
+          pinned: true,
+          updatedLabel: 'Today, 07:02',
+          tasks: [
+            { text: 'Test Escape dismissal on receipt modal', done: true },
+            { text: 'Verify tabular-nums on dynamic totals', done: true },
+            { text: 'Audit high-contrast focus outlines', done: false }
+          ]
+        },
+        {
+          id: 'note-2',
+          title: 'OKLCH Scale Generation Formula',
+          body: 'Stepping L from 0.97 down to 0.22 while scaling Chroma symmetrically prevents muddy yellows and preserves WCAG contrast predictability.',
+          tag: 'Engineering',
+          color: 'sky',
+          pinned: true,
+          updatedLabel: 'Yesterday',
+          tasks: []
+        },
+        {
+          id: 'note-3',
+          title: 'Weekly UI/UX Polish Sprint',
+          body: 'Wrap micro-interactions cleanly inside prefers-reduced-motion checks and keep keyboard shortcuts safely ignored inside editable inputs.',
+          tag: 'Action List',
+          color: 'amber',
+          pinned: false,
+          updatedLabel: 'Dec 27',
+          tasks: [
+            { text: 'Guard Space shortcut on focused buttons', done: true },
+            { text: 'Keep Lucide swaps inside span wrappers', done: false }
+          ]
+        },
+        {
+          id: 'note-4',
+          title: 'Radial Progress Ring Geometry',
+          body: 'Use stroke-dasharray = 2 * pi * r rotated -90deg around viewBox center so countdown rings anchor cleanly at 12 o’clock.',
+          tag: 'Idea',
+          color: 'violet',
+          pinned: false,
+          updatedLabel: 'Dec 26',
+          tasks: []
+        },
+        {
+          id: 'note-5',
+          title: 'Edge Case: Non-Destructive Delete',
+          body: 'Never show scary confirmation dialogs for casual note deletion when a reversible 1-click Undo banner eliminates frustration faster.',
+          tag: 'UX Critique',
+          color: 'rose',
+          pinned: false,
+          updatedLabel: 'Dec 25',
+          tasks: []
+        }
+      ];
+
+      function loadNotesFromStorage() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+          }
+        } catch (_) {}
+        return SAMPLE_NOTES.map((n) => ({ ...n, tasks: n.tasks.map((t) => ({ ...t })) }));
+      }
+
+      function persistNotes() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.notes));
+        } catch (_) {}
+      }
+
+      const state = {
+        notes: loadNotesFromStorage(),
+        activeNoteId: null,
+        filterTab: 'All',
+        query: '',
+        layout: 'grid',
+        captureColor: 'teal',
+        capturePinned: false,
+        lastDeleted: null,
+        soundEnabled: true
+      };
+      state.activeNoteId = state.notes[0] ? state.notes[0].id : null;
+
+      const els = {
+        headerNoteCount: document.getElementById('header-note-count'),
+        btnNewNoteFocus: document.getElementById('btn-new-note-focus'),
+        btnResetSamples: document.getElementById('btn-reset-samples'),
+        soundToggleBtn: document.getElementById('sound-toggle-btn'),
+        soundIconWrap: document.getElementById('sound-icon-wrap'),
+        captureForm: document.getElementById('capture-form'),
+        quickCaptureTitle: document.getElementById('quick-capture-title'),
+        quickCaptureBody: document.getElementById('quick-capture-body'),
+        captureTagSelect: document.getElementById('capture-tag-select'),
+        captureColorDots: document.getElementById('capture-color-dots'),
+        btnCapturePin: document.getElementById('btn-capture-pin'),
+        undoBanner: document.getElementById('undo-banner'),
+        undoBannerText: document.getElementById('undo-banner-text'),
+        btnUndoDelete: document.getElementById('btn-undo-delete'),
+        searchNotes: document.getElementById('search-notes'),
+        filterTabs: document.getElementById('filter-tabs'),
+        notesFeed: document.getElementById('notes-feed'),
+        editorColorDot: document.getElementById('editor-color-dot'),
+        editorStatusLabel: document.getElementById('editor-status-label'),
+        btnEditorPin: document.getElementById('btn-editor-pin'),
+        btnEditorDuplicate: document.getElementById('btn-editor-duplicate'),
+        btnEditorDelete: document.getElementById('btn-editor-delete'),
+        editorFormWrap: document.getElementById('editor-form-wrap'),
+        editorEmptyState: document.getElementById('editor-empty-state'),
+        editorTag: document.getElementById('editor-tag'),
+        editorUpdatedAt: document.getElementById('editor-updated-at'),
+        editorTitle: document.getElementById('editor-title'),
+        editorBody: document.getElementById('editor-body'),
+        editorTaskRatio: document.getElementById('editor-task-ratio'),
+        editorTasksList: document.getElementById('editor-tasks-list'),
+        addTaskForm: document.getElementById('add-task-form'),
+        newTaskInput: document.getElementById('new-task-input'),
+        editorTelemetry: document.getElementById('editor-telemetry'),
+        btnCopyMd: document.getElementById('btn-copy-md'),
+        btnDownloadMd: document.getElementById('btn-download-md'),
+        srAnnouncer: document.getElementById('sr-announcer'),
+        toast: document.getElementById('toast'),
+        toastMessage: document.getElementById('toast-message')
+      };
+
+      let toastTimer = null;
+      let undoTimer = null;
+      function showToast(msg) {
+        els.toastMessage.textContent = msg;
+        els.srAnnouncer.textContent = msg;
+        els.toast.classList.remove('opacity-0', 'translate-y-2');
+        els.toast.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          els.toast.classList.remove('opacity-100', 'translate-y-0');
+          els.toast.classList.add('opacity-0', 'translate-y-2');
+        }, 2100);
+      }
+
+      function getColorMeta(colorId) {
+        return ACCENT_COLORS.find((c) => c.id === colorId) || ACCENT_COLORS[0];
+      }
+
+      function nowTimeLabel() {
+        const d = new Date();
+        return `Today, ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      }
+
+      function getFilteredNotes() {
+        const q = state.query.trim().toLowerCase();
+        return state.notes
+          .filter((n) => {
+            if (state.filterTab === 'Pinned' && !n.pinned) return false;
+            if (state.filterTab !== 'All' && state.filterTab !== 'Pinned' && n.tag !== state.filterTab) return false;
+            if (!q) return true;
+            const taskMatch = (n.tasks || []).some((t) => t.text.toLowerCase().includes(q));
+            return (
+              n.title.toLowerCase().includes(q) ||
+              n.body.toLowerCase().includes(q) ||
+              n.tag.toLowerCase().includes(q) ||
+              taskMatch
+            );
+          })
+          .sort((a, b) => Number(b.pinned) - Number(a.pinned));
+      }
+
+      function renderCaptureColorDots() {
+        els.captureColorDots.innerHTML = ACCENT_COLORS.map((c) => {
+          const active = c.id === state.captureColor;
+          return `
+            <button
+              type="button"
+              role="radio"
+              aria-checked="${active}"
+              aria-label="${escapeHTML(c.label)} accent"
+              data-cap-color="${escapeHTML(c.id)}"
+              class="cap-color-btn w-4 h-4 rounded-full ${c.dotClass} transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+                active ? 'ring-2 ring-white ring-offset-2 ring-offset-slate-900 scale-110' : 'opacity-70 hover:opacity-100'
+              }"
+            ></button>
+          `;
+        }).join('');
+
+        els.btnCapturePin.setAttribute('aria-pressed', String(state.capturePinned));
+        els.btnCapturePin.className = `px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400 ${
+          state.capturePinned
+            ? 'bg-amber-400/20 text-amber-200 border-amber-400/40'
+            : 'bg-white/5 hover:bg-white/10 text-slate-300 border-white/10'
+        }`;
+        els.btnCapturePin.textContent = state.capturePinned ? 'Pinned ★' : 'Pin';
+      }
+
+      function renderFilterControls() {
+        els.headerNoteCount.textContent = String(state.notes.length);
+
+        document.querySelectorAll('.layout-btn').forEach((btn) => {
+          const active = btn.dataset.layout === state.layout;
+          btn.setAttribute('aria-pressed', String(active));
+          btn.className = `layout-btn px-2.5 py-1 rounded-lg text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400 ${
+            active ? 'bg-teal-400/20 text-teal-200' : 'text-slate-400 hover:text-slate-200'
+          }`;
+        });
+
+        els.filterTabs.innerHTML = FILTER_TABS.map((tab) => {
+          const active = tab === state.filterTab;
+          const count = tab === 'All'
+            ? state.notes.length
+            : tab === 'Pinned'
+              ? state.notes.filter((n) => n.pinned).length
+              : state.notes.filter((n) => n.tag === tab).length;
+          return `
+            <button
+              type="button"
+              role="tab"
+              aria-selected="${active}"
+              data-filter-tab="${escapeHTML(tab)}"
+              class="filter-tab px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400 ${
+                active
+                  ? 'bg-teal-400 text-slate-950 border-teal-300 font-semibold'
+                  : 'bg-white/5 hover:bg-white/10 text-slate-300 border-white/10'
+              }"
+            >${escapeHTML(tab)} <span class="font-mono text-[10px] opacity-75">(${count})</span></button>
+          `;
+        }).join('');
+      }
+
+      function renderNotesFeed() {
+        const list = getFilteredNotes();
+        els.notesFeed.className = state.layout === 'grid'
+          ? 'grid grid-cols-1 sm:grid-cols-2 gap-3.5'
+          : 'grid grid-cols-1 gap-2.5';
+
+        if (list.length === 0) {
+          els.notesFeed.innerHTML = `
+            <div class="sm:col-span-2 rounded-2xl p-8 border border-dashed border-white/15 bg-slate-900/50 text-center space-y-2">
+              <p class="text-sm font-medium text-slate-300">No notes match your active filter.</p>
+              <button id="btn-clear-search" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-teal-400/20 text-teal-200 border border-teal-400/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400">
+                Show All Notes
+              </button>
+            </div>
+          `;
+          return;
+        }
+
+        els.notesFeed.innerHTML = list.map((note) => {
+          const color = getColorMeta(note.color);
+          const isActive = note.id === state.activeNoteId;
+          const totalTasks = (note.tasks || []).length;
+          const doneTasks = (note.tasks || []).filter((t) => t.done).length;
+          const pct = totalTasks > 0 ? Math.round((doneTasks / totalTasks) * 100) : 0;
+
+          return `
+            <article class="rounded-2xl p-4 border transition-all flex flex-col justify-between gap-3 ${
+              isActive
+                ? `bg-slate-900 ${color.borderClass} ring-2 ring-teal-400/50 shadow-xl`
+                : 'bg-slate-900/80 hover:bg-slate-900 border-white/10'
+            }">
+              <div class="space-y-2.5">
+                <!-- Card Meta Row -->
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <span class="w-2.5 h-2.5 rounded-full ${color.dotClass} shrink-0" aria-hidden="true"></span>
+                    <span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold border ${color.badgeClass} truncate">
+                      ${escapeHTML(note.tag)}
+                    </span>
+                  </div>
+
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      data-card-pin="${escapeHTML(note.id)}"
+                      aria-pressed="${note.pinned}"
+                      title="${note.pinned ? 'Unpin note' : 'Pin note to top'}"
+                      class="card-pin-btn px-1.5 py-0.5 rounded text-[11px] font-mono transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400 ${
+                        note.pinned ? 'bg-amber-400/20 text-amber-300' : 'text-slate-500 hover:text-slate-200 hover:bg-white/5'
+                      }"
+                    >${note.pinned ? '★' : '☆'}</button>
+                    <button
+                      type="button"
+                      data-card-delete="${escapeHTML(note.id)}"
+                      aria-label="Delete note ${escapeHTML(note.title || 'Untitled')}"
+                      title="Delete note"
+                      class="card-delete-btn px-1.5 py-0.5 rounded text-[11px] text-slate-500 hover:text-rose-300 hover:bg-white/5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
+                    >&times;</button>
+                  </div>
+                </div>
+
+                <!-- Clickable Title & Preview -->
+                <button
+                  type="button"
+                  data-select-note="${escapeHTML(note.id)}"
+                  class="select-note-btn w-full text-left space-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400 rounded"
+                >
+                  <h2 class="text-sm font-bold text-slate-100 truncate">${escapeHTML(note.title || 'Untitled Note')}</h2>
+                  <p class="text-xs text-slate-300 leading-relaxed line-clamp-3">${escapeHTML(note.body || 'Empty scratchpad...')}</p>
+                </button>
+
+                <!-- Inline Interactive Checkboxes (max 3 shown on card) -->
+                ${totalTasks > 0 ? `
+                  <div class="pt-1 space-y-1.5">
+                    <div class="space-y-1">
+                      ${note.tasks.slice(0, 3).map((t, idx) => `
+                        <button
+                          type="button"
+                          data-card-task="${escapeHTML(note.id)}:${idx}"
+                          aria-pressed="${t.done}"
+                          class="card-task-btn w-full text-left flex items-center gap-2 text-[11px] py-0.5 rounded hover:bg-white/5 px-1 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-teal-400"
+                        >
+                          <span class="w-3.5 h-3.5 rounded border flex items-center justify-center text-[9px] font-bold shrink-0 ${
+                            t.done ? 'bg-teal-400 text-slate-950 border-teal-300' : 'border-white/25 text-transparent'
+                          }">✓</span>
+                          <span class="truncate ${t.done ? 'line-through text-slate-500' : 'text-slate-200'}">${escapeHTML(t.text)}</span>
+                        </button>
+                      `).join('')}
+                    </div>
+                    <div class="flex items-center gap-2 text-[10px] font-mono text-slate-400 tabular-nums">
+                      <div class="h-1 flex-1 rounded-full bg-white/10 overflow-hidden">
+                        <div class="h-full bg-teal-400 transition-all" style="width: ${pct}%;"></div>
+                      </div>
+                      <span>${doneTasks}/${totalTasks}</span>
+                    </div>
+                  </div>
+                ` : ''}
+              </div>
+
+              <!-- Footer Timestamp & Edit Cue -->
+              <div class="pt-2 border-t border-white/10 flex items-center justify-between text-[10px] font-mono text-slate-400">
+                <span>${escapeHTML(note.updatedLabel)}</span>
+                <button
+                  type="button"
+                  data-select-note="${escapeHTML(note.id)}"
+                  class="select-note-btn text-teal-300 hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-teal-400 rounded"
+                >${isActive ? 'Editing' : 'Open →'}</button>
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+
+      function renderEditor(skipInputs = false) {
+        const note = state.notes.find((n) => n.id === state.activeNoteId);
+        if (!note) {
+          els.editorFormWrap.classList.add('hidden');
+          els.editorEmptyState.classList.remove('hidden');
+          els.editorTelemetry.textContent = '0 words · 0 chars';
+          return;
+        }
+
+        els.editorFormWrap.classList.remove('hidden');
+        els.editorEmptyState.classList.add('hidden');
+
+        const color = getColorMeta(note.color);
+        els.editorColorDot.className = `w-3 h-3 rounded-full ${color.dotClass} shrink-0`;
+        els.editorStatusLabel.textContent = note.title ? note.title : 'Untitled Scratchpad';
+        els.editorTag.value = note.tag;
+        els.editorUpdatedAt.textContent = note.updatedLabel;
+
+        els.btnEditorPin.setAttribute('aria-pressed', String(note.pinned));
+        els.btnEditorPin.textContent = note.pinned ? 'Pinned ★' : 'Pin';
+        els.btnEditorPin.className = `px-2.5 py-1 rounded-lg text-[11px] font-semibold border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400 ${
+          note.pinned ? 'bg-amber-400/20 text-amber-200 border-amber-400/40' : 'bg-white/5 hover:bg-white/10 text-slate-300 border-white/10'
+        }`;
+
+        if (!skipInputs && document.activeElement !== els.editorTitle) {
+          els.editorTitle.value = note.title;
+        }
+        if (!skipInputs && document.activeElement !== els.editorBody) {
+          els.editorBody.value = note.body;
+        }
+
+        // Tasks
+        const tasks = note.tasks || [];
+        const doneCount = tasks.filter((t) => t.done).length;
+        els.editorTaskRatio.textContent = `${doneCount}/${tasks.length} done`;
+        els.editorTasksList.innerHTML = tasks.map((t, idx) => `
+          <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-950/75 border border-white/10 text-xs">
+            <button
+              type="button"
+              data-editor-task="${idx}"
+              aria-pressed="${t.done}"
+              class="ed-task-btn flex items-center gap-2 flex-1 text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-teal-400 rounded"
+            >
+              <span class="w-4 h-4 rounded border flex items-center justify-center text-[10px] font-bold shrink-0 ${
+                t.done ? 'bg-teal-400 text-slate-950 border-teal-300' : 'border-white/25 text-transparent'
+              }">✓</span>
+              <span class="${t.done ? 'line-through text-slate-500' : 'text-slate-200'}">${escapeHTML(t.text)}</span>
+            </button>
+            <button
+              type="button"
+              data-rm-task="${idx}"
+              aria-label="Remove task ${escapeHTML(t.text)}"
+              class="rm-task-btn text-slate-500 hover:text-rose-300 px-1 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-rose-400 rounded"
+            >&times;</button>
+          </div>
+        `).join('');
+
+        // Word & Char Telemetry
+        const combined = `${note.title} ${note.body}`.trim();
+        const words = combined ? combined.split(/\s+/).length : 0;
+        const chars = note.body.length;
+        els.editorTelemetry.textContent = `${words} words · ${chars} chars`;
+      }
+
+      function renderAll(skipEditorInputs = false) {
+        renderCaptureColorDots();
+        renderFilterControls();
+        renderNotesFeed();
+        renderEditor(skipEditorInputs);
+        persistNotes();
+      }
+
+      function noteToMarkdown(note) {
+        const lines = [
+          `# ${note.title || 'Untitled Note'}`,
+          `> Tag: ${note.tag} | Updated: ${note.updatedLabel}`,
+          ''
+        ];
+        if (note.body) lines.push(note.body, '');
+        if (note.tasks && note.tasks.length > 0) {
+          lines.push('## Checklist');
+          note.tasks.forEach((t) => {
+            lines.push(`- [${t.done ? 'x' : ' '}] ${t.text}`);
+          });
+        }
+        return lines.join('\n');
+      }
+
+      function deleteNoteWithUndo(noteId) {
+        const idx = state.notes.findIndex((n) => n.id === noteId);
+        if (idx === -1) return;
+        const [removed] = state.notes.splice(idx, 1);
+        state.lastDeleted = { note: removed, index: idx };
+
+        if (state.activeNoteId === noteId) {
+          state.activeNoteId = state.notes[0] ? state.notes[0].id : null;
+        }
+
+        els.undoBannerText.textContent = `Deleted "${removed.title || 'Untitled Note'}".`;
+        els.undoBanner.classList.remove('hidden');
+        clearTimeout(undoTimer);
+        undoTimer = setTimeout(() => {
+          els.undoBanner.classList.add('hidden');
+          state.lastDeleted = null;
+        }, 6500);
+
+        playTone(400, 0.05);
+        renderAll();
+      }
+
+      // ---- Event Listeners ----
+      els.captureForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const rawTitle = els.quickCaptureTitle.value.trim();
+        const rawBody = els.quickCaptureBody.value.trim();
+        if (!rawTitle && !rawBody) {
+          showToast('Type a title or note content first');
+          return;
+        }
+
+        // Parse '- ' bullet lines cleanly into checklist tasks
+        const lines = rawBody.split('\n');
+        const tasks = [];
+        const proseLines = [];
+        lines.forEach((ln) => {
+          const trimmed = ln.trim();
+          if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
+            const taskTxt = trimmed.slice(2).trim();
+            if (taskTxt) tasks.push({ text: taskTxt, done: false });
+          } else {
+            proseLines.push(ln);
+          }
+        });
+
+        const derivedTitle = rawTitle || (proseLines[0] ? proseLines[0].slice(0, 44) : tasks[0] ? 'Checklist Note' : 'Quick Note');
+        const newNote = {
+          id: `note-${Date.now()}`,
+          title: derivedTitle,
+          body: proseLines.join('\n').trim() || (tasks.length > 0 ? `${tasks.length} captured action items.` : ''),
+          tag: els.captureTagSelect.value,
+          color: state.captureColor,
+          pinned: state.capturePinned,
+          updatedLabel: nowTimeLabel(),
+          tasks
+        };
+
+        state.notes.unshift(newNote);
+        state.activeNoteId = newNote.id;
+        els.quickCaptureTitle.value = '';
+        els.quickCaptureBody.value = '';
+        state.capturePinned = false;
+        playTone(720, 0.06);
+        renderAll();
+        showToast(`Captured "${newNote.title}"`);
+      });
+
+      els.quickCaptureBody.addEventListener('keydown', (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+          e.preventDefault();
+          els.captureForm.requestSubmit();
+        }
+      });
+
+      els.captureColorDots.addEventListener('click', (e) => {
+        const dot = e.target.closest('[data-cap-color]');
+        if (!dot) return;
+        state.captureColor = dot.dataset.capColor;
+        playTone(580, 0.035);
+        renderCaptureColorDots();
+      });
+
+      els.btnCapturePin.addEventListener('click', () => {
+        state.capturePinned = !state.capturePinned;
+        playTone(560, 0.04);
+        renderCaptureColorDots();
+      });
+
+      els.btnUndoDelete.addEventListener('click', () => {
+        if (!state.lastDeleted) return;
+        const { note, index } = state.lastDeleted;
+        const insertAt = Math.min(index, state.notes.length);
+        state.notes.splice(insertAt, 0, note);
+        state.activeNoteId = note.id;
+        state.lastDeleted = null;
+        clearTimeout(undoTimer);
+        els.undoBanner.classList.add('hidden');
+        playTone(680, 0.06);
+        renderAll();
+        showToast(`Restored "${note.title || 'Untitled Note'}"`);
+      });
+
+      els.searchNotes.addEventListener('input', (e) => {
+        state.query = e.target.value;
+        renderFilterControls();
+        renderNotesFeed();
+      });
+
+      document.querySelectorAll('.layout-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.layout = btn.dataset.layout;
+          playTone(540, 0.035);
+          renderFilterControls();
+          renderNotesFeed();
+        });
+      });
+
+      els.filterTabs.addEventListener('click', (e) => {
+        const tab = e.target.closest('[data-filter-tab]');
+        if (!tab) return;
+        state.filterTab = tab.dataset.filterTab;
+        playTone(540, 0.035);
+        renderFilterControls();
+        renderNotesFeed();
+      });
+
+      // Delegated Notes Feed Interactions
+      els.notesFeed.addEventListener('click', (e) => {
+        if (e.target.closest('#btn-clear-search')) {
+          state.filterTab = 'All';
+          state.query = '';
+          els.searchNotes.value = '';
+          renderAll();
+          return;
+        }
+        const pinBtn = e.target.closest('.card-pin-btn');
+        if (pinBtn) {
+          const note = state.notes.find((n) => n.id === pinBtn.dataset.cardPin);
+          if (note) {
+            note.pinned = !note.pinned;
+            playTone(note.pinned ? 660 : 440, 0.04);
+            renderAll();
+          }
+          return;
+        }
+        const delBtn = e.target.closest('.card-delete-btn');
+        if (delBtn) {
+          deleteNoteWithUndo(delBtn.dataset.cardDelete);
+          return;
+        }
+        const taskBtn = e.target.closest('.card-task-btn');
+        if (taskBtn) {
+          const [noteId, idxStr] = taskBtn.dataset.cardTask.split(':');
+          const note = state.notes.find((n) => n.id === noteId);
+          const idx = Number(idxStr);
+          if (note && note.tasks && note.tasks[idx]) {
+            note.tasks[idx].done = !note.tasks[idx].done;
+            note.updatedLabel = nowTimeLabel();
+            playTone(note.tasks[idx].done ? 700 : 460, 0.04);
+            renderAll();
+          }
+          return;
+        }
+        const selBtn = e.target.closest('.select-note-btn');
+        if (selBtn) {
+          state.activeNoteId = selBtn.dataset.selectNote;
+          playTone(560, 0.035);
+          renderAll();
+        }
+      });
+
+      // Right Scratchpad Live Editing (never resets active cursor)
+      els.editorTitle.addEventListener('input', (e) => {
+        const note = state.notes.find((n) => n.id === state.activeNoteId);
+        if (!note) return;
+        note.title = e.target.value;
+        note.updatedLabel = nowTimeLabel();
+        renderAll(true);
+      });
+
+      els.editorBody.addEventListener('input', (e) => {
+        const note = state.notes.find((n) => n.id === state.activeNoteId);
+        if (!note) return;
+        note.body = e.target.value;
+        note.updatedLabel = nowTimeLabel();
+        renderAll(true);
+      });
+
+      els.editorTag.addEventListener('change', (e) => {
+        const note = state.notes.find((n) => n.id === state.activeNoteId);
+        if (!note) return;
+        note.tag = e.target.value;
+        note.updatedLabel = nowTimeLabel();
+        playTone(540, 0.04);
+        renderAll();
+      });
+
+      els.btnEditorPin.addEventListener('click', () => {
+        const note = state.notes.find((n) => n.id === state.activeNoteId);
+        if (!note) return;
+        note.pinned = !note.pinned;
+        playTone(note.pinned ? 660 : 440, 0.04);
+        renderAll();
+      });
+
+      els.btnEditorDuplicate.addEventListener('click', () => {
+        const note = state.notes.find((n) => n.id === state.activeNoteId);
+        if (!note) return;
+        const copy = {
+          ...note,
+          id: `note-${Date.now()}`,
+          title: `${note.title || 'Untitled'} (Copy)`,
+          pinned: false,
+          updatedLabel: nowTimeLabel(),
+          tasks: (note.tasks || []).map((t) => ({ ...t }))
+        };
+        state.notes.unshift(copy);
+        state.activeNoteId = copy.id;
+        playTone(620, 0.05);
+        renderAll();
+        showToast('Duplicated note');
+      });
+
+      els.btnEditorDelete.addEventListener('click', () => {
+        if (state.activeNoteId) deleteNoteWithUndo(state.activeNoteId);
+      });
+
+      els.editorTasksList.addEventListener('click', (e) => {
+        const note = state.notes.find((n) => n.id === state.activeNoteId);
+        if (!note) return;
+        const toggleBtn = e.target.closest('.ed-task-btn');
+        if (toggleBtn) {
+          const idx = Number(toggleBtn.dataset.editorTask);
+          if (note.tasks[idx]) {
+            note.tasks[idx].done = !note.tasks[idx].done;
+            note.updatedLabel = nowTimeLabel();
+            playTone(note.tasks[idx].done ? 700 : 460, 0.04);
+            renderAll();
+          }
+          return;
+        }
+        const rmBtn = e.target.closest('.rm-task-btn');
+        if (rmBtn) {
+          const idx = Number(rmBtn.dataset.rmTask);
+          note.tasks.splice(idx, 1);
+          note.updatedLabel = nowTimeLabel();
+          playTone(430, 0.04);
+          renderAll();
+        }
+      });
+
+      els.addTaskForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const note = state.notes.find((n) => n.id === state.activeNoteId);
+        const text = els.newTaskInput.value.trim();
+        if (!note || !text) return;
+        note.tasks.push({ text, done: false });
+        note.updatedLabel = nowTimeLabel();
+        els.newTaskInput.value = '';
+        playTone(640, 0.045);
+        renderAll();
+      });
+
+      els.btnCopyMd.addEventListener('click', async () => {
+        const note = state.notes.find((n) => n.id === state.activeNoteId);
+        if (!note) return;
+        const md = noteToMarkdown(note);
+        try { await navigator.clipboard.writeText(md); } catch (_) {}
+        playTone(680, 0.05);
+        showToast(`Copied "${note.title || 'Note'}" as Markdown`);
+      });
+
+      els.btnDownloadMd.addEventListener('click', () => {
+        const note = state.notes.find((n) => n.id === state.activeNoteId);
+        if (!note) return;
+        const md = noteToMarkdown(note);
+        const slug = (note.title || 'note').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'note';
+        const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${slug}.md`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        playTone(740, 0.06);
+        showToast(`Downloaded ${slug}.md`);
+      });
+
+      els.btnNewNoteFocus.addEventListener('click', () => {
+        els.quickCaptureBody.focus();
+      });
+
+      els.btnResetSamples.addEventListener('click', () => {
+        state.notes = SAMPLE_NOTES.map((n) => ({ ...n, tasks: n.tasks.map((t) => ({ ...t })) }));
+        state.activeNoteId = state.notes[0].id;
+        state.filterTab = 'All';
+        state.query = '';
+        els.searchNotes.value = '';
+        els.undoBanner.classList.add('hidden');
+        playTone(480, 0.05);
+        renderAll();
+        showToast('Sample notes restored');
+      });
+
+      els.soundToggleBtn.addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        els.soundToggleBtn.setAttribute('aria-pressed', String(state.soundEnabled));
+        els.soundIconWrap.innerHTML = `<i data-lucide="${state.soundEnabled ? 'volume-2' : 'volume-x'}" class="w-4 h-4" aria-hidden="true"></i>`;
+        if (window.lucide) {
+          window.lucide.createIcons({ nodes: [els.soundIconWrap] });
+        }
+        if (state.soundEnabled) playTone(620, 0.05);
+      });
+
+      // Keyboard Shortcuts
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && (document.activeElement === els.searchNotes || document.activeElement === els.quickCaptureBody)) {
+          document.activeElement.blur();
+          return;
+        }
+        const tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : '';
+        if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.metaKey || e.ctrlKey || e.altKey) {
+          return;
+        }
+        if (e.key === '/') {
+          e.preventDefault();
+          els.searchNotes.focus();
+        } else if (e.key.toLowerCase() === 'n') {
+          e.preventDefault();
+          els.quickCaptureBody.focus();
+        } else if (e.key.toLowerCase() === 'c') {
+          const sel = window.getSelection ? window.getSelection().toString() : '';
+          if (!sel) {
+            e.preventDefault();
+            els.btnCopyMd.click();
+          }
+        }
+      });
+
+      if (window.lucide) {
+        window.lucide.createIcons();
+      }
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
