@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Day 066 — Statistics &amp; Performance Telemetry Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
+    :root {
+      color-scheme: dark;
+    }
+
+    body {
+      background-color: #070a12;
+      color: #f8fafc;
+      font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.4);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.25);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.45);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-violet-400/30 selection:text-violet-100">
+  <!-- Skip Link -->
+  <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-violet-400 focus:text-slate-950 focus:font-semibold focus:shadow-lg">
+    Skip to Statistics &amp; Telemetry Studio
+  </a>
+
+  <!-- Live Screen Reader Announcer -->
+  <div id="sr-announcer" aria-live="polite" aria-atomic="true" class="sr-only"></div>
+
+  <!-- Sticky Header -->
+  <header class="sticky top-0 z-30 border-b border-white/10 bg-slate-950/90 backdrop-blur-xl">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-violet-400/20 to-cyan-400/20 border border-violet-400/35 flex items-center justify-center shrink-0">
+          <i data-lucide="bar-chart-3" class="w-4 h-4 text-violet-300" aria-hidden="true"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-violet-400/15 text-violet-300 border border-violet-400/25 shrink-0">
+              Day 066
+            </span>
+            <h1 class="text-sm sm:text-base font-bold text-slate-100 truncate">
+              Statistics &amp; Performance Telemetry Studio
+            </h1>
+          </div>
+          <p class="hidden sm:block text-xs text-slate-400 truncate">
+            SVG Trend Scrubber, Prior-Period Baseline Overlay &amp; Endpoint SLA Analytics
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs tabular-nums">
+          <span class="w-2 h-2 rounded-full bg-emerald-400" aria-hidden="true"></span>
+          <span class="text-slate-300 font-medium">All Regions Nominal</span>
+          <span class="text-white/20">|</span>
+          <span id="header-window-pill" class="font-mono font-semibold text-violet-300">30D · All Traffic</span>
+        </div>
+
+        <button
+          id="btn-compare-period"
+          type="button"
+          aria-pressed="true"
+          title="Overlay prior period dashed baseline (Shortcut: P)"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-violet-400/15 text-violet-200 border border-violet-400/30 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+        >
+          <i data-lucide="git-compare-arrows" class="w-3.5 h-3.5" aria-hidden="true"></i>
+          <span class="hidden md:inline">Baseline</span>
+          <kbd class="hidden sm:inline-block px-1 py-0.5 text-[10px] font-mono rounded bg-violet-950/60 text-violet-300">P</kbd>
+        </button>
+
+        <button
+          id="btn-export-csv"
+          type="button"
+          title="Download telemetry report as CSV"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-violet-400 hover:bg-violet-300 text-slate-950 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300"
+        >
+          <i data-lucide="download" class="w-3.5 h-3.5" aria-hidden="true"></i>
+          <span class="hidden sm:inline">Export CSV</span>
+        </button>
+
+        <button
+          id="sound-toggle-btn"
+          type="button"
+          aria-pressed="true"
+          title="Toggle subtle tactile audio feedback"
+          class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+        >
+          <span id="sound-icon-wrap" class="flex items-center justify-center">
+            <i data-lucide="volume-2" class="w-4 h-4" aria-hidden="true"></i>
+          </span>
+          <span class="sr-only">Toggle tactile sound</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main id="main-content" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <!-- Filter Bar -->
+    <section aria-label="Telemetry time window and environment controls" class="rounded-2xl bg-slate-900/85 border border-white/10 p-4 flex flex-wrap items-center justify-between gap-3 shadow-xl">
+      <div class="flex flex-wrap items-center gap-3">
+        <!-- Time Range Tabs -->
+        <div role="tablist" aria-label="Time Horizon" class="inline-flex items-center gap-1 bg-white/5 p-1 rounded-xl border border-white/10">
+          <button role="tab" data-range="7d" aria-selected="false" type="button" class="range-tab px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400">7D <kbd class="ml-1 text-[10px] opacity-60">1</kbd></button>
+          <button role="tab" data-range="30d" aria-selected="true" type="button" class="range-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-violet-400/20 text-violet-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400">30D <kbd class="ml-1 text-[10px] opacity-60">2</kbd></button>
+          <button role="tab" data-range="90d" aria-selected="false" type="button" class="range-tab px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400">90D <kbd class="ml-1 text-[10px] opacity-60">3</kbd></button>
+        </div>
+
+        <!-- Environment Segment Selector -->
+        <div class="flex items-center gap-2">
+          <label for="select-segment" class="text-xs text-slate-400">Segment:</label>
+          <select
+            id="select-segment"
+            class="px-3 py-1.5 rounded-xl bg-slate-950 border border-white/15 text-xs font-medium text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+          >
+            <option value="all">All Production Traffic</option>
+            <option value="edge">Web Edge CDN</option>
+            <option value="api">API Core Gateways</option>
+            <option value="worker">Async Worker Queues</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Metric Focus Mode -->
+      <div role="radiogroup" aria-label="Chart Metric Series" class="inline-flex items-center gap-1 bg-white/5 p-1 rounded-xl border border-white/10">
+        <button role="radio" data-metric="requests" aria-checked="true" type="button" class="metric-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-violet-400 text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300">Throughput</button>
+        <button role="radio" data-metric="latency" aria-checked="false" type="button" class="metric-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400">P95 Latency</button>
+      </div>
+    </section>
+
+    <!-- 4 KPI Hero Cards with Inline Sparklines -->
+    <section aria-label="Key performance indicators" id="kpi-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      <!-- Populated dynamically -->
+    </section>
+
+    <!-- Primary Interactive SVG Telemetry Chart -->
+    <section aria-label="Interactive time series telemetry chart" class="rounded-2xl bg-slate-900/90 border border-white/10 p-4 sm:p-5 shadow-2xl space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 id="chart-heading" class="text-sm sm:text-base font-bold text-slate-100">
+            Throughput Velocity &amp; Period Comparison
+          </h2>
+          <p class="text-xs text-slate-400 mt-0.5">Hover, click, or use Left/Right arrows on points to inspect interval deltas</p>
+        </div>
+
+        <!-- Legend Pills -->
+        <div class="flex items-center gap-3 text-xs font-mono">
+          <span class="inline-flex items-center gap-1.5 text-slate-200">
+            <span class="w-3 h-1 rounded-full bg-violet-400"></span>
+            Current
+          </span>
+          <span id="legend-baseline" class="inline-flex items-center gap-1.5 text-slate-400">
+            <span class="w-3 h-0.5 border-t border-dashed border-slate-400"></span>
+            Prior Period
+          </span>
+        </div>
+      </div>
+
+      <!-- Active Inspected Interval Telemetry Bar (Keyboard + Mouse Friendly) -->
+      <div id="scrub-bar" class="rounded-xl px-4 py-2.5 bg-slate-950/85 border border-white/10 flex flex-wrap items-center justify-between gap-3 text-xs tabular-nums">
+        <div class="flex items-center gap-3">
+          <span id="scrub-date" class="font-mono font-bold text-violet-300">Interval #10</span>
+          <span id="scrub-value" class="font-mono font-extrabold text-slate-100 text-sm">184.2k req</span>
+          <span id="scrub-delta" class="px-2 py-0.5 rounded font-mono text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-400/25">+12.4% vs prior</span>
+        </div>
+        <div class="flex items-center gap-2 text-[11px] font-mono text-slate-400">
+          <button id="btn-scrub-prev" type="button" aria-label="Previous data interval" class="px-2 py-1 rounded bg-white/5 hover:bg-white/10 text-slate-200 border border-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400">&larr;</button>
+          <span id="scrub-index-label">12 / 12</span>
+          <button id="btn-scrub-next" type="button" aria-label="Next data interval" class="px-2 py-1 rounded bg-white/5 hover:bg-white/10 text-slate-200 border border-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400">&rarr;</button>
+        </div>
+      </div>
+
+      <!-- Pure Vector SVG Chart Stage -->
+      <div class="w-full overflow-x-auto">
+        <svg id="telemetry-svg" viewBox="0 0 760 280" class="w-full h-auto min-w-[540px] select-none" role="img" aria-labelledby="chart-heading">
+          <!-- Populated dynamically via JS -->
+        </svg>
+      </div>
+    </section>
+
+    <!-- Bottom Row: Status Code Distribution + Sortable Endpoint Table -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Left: Response Code & Edge Distribution -->
+      <section aria-label="Response status code distribution" class="lg:col-span-5 rounded-2xl bg-slate-900/85 border border-white/10 p-4 sm:p-5 shadow-xl space-y-4">
+        <div>
+          <h2 class="text-sm font-semibold text-slate-100 flex items-center gap-2">
+            <i data-lucide="pie-chart" class="w-4 h-4 text-violet-300" aria-hidden="true"></i>
+            Response &amp; Cache Breakdown
+          </h2>
+          <p class="text-xs text-slate-400 mt-0.5">Live HTTP class share within selected environment segment</p>
+        </div>
+
+        <div id="breakdown-bars" class="space-y-3">
+          <!-- Populated dynamically -->
+        </div>
+      </section>
+
+      <!-- Right: Sortable Top Endpoints SLA Table -->
+      <section aria-label="Top endpoints SLA breakdown" class="lg:col-span-7 rounded-2xl bg-slate-900/85 border border-white/10 overflow-hidden shadow-xl">
+        <div class="px-4 sm:px-5 py-3.5 border-b border-white/10 flex flex-wrap items-center justify-between gap-2 bg-slate-950/60">
+          <h2 class="text-sm font-semibold text-slate-100 flex items-center gap-2">
+            <i data-lucide="server" class="w-4 h-4 text-cyan-300" aria-hidden="true"></i>
+            Endpoint Latency &amp; Error Budget
+          </h2>
+          <span class="text-[11px] font-mono text-slate-400">Click column headers to sort</span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-white/10 bg-slate-950/40 text-slate-400 font-mono text-[11px]">
+                <th class="py-2.5 px-4 font-semibold">Route</th>
+                <th id="th-requests" aria-sort="descending" class="py-2.5 px-3 text-right">
+                  <button type="button" data-sort="requests" class="sort-btn inline-flex items-center gap-1 hover:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 rounded px-1">
+                    Requests <span class="sort-arrow text-violet-300">▼</span>
+                  </button>
+                </th>
+                <th id="th-p95" aria-sort="none" class="py-2.5 px-3 text-right">
+                  <button type="button" data-sort="p95" class="sort-btn inline-flex items-center gap-1 hover:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 rounded px-1">
+                    P95 (ms) <span class="sort-arrow text-slate-500">↕</span>
+                  </button>
+                </th>
+                <th id="th-err" aria-sort="none" class="py-2.5 px-4 text-right">
+                  <button type="button" data-sort="err" class="sort-btn inline-flex items-center gap-1 hover:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 rounded px-1">
+                    Error % <span class="sort-arrow text-slate-500">↕</span>
+                  </button>
+                </th>
+              </tr>
+            </thead>
+            <tbody id="endpoints-tbody" class="divide-y divide-white/10 tabular-nums">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Toast Notification -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900/95 border border-violet-400/40 text-xs font-medium text-slate-100 shadow-2xl backdrop-blur-md"
+  >
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-violet-300 shrink-0" aria-hidden="true"></i>
+    <span id="toast-message">Telemetry updated</span>
+  </div>
+
+  <!-- Footer -->
+  <footer class="border-t border-white/10 bg-slate-950/80 backdrop-blur-md mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
+      <div class="flex items-center gap-2">
+        <span class="font-semibold text-slate-300">Day 066</span>
+        <span>&middot;</span>
+        <span>Zero-Dependency Inline SVG Telemetry &amp; Baseline Engine</span>
+      </div>
+      <div class="flex items-center gap-3 font-mono text-[11px]">
+        <span>Keys: <kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-300">1–3</kbd> Horizon</span>
+        <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-300">P</kbd> Baseline</span>
+        <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-300">←/→</kbd> Scrub Point</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      'use strict';
+
+      function escapeHTML(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      // Subtle tactile Web Audio
+      let audioCtx = null;
+      function playTone(freq = 560, duration = 0.04, level = 0.022) {
+        if (!state.soundEnabled) return;
+        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reduced) return;
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            audioCtx = new Ctx();
+          }
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+          gain.gain.setValueAtTime(level, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + duration);
+        } catch (_) {}
+      }
+
+      // Deterministic multi-horizon datasets scaled cleanly by segment
+      const SEGMENT_CONFIG = {
+        all: { label: 'All Traffic', volScale: 1.0, latOffset: 0, cachePct: 94.2, avail: 99.98 },
+        edge: { label: 'Web Edge', volScale: 0.62, latOffset: -24, cachePct: 98.1, avail: 99.99 },
+        api: { label: 'API Core', volScale: 0.28, latOffset: 16, cachePct: 74.5, avail: 99.95 },
+        worker: { label: 'Workers', volScale: 0.10, latOffset: 42, cachePct: 61.0, avail: 99.92 }
+      };
+
+      const RANGE_BASE = {
+        '7d': {
+          labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+          req: [142, 168, 174, 189, 204, 158, 176],
+          reqPrior: [130, 148, 160, 166, 178, 152, 160],
+          lat: [68, 72, 65, 64, 78, 61, 63],
+          latPrior: [79, 82, 76, 75, 86, 70, 72]
+        },
+        '30d': {
+          labels: ['D01', 'D04', 'D07', 'D10', 'D13', 'D16', 'D19', 'D22', 'D25', 'D28', 'D30'],
+          req: [138, 149, 156, 172, 165, 184, 198, 212, 206, 224, 238],
+          reqPrior: [122, 134, 140, 146, 152, 158, 171, 180, 184, 192, 202],
+          lat: [78, 74, 72, 69, 73, 66, 62, 65, 59, 61, 58],
+          latPrior: [88, 86, 82, 81, 84, 79, 76, 77, 74, 73, 71]
+        },
+        '90d': {
+          labels: ['W1', 'W2', 'W3', 'W4', 'W5', 'W6', 'W7', 'W8', 'W9', 'W10', 'W11', 'W12'],
+          req: [118, 126, 135, 148, 142, 162, 174, 186, 192, 210, 218, 241],
+          reqPrior: [98, 105, 114, 122, 126, 134, 144, 152, 160, 170, 178, 189],
+          lat: [86, 82, 80, 76, 79, 72, 69, 67, 64, 62, 60, 58],
+          latPrior: [98, 95, 92, 90, 91, 88, 84, 82, 79, 77, 75, 73]
+        }
+      };
+
+      const BASE_ENDPOINTS = [
+        { route: '/v2/tokens/resolve', segment: 'api', requests: 642800, p95: 42, err: 0.02 },
+        { route: '/cdn/patterns/tile.svg', segment: 'edge', requests: 1120400, p95: 19, err: 0.00 },
+        { route: '/v2/checkout/apply-promo', segment: 'api', requests: 384100, p95: 76, err: 0.08 },
+        { route: '/v2/events/telemetry', segment: 'worker', requests: 294500, p95: 114, err: 0.14 },
+        { route: '/v2/auth/session-verify', segment: 'edge', requests: 518900, p95: 34, err: 0.01 }
+      ];
+
+      const state = {
+        range: '30d',
+        segment: 'all',
+        metric: 'requests',
+        compareBaseline: true,
+        scrubIdx: 10,
+        sortKey: 'requests',
+        sortDir: 'desc',
+        soundEnabled: true
+      };
+
+      const els = {
+        headerWindowPill: document.getElementById('header-window-pill'),
+        btnComparePeriod: document.getElementById('btn-compare-period'),
+        btnExportCsv: document.getElementById('btn-export-csv'),
+        selectSegment: document.getElementById('select-segment'),
+        kpiGrid: document.getElementById('kpi-grid'),
+        chartHeading: document.getElementById('chart-heading'),
+        legendBaseline: document.getElementById('legend-baseline'),
+        scrubDate: document.getElementById('scrub-date'),
+        scrubValue: document.getElementById('scrub-value'),
+        scrubDelta: document.getElementById('scrub-delta'),
+        btnScrubPrev: document.getElementById('btn-scrub-prev'),
+        btnScrubNext: document.getElementById('btn-scrub-next'),
+        scrubIndexLabel: document.getElementById('scrub-index-label'),
+        telemetrySvg: document.getElementById('telemetry-svg'),
+        breakdownBars: document.getElementById('breakdown-bars'),
+        endpointsTbody: document.getElementById('endpoints-tbody'),
+        soundToggleBtn: document.getElementById('sound-toggle-btn'),
+        soundIconWrap: document.getElementById('sound-icon-wrap'),
+        srAnnouncer: document.getElementById('sr-announcer'),
+        toast: document.getElementById('toast'),
+        toastMessage: document.getElementById('toast-message')
+      };
+
+      let toastTimer = null;
+      function showToast(msg) {
+        els.toastMessage.textContent = msg;
+        els.srAnnouncer.textContent = msg;
+        els.toast.classList.remove('opacity-0', 'translate-y-2');
+        els.toast.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          els.toast.classList.remove('opacity-100', 'translate-y-0');
+          els.toast.classList.add('opacity-0', 'translate-y-2');
+        }, 2100);
+      }
+
+      function getSeriesData() {
+        const seg = SEGMENT_CONFIG[state.segment] || SEGMENT_CONFIG.all;
+        const base = RANGE_BASE[state.range] || RANGE_BASE['30d'];
+        const scaleReq = seg.volScale;
+        const latShift = seg.latOffset;
+
+        const reqSeries = base.req.map((v) => Number((v * scaleReq).toFixed(1)));
+        const reqPrior = base.reqPrior.map((v) => Number((v * scaleReq).toFixed(1)));
+        const latSeries = base.lat.map((v) => Math.max(12, v + latShift));
+        const latPrior = base.latPrior.map((v) => Math.max(14, v + latShift));
+
+        return {
+          seg,
+          labels: base.labels,
+          reqSeries,
+          reqPrior,
+          latSeries,
+          latPrior
+        };
+      }
+
+      function buildSparklineSvg(values, strokeColor) {
+        const w = 88, h = 28;
+        const min = Math.min(...values);
+        const max = Math.max(...values);
+        const span = Math.max(1, max - min);
+        const pts = values.map((v, idx) => {
+          const x = (idx / Math.max(1, values.length - 1)) * w;
+          const y = h - 3 - ((v - min) / span) * (h - 6);
+          return `${x.toFixed(1)},${y.toFixed(1)}`;
+        }).join(' ');
+        return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true" class="shrink-0"><polyline fill="none" stroke="${strokeColor}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${pts}" /></svg>`;
+      }
+
+      function renderKpis(data) {
+        const lastReq = data.reqSeries[data.reqSeries.length - 1];
+        const prevReq = data.reqPrior[data.reqPrior.length - 1];
+        const reqDeltaPct = (((lastReq - prevReq) / Math.max(0.1, prevReq)) * 100).toFixed(1);
+
+        const avgLat = Math.round(data.latSeries.reduce((a, b) => a + b, 0) / data.latSeries.length);
+        const avgPrevLat = Math.round(data.latPrior.reduce((a, b) => a + b, 0) / data.latPrior.length);
+        const latDeltaPct = (((avgLat - avgPrevLat) / Math.max(1, avgPrevLat)) * 100).toFixed(1);
+
+        const totalReqMillions = (data.reqSeries.reduce((a, b) => a + b, 0) / 1000).toFixed(2);
+
+        const cards = [
+          {
+            label: 'Total Requests',
+            value: `${totalReqMillions}M`,
+            delta: `+${reqDeltaPct}%`,
+            good: true,
+            sub: 'vs prior period',
+            spark: buildSparklineSvg(data.reqSeries, '#a78bfa')
+          },
+          {
+            label: 'Avg P95 Latency',
+            value: `${avgLat} ms`,
+            delta: `${latDeltaPct}%`,
+            good: Number(latDeltaPct) <= 0,
+            sub: 'SLA target < 120 ms',
+            spark: buildSparklineSvg(data.latSeries, '#38bdf8')
+          },
+          {
+            label: 'Availability SLA',
+            value: `${data.seg.avail.toFixed(2)}%`,
+            delta: '99.9% target',
+            good: true,
+            sub: '0 critical incidents',
+            spark: buildSparklineSvg([99.94, 99.96, 99.97, 99.98, 99.98, 99.99, data.seg.avail], '#34d399')
+          },
+          {
+            label: 'Edge Cache Hit',
+            value: `${data.seg.cachePct.toFixed(1)}%`,
+            delta: '+1.8 pts',
+            good: true,
+            sub: 'Origin offload ratio',
+            spark: buildSparklineSvg([91.2, 92.4, 92.8, 93.1, 93.6, 93.9, data.seg.cachePct], '#fbbf24')
+          }
+        ];
+
+        els.kpiGrid.innerHTML = cards.map((c) => `
+          <article class="rounded-2xl bg-slate-900/85 border border-white/10 p-4 shadow-xl flex flex-col justify-between gap-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="text-xs font-medium text-slate-400">${escapeHTML(c.label)}</div>
+                <div class="text-2xl font-mono font-extrabold text-slate-100 tabular-nums mt-1">${escapeHTML(c.value)}</div>
+              </div>
+              ${c.spark}
+            </div>
+            <div class="flex items-center justify-between text-[11px] font-mono tabular-nums pt-2 border-t border-white/10">
+              <span class="px-1.5 py-0.5 rounded font-semibold ${
+                c.good
+                  ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/25'
+                  : 'bg-rose-500/15 text-rose-300 border border-rose-400/25'
+              }">${escapeHTML(c.delta)}</span>
+              <span class="text-slate-400">${escapeHTML(c.sub)}</span>
+            </div>
+          </article>
+        `).join('');
+      }
+
+      function renderChart(data) {
+        const isLatency = state.metric === 'latency';
+        const series = isLatency ? data.latSeries : data.reqSeries;
+        const prior = isLatency ? data.latPrior : data.reqPrior;
+        const unit = isLatency ? 'ms' : 'k req';
+        const accentHex = isLatency ? '#38bdf8' : '#a78bfa';
+
+        els.chartHeading.textContent = isLatency
+          ? 'P95 Response Latency & Baseline Comparison'
+          : 'Throughput Velocity & Period Comparison';
+        els.legendBaseline.classList.toggle('opacity-40', !state.compareBaseline);
+
+        if (state.scrubIdx >= series.length) state.scrubIdx = series.length - 1;
+        if (state.scrubIdx < 0) state.scrubIdx = 0;
+
+        // Scrub readout banner
+        const curVal = series[state.scrubIdx];
+        const prevVal = prior[state.scrubIdx];
+        const pctDiff = (((curVal - prevVal) / Math.max(0.1, prevVal)) * 100).toFixed(1);
+        const favorable = isLatency ? Number(pctDiff) <= 0 : Number(pctDiff) >= 0;
+
+        els.scrubDate.textContent = `${data.labels[state.scrubIdx]} (${state.range.toUpperCase()})`;
+        els.scrubValue.textContent = `${curVal} ${unit}`;
+        els.scrubDelta.textContent = `${Number(pctDiff) >= 0 ? '+' : ''}${pctDiff}% vs prior`;
+        els.scrubDelta.className = `px-2 py-0.5 rounded font-mono text-[11px] font-semibold border ${
+          favorable
+            ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/25'
+            : 'bg-amber-500/15 text-amber-300 border-amber-400/25'
+        }`;
+        els.scrubIndexLabel.textContent = `${state.scrubIdx + 1} / ${series.length}`;
+
+        // SVG Coordinate System
+        const svgW = 760, svgH = 280;
+        const padL = 54, padR = 24, padT = 22, padB = 34;
+        const plotW = svgW - padL - padR;
+        const plotH = svgH - padT - padB;
+
+        const allVals = state.compareBaseline ? [...series, ...prior] : [...series];
+        const rawMax = Math.max(...allVals);
+        const maxVal = Math.max(10, Math.ceil((rawMax * 1.15) / 10) * 10);
+
+        const toX = (i) => padL + (i / Math.max(1, series.length - 1)) * plotW;
+        const toY = (val) => padT + plotH - (val / maxVal) * plotH;
+
+        // Gridlines (4 horizontal ticks)
+        const gridLines = [0, 0.25, 0.5, 0.75, 1].map((t) => {
+          const val = Math.round(maxVal * t);
+          const y = toY(val).toFixed(1);
+          return `
+            <line x1="${padL}" y1="${y}" x2="${svgW - padR}" y2="${y}" stroke="rgba(148,163,184,0.14)" stroke-width="1" />
+            <text x="${padL - 8}" y="${Number(y) + 4}" text-anchor="end" fill="#94a3b8" font-size="11" font-family="JetBrains Mono, monospace">${val}</text>
+          `;
+        }).join('');
+
+        const mainPoints = series.map((v, i) => `${toX(i).toFixed(1)},${toY(v).toFixed(1)}`);
+        const areaPoints = `${padL},${padT + plotH} ${mainPoints.join(' ')} ${svgW - padR},${padT + plotH}`;
+        const priorPoints = prior.map((v, i) => `${toX(i).toFixed(1)},${toY(v).toFixed(1)}`).join(' ');
+
+        const xLabels = data.labels.map((lbl, i) => `
+          <text x="${toX(i).toFixed(1)}" y="${svgH - 10}" text-anchor="middle" fill="${i === state.scrubIdx ? '#e2e8f0' : '#64748b'}" font-size="11" font-weight="${i === state.scrubIdx ? '700' : '400'}" font-family="JetBrains Mono, monospace">${escapeHTML(lbl)}</text>
+        `).join('');
+
+        const activeX = toX(state.scrubIdx).toFixed(1);
+        const activeY = toY(curVal).toFixed(1);
+
+        const nodesSvg = series.map((v, i) => {
+          const cx = toX(i).toFixed(1);
+          const cy = toY(v).toFixed(1);
+          const active = i === state.scrubIdx;
+          return `
+            <g class="cursor-pointer chart-point-group" data-pt-idx="${i}">
+              <circle cx="${cx}" cy="${cy}" r="14" fill="transparent" />
+              <circle cx="${cx}" cy="${cy}" r="${active ? 6 : 3.5}" fill="${active ? '#ffffff' : accentHex}" stroke="${accentHex}" stroke-width="${active ? 2.5 : 1.5}" />
+            </g>
+          `;
+        }).join('');
+
+        els.telemetrySvg.innerHTML = `
+          <defs>
+            <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="${accentHex}" stop-opacity="0.32" />
+              <stop offset="100%" stop-color="${accentHex}" stop-opacity="0.01" />
+            </linearGradient>
+          </defs>
+          ${gridLines}
+          <line x1="${activeX}" y1="${padT}" x2="${activeX}" y2="${padT + plotH}" stroke="rgba(255,255,255,0.22)" stroke-width="1" stroke-dasharray="3 3" />
+          <polygon points="${areaPoints}" fill="url(#areaGrad)" />
+          ${state.compareBaseline ? `<polyline fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="5 5" points="${priorPoints}" opacity="0.7" />` : ''}
+          <polyline fill="none" stroke="${accentHex}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${mainPoints.join(' ')}" />
+          ${xLabels}
+          ${nodesSvg}
+          <circle cx="${activeX}" cy="${activeY}" r="10" fill="none" stroke="${accentHex}" stroke-opacity="0.35" stroke-width="2" pointer-events="none" />
+        `;
+      }
+
+      function renderBreakdown(data) {
+        const hitPct = data.seg.cachePct;
+        const err5xx = Number((100 - data.seg.avail).toFixed(2));
+        const rate429 = 0.42;
+        const origin2xx = Number(Math.max(0.5, 100 - hitPct - rate429 - err5xx).toFixed(2));
+
+        const rows = [
+          { label: '200 Edge Cache Hit', pct: hitPct.toFixed(1), bar: 'bg-emerald-400', note: 'Served at PoP' },
+          { label: '2xx Origin Pass-Through', pct: origin2xx.toFixed(2), bar: 'bg-sky-400', note: 'Dynamic compute' },
+          { label: '429 Rate Throttled', pct: rate429.toFixed(2), bar: 'bg-amber-400', note: 'Burst guard' },
+          { label: '5xx Upstream Error', pct: err5xx.toFixed(2), bar: 'bg-rose-400', note: 'Error budget burn' }
+        ];
+
+        els.breakdownBars.innerHTML = rows.map((r) => `
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs tabular-nums">
+              <span class="font-medium text-slate-200">${escapeHTML(r.label)}</span>
+              <div class="flex items-center gap-2 font-mono">
+                <span class="text-[11px] text-slate-400">${escapeHTML(r.note)}</span>
+                <span class="font-bold text-slate-100">${r.pct}%</span>
+              </div>
+            </div>
+            <div class="h-2 w-full rounded-full bg-white/10 overflow-hidden">
+              <div class="h-full rounded-full ${r.bar} transition-all duration-300" style="width: ${Math.min(100, Math.max(2, Number(r.pct)))}%;"></div>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      function renderEndpointsTable(data) {
+        const rangeMult = state.range === '7d' ? 0.25 : state.range === '90d' ? 3.0 : 1.0;
+        const rows = BASE_ENDPOINTS
+          .filter((ep) => state.segment === 'all' || ep.segment === state.segment)
+          .map((ep) => ({
+            ...ep,
+            scaledReq: Math.round(ep.requests * rangeMult),
+            scaledP95: Math.max(10, ep.p95 + Math.round(data.seg.latOffset * 0.4))
+          }))
+          .sort((a, b) => {
+            const keyMap = { requests: 'scaledReq', p95: 'scaledP95', err: 'err' };
+            const field = keyMap[state.sortKey] || 'scaledReq';
+            return state.sortDir === 'asc' ? a[field] - b[field] : b[field] - a[field];
+          });
+
+        // Update aria-sort headers cleanly
+        ['requests', 'p95', 'err'].forEach((k) => {
+          const th = document.getElementById(`th-${k}`);
+          if (!th) return;
+          const isSorted = state.sortKey === k;
+          th.setAttribute('aria-sort', isSorted ? (state.sortDir === 'asc' ? 'ascending' : 'descending') : 'none');
+          const arrow = th.querySelector('.sort-arrow');
+          if (arrow) {
+            arrow.textContent = isSorted ? (state.sortDir === 'asc' ? '▲' : '▼') : '↕';
+            arrow.className = `sort-arrow ${isSorted ? 'text-violet-300' : 'text-slate-500'}`;
+          }
+        });
+
+        els.endpointsTbody.innerHTML = rows.map((r) => `
+          <tr class="hover:bg-white/5 transition-colors">
+            <td class="py-2.5 px-4 font-mono text-slate-200 font-medium">${escapeHTML(r.route)}</td>
+            <td class="py-2.5 px-3 text-right font-mono text-slate-200">${r.scaledReq.toLocaleString()}</td>
+            <td class="py-2.5 px-3 text-right font-mono ${r.scaledP95 > 95 ? 'text-amber-300 font-semibold' : 'text-emerald-300'}">${r.scaledP95} ms</td>
+            <td class="py-2.5 px-4 text-right font-mono ${r.err >= 0.1 ? 'text-rose-300' : 'text-slate-300'}">${r.err.toFixed(2)}%</td>
+          </tr>
+        `).join('');
+      }
+
+      function renderControls(data) {
+        els.headerWindowPill.textContent = `${state.range.toUpperCase()} · ${data.seg.label}`;
+
+        document.querySelectorAll('.range-tab').forEach((tab) => {
+          const active = tab.dataset.range === state.range;
+          tab.setAttribute('aria-selected', String(active));
+          tab.className = `range-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 ${
+            active ? 'bg-violet-400/20 text-violet-200' : 'text-slate-400 hover:text-slate-200'
+          }`;
+        });
+
+        document.querySelectorAll('.metric-btn').forEach((btn) => {
+          const active = btn.dataset.metric === state.metric;
+          btn.setAttribute('aria-checked', String(active));
+          btn.className = `metric-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 ${
+            active ? 'bg-violet-400 text-slate-950' : 'text-slate-400 hover:text-slate-200'
+          }`;
+        });
+
+        els.btnComparePeriod.setAttribute('aria-pressed', String(state.compareBaseline));
+        els.btnComparePeriod.className = `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 ${
+          state.compareBaseline
+            ? 'bg-violet-400/15 text-violet-200 border-violet-400/30'
+            : 'bg-white/5 hover:bg-white/10 text-slate-300 border-white/10'
+        }`;
+      }
+
+      function renderAll() {
+        const data = getSeriesData();
+        renderControls(data);
+        renderKpis(data);
+        renderChart(data);
+        renderBreakdown(data);
+        renderEndpointsTable(data);
+      }
+
+      function downloadCsvReport() {
+        const data = getSeriesData();
+        const header = 'Interval,Throughput_K,Throughput_Prior_K,P95_Latency_ms,P95_Prior_ms';
+        const rows = data.labels.map((lbl, i) => `${lbl},${data.reqSeries[i]},${data.reqPrior[i]},${data.latSeries[i]},${data.latPrior[i]}`);
+        const csv = [header, ...rows].join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `telemetry-${state.segment}-${state.range}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        playTone(720, 0.055);
+        showToast(`Downloaded telemetry-${state.segment}-${state.range}.csv`);
+      }
+
+      // ---- Event Bindings ----
+      document.querySelectorAll('.range-tab').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          state.range = tab.dataset.range;
+          const len = RANGE_BASE[state.range].labels.length;
+          state.scrubIdx = len - 1;
+          playTone(580, 0.04);
+          renderAll();
+        });
+      });
+
+      els.selectSegment.addEventListener('change', (e) => {
+        state.segment = e.target.value;
+        playTone(540, 0.04);
+        renderAll();
+      });
+
+      document.querySelectorAll('.metric-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.metric = btn.dataset.metric;
+          playTone(620, 0.04);
+          renderAll();
+        });
+      });
+
+      els.btnComparePeriod.addEventListener('click', () => {
+        state.compareBaseline = !state.compareBaseline;
+        playTone(state.compareBaseline ? 660 : 460, 0.04);
+        renderAll();
+      });
+
+      els.telemetrySvg.addEventListener('click', (e) => {
+        const pt = e.target.closest('.chart-point-group');
+        if (!pt) return;
+        state.scrubIdx = Number(pt.dataset.ptIdx);
+        playTone(600, 0.03);
+        renderChart(getSeriesData());
+      });
+
+      els.telemetrySvg.addEventListener('mousemove', (e) => {
+        const pt = e.target.closest('.chart-point-group');
+        if (!pt) return;
+        const idx = Number(pt.dataset.ptIdx);
+        if (idx !== state.scrubIdx) {
+          state.scrubIdx = idx;
+          renderChart(getSeriesData());
+        }
+      });
+
+      els.btnScrubPrev.addEventListener('click', () => {
+        state.scrubIdx = Math.max(0, state.scrubIdx - 1);
+        playTone(520, 0.03);
+        renderChart(getSeriesData());
+      });
+
+      els.btnScrubNext.addEventListener('click', () => {
+        const len = RANGE_BASE[state.range].labels.length;
+        state.scrubIdx = Math.min(len - 1, state.scrubIdx + 1);
+        playTone(600, 0.03);
+        renderChart(getSeriesData());
+      });
+
+      document.querySelectorAll('.sort-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const key = btn.dataset.sort;
+          if (state.sortKey === key) {
+            state.sortDir = state.sortDir === 'desc' ? 'asc' : 'desc';
+          } else {
+            state.sortKey = key;
+            state.sortDir = 'desc';
+          }
+          playTone(540, 0.04);
+          renderEndpointsTable(getSeriesData());
+        });
+      });
+
+      els.btnExportCsv.addEventListener('click', downloadCsvReport);
+
+      els.soundToggleBtn.addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        els.soundToggleBtn.setAttribute('aria-pressed', String(state.soundEnabled));
+        els.soundIconWrap.innerHTML = `<i data-lucide="${state.soundEnabled ? 'volume-2' : 'volume-x'}" class="w-4 h-4" aria-hidden="true"></i>`;
+        if (window.lucide) {
+          window.lucide.createIcons({ nodes: [els.soundIconWrap] });
+        }
+        if (state.soundEnabled) playTone(620, 0.05);
+      });
+
+      // Global Keyboard Shortcuts
+      document.addEventListener('keydown', (e) => {
+        const tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : '';
+        if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.metaKey || e.ctrlKey || e.altKey) {
+          return;
+        }
+        if (e.key === '1') {
+          state.range = '7d';
+          state.scrubIdx = RANGE_BASE['7d'].labels.length - 1;
+          renderAll();
+        } else if (e.key === '2') {
+          state.range = '30d';
+          state.scrubIdx = RANGE_BASE['30d'].labels.length - 1;
+          renderAll();
+        } else if (e.key === '3') {
+          state.range = '90d';
+          state.scrubIdx = RANGE_BASE['90d'].labels.length - 1;
+          renderAll();
+        } else if (e.key.toLowerCase() === 'p') {
+          e.preventDefault();
+          els.btnComparePeriod.click();
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          els.btnScrubPrev.click();
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          els.btnScrubNext.click();
+        }
+      });
+
+      if (window.lucide) {
+        window.lucide.createIcons();
+      }
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
