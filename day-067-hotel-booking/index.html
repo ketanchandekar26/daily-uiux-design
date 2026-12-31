@@ -1,0 +1,1126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Day 067 — Hotel Booking &amp; Stay Comparison Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
+    :root {
+      color-scheme: dark;
+    }
+
+    body {
+      background-color: #070a12;
+      color: #f8fafc;
+      font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.4);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.25);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.45);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-amber-400/30 selection:text-amber-100">
+  <!-- Skip Link -->
+  <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-amber-400 focus:text-slate-950 focus:font-semibold focus:shadow-lg">
+    Skip to Hotel Booking Studio
+  </a>
+
+  <!-- Live Screen Reader Announcer -->
+  <div id="sr-announcer" aria-live="polite" aria-atomic="true" class="sr-only"></div>
+
+  <!-- Sticky Header -->
+  <header class="sticky top-0 z-30 border-b border-white/10 bg-slate-950/90 backdrop-blur-xl">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400/20 to-rose-400/20 border border-amber-400/35 flex items-center justify-center shrink-0">
+          <i data-lucide="building-2" class="w-4 h-4 text-amber-300" aria-hidden="true"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/25 shrink-0">
+              Day 067
+            </span>
+            <h1 class="text-sm sm:text-base font-bold text-slate-100 truncate">
+              Hotel Booking &amp; Stay Comparison Studio
+            </h1>
+          </div>
+          <p class="hidden sm:block text-xs text-slate-400 truncate">
+            Zero-Surprise All-In Pricing, Room Tier Selection &amp; Transparent Cancellation UX
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs tabular-nums">
+          <span class="text-slate-400">Trip:</span>
+          <span id="header-trip-pill" class="font-mono font-bold text-amber-300">3 nights · 2 guests</span>
+          <span class="text-white/20">|</span>
+          <span id="header-mode-pill" class="font-mono text-emerald-300">All-In Pricing</span>
+        </div>
+
+        <button
+          id="btn-toggle-allin"
+          type="button"
+          aria-pressed="true"
+          title="Switch between Per Night base rate and All-In Stay Total with taxes (Shortcut: T)"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-500/15 text-emerald-200 border border-emerald-400/35 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+        >
+          <i data-lucide="receipt" class="w-3.5 h-3.5" aria-hidden="true"></i>
+          <span class="hidden sm:inline" id="allin-btn-text">All-In Total</span>
+          <kbd class="hidden sm:inline-block px-1 py-0.5 text-[10px] font-mono rounded bg-black/30 text-emerald-300">T</kbd>
+        </button>
+
+        <button
+          id="btn-reset"
+          type="button"
+          title="Reset stay search and selection"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+        >
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5" aria-hidden="true"></i>
+          <span class="sr-only sm:not-sr-only">Reset</span>
+        </button>
+
+        <button
+          id="sound-toggle-btn"
+          type="button"
+          aria-pressed="true"
+          title="Toggle subtle tactile audio feedback"
+          class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+        >
+          <span id="sound-icon-wrap" class="flex items-center justify-center">
+            <i data-lucide="volume-2" class="w-4 h-4" aria-hidden="true"></i>
+          </span>
+          <span class="sr-only">Toggle tactile sound</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main id="main-content" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <!-- Top Search & Stay Controls -->
+    <section aria-label="Search destinations, nights, and amenity filters" class="rounded-2xl bg-slate-900/90 border border-white/10 p-4 sm:p-5 shadow-xl space-y-4">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-end">
+        <!-- Search Destination / Hotel -->
+        <div class="md:col-span-5 space-y-1.5">
+          <div class="flex items-center justify-between text-xs">
+            <label for="search-stays" class="font-medium text-slate-300">Destination or Property</label>
+            <kbd class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-white/5 text-slate-400 border border-white/10">/ to search</kbd>
+          </div>
+          <input
+            id="search-stays"
+            type="search"
+            placeholder="Kyoto, Zurich, Lisbon, Reykjavik, or property feature..."
+            autocomplete="off"
+            class="w-full px-3.5 py-2 rounded-xl bg-slate-950/90 border border-white/15 text-xs sm:text-sm text-slate-100 placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+          >
+        </div>
+
+        <!-- Nights Stepper -->
+        <div class="md:col-span-2 space-y-1.5">
+          <span class="block text-xs font-medium text-slate-300">Stay Duration</span>
+          <div class="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-slate-950/90 border border-white/15 tabular-nums">
+            <button id="btn-nights-dec" type="button" aria-label="Decrease nights" class="w-6 h-6 rounded-lg bg-white/5 hover:bg-white/15 text-slate-200 font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400">&minus;</button>
+            <span id="val-nights" class="text-xs sm:text-sm font-mono font-bold text-amber-300">3 nts</span>
+            <button id="btn-nights-inc" type="button" aria-label="Increase nights" class="w-6 h-6 rounded-lg bg-white/5 hover:bg-white/15 text-slate-200 font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400">+</button>
+          </div>
+        </div>
+
+        <!-- Guests Stepper -->
+        <div class="md:col-span-2 space-y-1.5">
+          <span class="block text-xs font-medium text-slate-300">Guests</span>
+          <div class="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-slate-950/90 border border-white/15 tabular-nums">
+            <button id="btn-guests-dec" type="button" aria-label="Decrease guests" class="w-6 h-6 rounded-lg bg-white/5 hover:bg-white/15 text-slate-200 font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400">&minus;</button>
+            <span id="val-guests" class="text-xs sm:text-sm font-mono font-bold text-slate-100">2 guests</span>
+            <button id="btn-guests-inc" type="button" aria-label="Increase guests" class="w-6 h-6 rounded-lg bg-white/5 hover:bg-white/15 text-slate-200 font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400">+</button>
+          </div>
+        </div>
+
+        <!-- Sort Select -->
+        <div class="md:col-span-3 space-y-1.5">
+          <label for="select-sort" class="block text-xs font-medium text-slate-300">Sort Results</label>
+          <select
+            id="select-sort"
+            class="w-full px-3 py-2 rounded-xl bg-slate-950/90 border border-white/15 text-xs sm:text-sm font-medium text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+          >
+            <option value="recommended">Recommended Match</option>
+            <option value="price-asc">Total Price: Low to High</option>
+            <option value="rating-desc">Highest Guest Rating</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Perk Filter Pills -->
+      <div class="pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
+        <div id="amenity-filters" class="flex flex-wrap gap-2">
+          <!-- Populated dynamically -->
+        </div>
+        <span id="results-count-label" class="text-xs font-mono text-slate-400 tabular-nums">Showing 4 curated stays</span>
+      </div>
+    </section>
+
+    <!-- Two-Column Stays Feed + Room & Honest Folio Reservation Panel -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Left: Stays Feed + Side-by-Side Comparison Matrix -->
+      <section aria-label="Available stays and comparison" class="lg:col-span-7 space-y-5">
+        <div id="stays-feed" class="space-y-3.5">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- Side-by-Side Compare Card -->
+        <div id="compare-panel" class="rounded-2xl bg-slate-900/90 border border-sky-400/30 p-4 sm:p-5 shadow-xl space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-sky-200 flex items-center gap-1.5">
+              <i data-lucide="columns-2" class="w-4 h-4" aria-hidden="true"></i>
+              Side-by-Side Stay Comparison
+            </h2>
+            <button id="btn-clear-compare" type="button" class="text-[11px] font-mono text-slate-400 hover:text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded px-1">
+              Clear
+            </button>
+          </div>
+          <div id="compare-body" class="text-xs text-slate-300">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Room Configurator, Honest Price Breakdown & Reserve Flow -->
+      <aside aria-label="Selected stay room configuration and price folio" class="lg:col-span-5 lg:sticky lg:top-20 space-y-5">
+        <div class="rounded-2xl bg-slate-900/90 border border-white/10 p-4 sm:p-5 shadow-2xl space-y-4">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <div id="folio-city" class="text-[11px] font-mono uppercase tracking-wider text-amber-300">Kyoto · Higashiyama</div>
+              <h2 id="folio-hotel-name" class="text-lg font-bold text-slate-100 mt-0.5">Kamo River Ryokan Suites</h2>
+            </div>
+            <span id="folio-score-badge" class="px-2.5 py-1 rounded-xl text-xs font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 tabular-nums shrink-0">
+              9.6
+            </span>
+          </div>
+
+          <!-- Room Tier Radio Selection -->
+          <div class="space-y-2 pt-2 border-t border-white/10">
+            <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">1. Choose Room Tier</div>
+            <div id="room-tier-list" role="radiogroup" aria-label="Room Tier Options" class="space-y-2">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+
+          <!-- Optional Breakfast Bundle Toggle (respects hotels with included breakfast) -->
+          <div class="pt-2 border-t border-white/10">
+            <button
+              id="btn-breakfast-bundle"
+              type="button"
+              aria-pressed="false"
+              class="w-full px-3.5 py-2.5 rounded-xl border text-left flex items-center justify-between gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 bg-white/5 hover:bg-white/10 border-white/10"
+            >
+              <div>
+                <div class="text-xs font-semibold text-slate-100">Artisanal Morning Breakfast</div>
+                <div id="breakfast-subcopy" class="text-[11px] text-slate-400">Add freshly brewed dining for +$24/night</div>
+              </div>
+              <span id="breakfast-badge" class="px-2 py-0.5 rounded text-[11px] font-mono font-semibold bg-white/10 text-slate-300">+$24/nt</span>
+            </button>
+          </div>
+
+          <!-- Honest Itemized Price Folio (Zero Drip Fees) -->
+          <div class="pt-3 border-t border-white/10 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">2. All-In Price Transparency</span>
+              <span class="text-[10px] font-mono text-emerald-300">0 hidden resort fees</span>
+            </div>
+
+            <dl id="folio-ledger" class="space-y-2 text-xs sm:text-sm tabular-nums pt-1">
+              <!-- Populated dynamically -->
+            </dl>
+          </div>
+
+          <!-- Cancellation Reassurance Strip -->
+          <div id="folio-cancel-box" class="rounded-xl p-3 bg-emerald-500/10 border border-emerald-400/25 flex items-center gap-2 text-xs text-emerald-200">
+            <i data-lucide="shield-check" class="w-4 h-4 shrink-0 text-emerald-300" aria-hidden="true"></i>
+            <span id="folio-cancel-text">Free cancellation until 48 hours before check-in.</span>
+          </div>
+
+          <!-- Primary CTA -->
+          <button
+            id="btn-reserve-stay"
+            type="button"
+            class="w-full py-3 px-4 rounded-xl text-sm font-bold bg-amber-400 hover:bg-amber-300 text-slate-950 shadow-lg shadow-amber-500/10 transition-colors flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+          >
+            <i data-lucide="calendar-check" class="w-4 h-4" aria-hidden="true"></i>
+            <span id="btn-reserve-label">Reserve Stay · $0.00 Total</span>
+          </button>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- Reservation Confirmation Dialog -->
+  <div
+    id="booking-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="booking-modal-title"
+    class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md"
+  >
+    <div class="w-full max-w-md rounded-2xl bg-slate-900 border border-amber-400/35 p-6 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-amber-400/15 border border-amber-400/35 flex items-center justify-center shrink-0">
+            <i data-lucide="check-circle-2" class="w-5 h-5 text-amber-300" aria-hidden="true"></i>
+          </div>
+          <div>
+            <h2 id="booking-modal-title" class="text-base font-bold text-slate-100">Reservation Held</h2>
+            <p class="text-xs text-slate-400 font-mono">Conf #STAY-067-4920</p>
+          </div>
+        </div>
+        <button
+          id="btn-close-modal"
+          type="button"
+          aria-label="Close booking confirmation"
+          class="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+        >&times;</button>
+      </div>
+
+      <div id="modal-itinerary-box" class="rounded-xl bg-slate-950/90 border border-white/10 p-4 space-y-2 text-xs font-mono tabular-nums">
+        <!-- Populated dynamically -->
+      </div>
+
+      <div class="flex items-center gap-2.5 pt-1">
+        <button
+          id="btn-copy-itinerary"
+          type="button"
+          class="flex-1 py-2 px-3 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/15 text-slate-100 border border-white/15 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+        >
+          Copy Itinerary JSON
+        </button>
+        <button
+          id="btn-modal-done"
+          type="button"
+          class="flex-1 py-2 px-3 rounded-xl text-xs font-semibold bg-amber-400 hover:bg-amber-300 text-slate-950 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+        >
+          Continue Browsing
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900/95 border border-amber-400/40 text-xs font-medium text-slate-100 shadow-2xl backdrop-blur-md"
+  >
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-amber-300 shrink-0" aria-hidden="true"></i>
+    <span id="toast-message">Updated booking details</span>
+  </div>
+
+  <!-- Footer -->
+  <footer class="border-t border-white/10 bg-slate-950/80 backdrop-blur-md mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
+      <div class="flex items-center gap-2">
+        <span class="font-semibold text-slate-300">Day 067</span>
+        <span>&middot;</span>
+        <span>Transparent Hospitality Search &amp; Anti-Drip Pricing UX</span>
+      </div>
+      <div class="flex items-center gap-3 font-mono text-[11px]">
+        <span>Keys: <kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-300">/</kbd> Search</span>
+        <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-300">T</kbd> Toggle All-In Total</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      'use strict';
+
+      function escapeHTML(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function fmtMoney(n) {
+        return `$${Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      }
+
+      // Tactile Web Audio
+      let audioCtx = null;
+      function playTone(freq = 560, duration = 0.045, level = 0.022) {
+        if (!state.soundEnabled) return;
+        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reduced) return;
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            audioCtx = new Ctx();
+          }
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+          gain.gain.setValueAtTime(level, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + duration);
+        } catch (_) {}
+      }
+
+      const AMENITY_FILTERS = [
+        { id: 'freeCancel', label: 'Free Cancellation' },
+        { id: 'breakfast', label: 'Breakfast Included' },
+        { id: 'workspace', label: 'Verified Work Wi-Fi' },
+        { id: 'scenic', label: 'Scenic View' }
+      ];
+
+      const ROOM_TIERS = [
+        { id: 'standard', name: 'Architectural Standard', desc: 'Queen bed, rain shower, acoustic glazing', upgradePerNight: 0 },
+        { id: 'deluxe', name: 'Corner Terrace Suite', desc: 'King bed, private balcony, espresso bar', upgradePerNight: 65 },
+        { id: 'loft', name: 'Panoramic Loft Residence', desc: 'Dual aspect skyline, soaking tub, late checkout', upgradePerNight: 120 }
+      ];
+
+      const HOTELS = [
+        {
+          id: 'kamo-ryokan',
+          name: 'Kamo River Ryokan Suites',
+          city: 'Kyoto · Higashiyama',
+          walkScore: '96/100 Walk',
+          rating: 9.6,
+          reviews: 412,
+          baseNightly: 215,
+          cityTaxPerNight: 12,
+          freeCancel: true,
+          cancelPolicy: 'Free cancellation until 48 hours before check-in.',
+          breakfastIncluded: true,
+          workspace: false,
+          scenic: true,
+          swatchBg: 'from-amber-500/20 to-rose-500/15',
+          highlights: ['Cedar Thermal Bath', 'Riverfront Tea Deck', 'Breakfast Included'],
+          description: 'Quiet hinoki wood suites steps from philosopher’s path with morning kaiseki dining.'
+        },
+        {
+          id: 'baur-zurich',
+          name: 'Baur Lakeside Boutique Hotel',
+          city: 'Zurich · Enge Promenade',
+          walkScore: '94/100 Walk',
+          rating: 9.3,
+          reviews: 289,
+          baseNightly: 248,
+          cityTaxPerNight: 16,
+          freeCancel: true,
+          cancelPolicy: 'Free cancellation up to 24 hours prior to arrival.',
+          breakfastIncluded: false,
+          workspace: true,
+          scenic: true,
+          swatchBg: 'from-sky-500/20 to-indigo-500/15',
+          highlights: ['1 Gbps Fiber + Herman Miller', 'Tram Pass Included', 'Lake Zurich Views'],
+          description: 'Swiss minimalist suites engineered for executive deep work beside the lake promenade.'
+        },
+        {
+          id: 'alfama-lisbon',
+          name: 'Alfama Limestone Terraces',
+          city: 'Lisbon · Historic Hilltop',
+          walkScore: '92/100 Walk',
+          rating: 9.1,
+          reviews: 534,
+          baseNightly: 168,
+          cityTaxPerNight: 9,
+          freeCancel: true,
+          cancelPolicy: 'Free cancellation until 72 hours prior to check-in.',
+          breakfastIncluded: true,
+          workspace: true,
+          scenic: false,
+          swatchBg: 'from-orange-500/20 to-amber-500/15',
+          highlights: ['Rooftop Plunge Pool', 'Courtyard Espresso', 'Fiber Desk Suite'],
+          description: 'Restored 19th-century limestone townhouse overlooking terracotta rooftops and tile lanes.'
+        },
+        {
+          id: 'aurora-reykjavik',
+          name: 'Hafnarfjordur Aurora Glass Lodge',
+          city: 'Reykjavik · Fjord Coast',
+          walkScore: '78/100 Walk',
+          rating: 9.5,
+          reviews: 196,
+          baseNightly: 274,
+          cityTaxPerNight: 14,
+          freeCancel: false,
+          cancelPolicy: 'Non-refundable seasonal aurora rate (50% credit reschedule eligible).',
+          breakfastIncluded: false,
+          workspace: true,
+          scenic: true,
+          swatchBg: 'from-emerald-500/20 to-cyan-500/15',
+          highlights: ['Geothermal Hot Pool', 'Heated Skylight', 'EV Charger'],
+          description: 'Triple-glazed coastal cabins calibrated for crisp northern lights viewing and geothermal warmth.'
+        }
+      ];
+
+      const TAX_RATE = 0.12;
+
+      const state = {
+        query: '',
+        nights: 3,
+        guests: 2,
+        sort: 'recommended',
+        showAllIn: true,
+        filters: new Set(),
+        selectedHotelId: 'kamo-ryokan',
+        selectedRoomId: 'standard',
+        addBreakfast: false,
+        compareIds: ['kamo-ryokan', 'alfama-lisbon'],
+        soundEnabled: true,
+        lastFocusBeforeModal: null
+      };
+
+      const els = {
+        headerTripPill: document.getElementById('header-trip-pill'),
+        headerModePill: document.getElementById('header-mode-pill'),
+        btnToggleAllin: document.getElementById('btn-toggle-allin'),
+        allinBtnText: document.getElementById('allin-btn-text'),
+        btnReset: document.getElementById('btn-reset'),
+        searchStays: document.getElementById('search-stays'),
+        btnNightsDec: document.getElementById('btn-nights-dec'),
+        btnNightsInc: document.getElementById('btn-nights-inc'),
+        valNights: document.getElementById('val-nights'),
+        btnGuestsDec: document.getElementById('btn-guests-dec'),
+        btnGuestsInc: document.getElementById('btn-guests-inc'),
+        valGuests: document.getElementById('val-guests'),
+        selectSort: document.getElementById('select-sort'),
+        amenityFilters: document.getElementById('amenity-filters'),
+        resultsCountLabel: document.getElementById('results-count-label'),
+        staysFeed: document.getElementById('stays-feed'),
+        compareBody: document.getElementById('compare-body'),
+        btnClearCompare: document.getElementById('btn-clear-compare'),
+        folioCity: document.getElementById('folio-city'),
+        folioHotelName: document.getElementById('folio-hotel-name'),
+        folioScoreBadge: document.getElementById('folio-score-badge'),
+        roomTierList: document.getElementById('room-tier-list'),
+        btnBreakfastBundle: document.getElementById('btn-breakfast-bundle'),
+        breakfastSubcopy: document.getElementById('breakfast-subcopy'),
+        breakfastBadge: document.getElementById('breakfast-badge'),
+        folioLedger: document.getElementById('folio-ledger'),
+        folioCancelBox: document.getElementById('folio-cancel-box'),
+        folioCancelText: document.getElementById('folio-cancel-text'),
+        btnReserveStay: document.getElementById('btn-reserve-stay'),
+        btnReserveLabel: document.getElementById('btn-reserve-label'),
+        bookingModal: document.getElementById('booking-modal'),
+        modalItineraryBox: document.getElementById('modal-itinerary-box'),
+        btnCloseModal: document.getElementById('btn-close-modal'),
+        btnCopyItinerary: document.getElementById('btn-copy-itinerary'),
+        btnModalDone: document.getElementById('btn-modal-done'),
+        soundToggleBtn: document.getElementById('sound-toggle-btn'),
+        soundIconWrap: document.getElementById('sound-icon-wrap'),
+        srAnnouncer: document.getElementById('sr-announcer'),
+        toast: document.getElementById('toast'),
+        toastMessage: document.getElementById('toast-message')
+      };
+
+      let toastTimer = null;
+      function showToast(msg) {
+        els.toastMessage.textContent = msg;
+        els.srAnnouncer.textContent = msg;
+        els.toast.classList.remove('opacity-0', 'translate-y-2');
+        els.toast.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          els.toast.classList.remove('opacity-100', 'translate-y-0');
+          els.toast.classList.add('opacity-0', 'translate-y-2');
+        }, 2100);
+      }
+
+      function computePricing(hotel, roomId = 'standard', includeBreakfastAddon = false) {
+        const room = ROOM_TIERS.find((r) => r.id === roomId) || ROOM_TIERS[0];
+        const extraGuestFee = Math.max(0, state.guests - 2) * 25;
+        const breakfastCostPerNight = !hotel.breakfastIncluded && includeBreakfastAddon ? 24 : 0;
+        const nightlyRate = hotel.baseNightly + room.upgradePerNight + extraGuestFee + breakfastCostPerNight;
+        const roomSubtotal = nightlyRate * state.nights;
+        const occupancyTax = roomSubtotal * TAX_RATE;
+        const municipalLevy = hotel.cityTaxPerNight * state.nights;
+        const allInTotal = roomSubtotal + occupancyTax + municipalLevy;
+        return {
+          room,
+          nightlyRate,
+          roomSubtotal,
+          occupancyTax,
+          municipalLevy,
+          allInTotal,
+          extraGuestFee,
+          breakfastCostPerNight
+        };
+      }
+
+      function getFilteredHotels() {
+        const q = state.query.trim().toLowerCase();
+        const items = HOTELS
+          .filter((h) => {
+            if (state.filters.has('freeCancel') && !h.freeCancel) return false;
+            if (state.filters.has('breakfast') && !h.breakfastIncluded) return false;
+            if (state.filters.has('workspace') && !h.workspace) return false;
+            if (state.filters.has('scenic') && !h.scenic) return false;
+            if (!q) return true;
+            return (
+              h.name.toLowerCase().includes(q) ||
+              h.city.toLowerCase().includes(q) ||
+              h.description.toLowerCase().includes(q) ||
+              h.highlights.some((tag) => tag.toLowerCase().includes(q))
+            );
+          })
+          .map((h) => ({
+            ...h,
+            basePricing: computePricing(h, 'standard', false)
+          }));
+
+        if (state.sort === 'price-asc') {
+          items.sort((a, b) => a.basePricing.allInTotal - b.basePricing.allInTotal);
+        } else if (state.sort === 'rating-desc') {
+          items.sort((a, b) => b.rating - a.rating);
+        }
+        return items;
+      }
+
+      function renderControls() {
+        els.valNights.textContent = `${state.nights} nt${state.nights === 1 ? '' : 's'}`;
+        els.valGuests.textContent = `${state.guests} guest${state.guests === 1 ? '' : 's'}`;
+        els.headerTripPill.textContent = `${state.nights} night${state.nights === 1 ? '' : 's'} · ${state.guests} guest${state.guests === 1 ? '' : 's'}`;
+        els.headerModePill.textContent = state.showAllIn ? 'All-In Pricing' : 'Nightly Base';
+
+        els.btnToggleAllin.setAttribute('aria-pressed', String(state.showAllIn));
+        els.allinBtnText.textContent = state.showAllIn ? 'All-In Total' : 'Per Night';
+        els.btnToggleAllin.className = `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
+          state.showAllIn
+            ? 'bg-emerald-500/15 text-emerald-200 border-emerald-400/35'
+            : 'bg-white/5 hover:bg-white/10 text-slate-200 border-white/10'
+        }`;
+
+        els.amenityFilters.innerHTML = AMENITY_FILTERS.map((f) => {
+          const active = state.filters.has(f.id);
+          return `
+            <button
+              type="button"
+              aria-pressed="${active}"
+              data-filter-id="${escapeHTML(f.id)}"
+              class="amenity-pill px-3 py-1 rounded-full text-xs font-medium border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
+                active
+                  ? 'bg-amber-400 text-slate-950 border-amber-300 font-semibold'
+                  : 'bg-white/5 hover:bg-white/10 text-slate-300 border-white/10'
+              }"
+            >${active ? '✓ ' : ''}${escapeHTML(f.label)}</button>
+          `;
+        }).join('');
+      }
+
+      function renderStaysFeed(list) {
+        els.resultsCountLabel.textContent = `Showing ${list.length} of ${HOTELS.length} stays`;
+
+        if (list.length === 0) {
+          els.staysFeed.innerHTML = `
+            <div class="rounded-2xl p-8 border border-dashed border-white/15 bg-slate-900/50 text-center space-y-2.5">
+              <p class="text-sm font-medium text-slate-300">No properties match your destination search or amenity filters.</p>
+              <button id="btn-empty-reset" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-400/20 text-amber-200 border border-amber-400/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400">
+                Show All Stays
+              </button>
+            </div>
+          `;
+          return;
+        }
+
+        els.staysFeed.innerHTML = list.map((h) => {
+          const isSelected = h.id === state.selectedHotelId;
+          const isCompared = state.compareIds.includes(h.id);
+          const p = h.basePricing;
+          const primaryAmount = state.showAllIn ? fmtMoney(p.allInTotal) : fmtMoney(p.nightlyRate);
+          const primarySuffix = state.showAllIn ? `for ${state.nights} nights (incl. taxes)` : `/ night before tax`;
+          const secondaryLine = state.showAllIn
+            ? `${fmtMoney(p.nightlyRate)}/nt base rate`
+            : `${fmtMoney(p.allInTotal)} all-in total`;
+
+          return `
+            <article class="rounded-2xl p-4 sm:p-5 border transition-all ${
+              isSelected
+                ? 'bg-slate-900 border-amber-400/50 ring-2 ring-amber-400/35 shadow-xl'
+                : 'bg-slate-900/80 hover:bg-slate-900 border-white/10'
+            }">
+              <div class="flex flex-col sm:flex-row gap-4 justify-between">
+                <div class="space-y-2.5 min-w-0 flex-1">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="px-2 py-0.5 rounded-md text-[11px] font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-400/25 tabular-nums">
+                      ${h.rating.toFixed(1)} · ${h.reviews} reviews
+                    </span>
+                    <span class="text-xs font-mono text-slate-400">${escapeHTML(h.city)}</span>
+                    <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold border ${
+                      h.freeCancel
+                        ? 'bg-emerald-500/10 text-emerald-300 border-emerald-400/25'
+                        : 'bg-rose-500/10 text-rose-300 border-rose-400/25'
+                    }">${h.freeCancel ? 'Free Cancellation' : 'Flexible Credit Rate'}</span>
+                  </div>
+
+                  <div>
+                    <h3 class="text-base font-bold text-slate-100">${escapeHTML(h.name)}</h3>
+                    <p class="text-xs text-slate-300 leading-relaxed mt-1">${escapeHTML(h.description)}</p>
+                  </div>
+
+                  <div class="flex flex-wrap gap-1.5">
+                    ${h.highlights.map((tag) => `
+                      <span class="px-2 py-0.5 rounded-md text-[10px] font-medium bg-white/5 text-slate-300 border border-white/10">${escapeHTML(tag)}</span>
+                    `).join('')}
+                  </div>
+                </div>
+
+                <!-- Right Pricing & Actions -->
+                <div class="sm:w-48 sm:text-right flex sm:flex-col justify-between items-end gap-3 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-white/10">
+                  <div class="tabular-nums">
+                    <div class="text-xl font-mono font-extrabold text-slate-100">${primaryAmount}</div>
+                    <div class="text-[11px] text-slate-400">${escapeHTML(primarySuffix)}</div>
+                    <div class="text-[11px] font-mono text-amber-300 mt-0.5">${escapeHTML(secondaryLine)}</div>
+                  </div>
+
+                  <div class="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      data-compare-id="${escapeHTML(h.id)}"
+                      aria-pressed="${isCompared}"
+                      class="compare-stay-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+                        isCompared
+                          ? 'bg-sky-400/20 text-sky-200 border-sky-400/45'
+                          : 'bg-white/5 hover:bg-white/10 text-slate-300 border-white/10'
+                      }"
+                    >${isCompared ? 'Comparing' : 'Compare'}</button>
+
+                    <button
+                      type="button"
+                      data-select-hotel="${escapeHTML(h.id)}"
+                      class="select-stay-btn px-3 py-1.5 rounded-lg text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
+                        isSelected
+                          ? 'bg-amber-400 text-slate-950'
+                          : 'bg-white/10 hover:bg-white/15 text-slate-100 border border-white/15'
+                      }"
+                    >${isSelected ? 'Selected ✓' : 'Select Stay'}</button>
+                  </div>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+
+      function renderCompare() {
+        const items = state.compareIds
+          .map((id) => HOTELS.find((h) => h.id === id))
+          .filter(Boolean);
+
+        if (items.length === 0) {
+          els.compareBody.innerHTML = `<p class="text-slate-400 py-1">Click <strong class="text-slate-200">Compare</strong> on up to 2 properties to inspect true all-in totals side-by-side.</p>`;
+          return;
+        }
+        if (items.length === 1) {
+          els.compareBody.innerHTML = `<p class="text-slate-300 py-1">Selected <strong class="text-sky-200">${escapeHTML(items[0].name)}</strong>. Pick one more stay to compare totals &amp; policies.</p>`;
+          return;
+        }
+
+        const [a, b] = items;
+        const pa = computePricing(a, 'standard', false);
+        const pb = computePricing(b, 'standard', false);
+
+        const rows = [
+          { label: `${state.nights}n All-In Total`, va: fmtMoney(pa.allInTotal), vb: fmtMoney(pb.allInTotal), bestA: pa.allInTotal <= pb.allInTotal, bestB: pb.allInTotal < pa.allInTotal },
+          { label: 'Guest Score', va: a.rating.toFixed(1), vb: b.rating.toFixed(1), bestA: a.rating >= b.rating, bestB: b.rating > a.rating },
+          { label: 'Walkability', va: a.walkScore, vb: b.walkScore, bestA: false, bestB: false },
+          { label: 'Free Cancel', va: a.freeCancel ? 'Yes' : 'Credit Only', vb: b.freeCancel ? 'Yes' : 'Credit Only', bestA: a.freeCancel && !b.freeCancel, bestB: b.freeCancel && !a.freeCancel },
+          { label: 'Breakfast', va: a.breakfastIncluded ? 'Included' : 'Optional', vb: b.breakfastIncluded ? 'Included' : 'Optional', bestA: a.breakfastIncluded && !b.breakfastIncluded, bestB: b.breakfastIncluded && !a.breakfastIncluded }
+        ];
+
+        els.compareBody.innerHTML = `
+          <div class="grid grid-cols-12 gap-2 pb-2 border-b border-white/10 font-semibold text-[11px]">
+            <div class="col-span-4 text-slate-400 font-mono">Metric</div>
+            <div class="col-span-4 truncate text-sky-200">${escapeHTML(a.name)}</div>
+            <div class="col-span-4 truncate text-amber-200">${escapeHTML(b.name)}</div>
+          </div>
+          <div class="divide-y divide-white/10 tabular-nums font-mono text-xs">
+            ${rows.map((r) => `
+              <div class="grid grid-cols-12 gap-2 py-2 items-center">
+                <div class="col-span-4 font-sans text-slate-400">${escapeHTML(r.label)}</div>
+                <div class="col-span-4 ${r.bestA ? 'text-emerald-300 font-bold' : 'text-slate-200'}">${escapeHTML(r.va)}</div>
+                <div class="col-span-4 ${r.bestB ? 'text-emerald-300 font-bold' : 'text-slate-200'}">${escapeHTML(r.vb)}</div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      function renderRightFolio() {
+        const hotel = HOTELS.find((h) => h.id === state.selectedHotelId) || HOTELS[0];
+        const pricing = computePricing(hotel, state.selectedRoomId, state.addBreakfast);
+
+        els.folioCity.textContent = hotel.city;
+        els.folioHotelName.textContent = hotel.name;
+        els.folioScoreBadge.textContent = hotel.rating.toFixed(1);
+
+        // Room Tiers
+        els.roomTierList.innerHTML = ROOM_TIERS.map((tier) => {
+          const active = tier.id === state.selectedRoomId;
+          return `
+            <button
+              type="button"
+              role="radio"
+              aria-checked="${active}"
+              data-room-id="${escapeHTML(tier.id)}"
+              class="room-tier-btn w-full text-left p-3 rounded-xl border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 flex items-center justify-between gap-2 ${
+                active
+                  ? 'bg-amber-400/15 border-amber-400/45'
+                  : 'bg-slate-950/75 hover:bg-slate-950 border-white/10'
+              }"
+            >
+              <div class="min-w-0">
+                <div class="text-xs font-bold ${active ? 'text-amber-200' : 'text-slate-100'}">${escapeHTML(tier.name)}</div>
+                <div class="text-[11px] text-slate-400 truncate">${escapeHTML(tier.desc)}</div>
+              </div>
+              <span class="font-mono text-xs font-semibold shrink-0 tabular-nums ${active ? 'text-amber-300' : 'text-slate-300'}">
+                ${tier.upgradePerNight === 0 ? 'Base' : `+$${tier.upgradePerNight}/nt`}
+              </span>
+            </button>
+          `;
+        }).join('');
+
+        // Breakfast Add-On respects hotels that already include breakfast
+        if (hotel.breakfastIncluded) {
+          els.btnBreakfastBundle.disabled = true;
+          els.btnBreakfastBundle.setAttribute('aria-pressed', 'true');
+          els.btnBreakfastBundle.className = 'w-full px-3.5 py-2.5 rounded-xl border text-left flex items-center justify-between gap-2 bg-emerald-500/10 border-emerald-400/30 opacity-90 cursor-default';
+          els.breakfastSubcopy.textContent = 'Complimentary daily breakfast already included at this property';
+          els.breakfastBadge.textContent = 'Included ✓';
+          els.breakfastBadge.className = 'px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-emerald-500/20 text-emerald-300';
+        } else {
+          els.btnBreakfastBundle.disabled = false;
+          els.btnBreakfastBundle.setAttribute('aria-pressed', String(state.addBreakfast));
+          els.btnBreakfastBundle.className = `w-full px-3.5 py-2.5 rounded-xl border text-left flex items-center justify-between gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
+            state.addBreakfast
+              ? 'bg-amber-400/15 border-amber-400/45'
+              : 'bg-white/5 hover:bg-white/10 border-white/10'
+          }`;
+          els.breakfastSubcopy.textContent = 'Add freshly prepared morning dining for +$24/night';
+          els.breakfastBadge.textContent = state.addBreakfast ? 'Added (+$24/nt)' : '+$24/nt';
+          els.breakfastBadge.className = `px-2 py-0.5 rounded text-[11px] font-mono font-semibold ${
+            state.addBreakfast ? 'bg-amber-400 text-slate-950' : 'bg-white/10 text-slate-300'
+          }`;
+        }
+
+        // Honest Folio Breakdown
+        els.folioLedger.innerHTML = `
+          <div class="flex justify-between text-slate-300">
+            <dt>${fmtMoney(pricing.nightlyRate)} &times; ${state.nights} night${state.nights === 1 ? '' : 's'}</dt>
+            <dd class="font-mono font-medium text-slate-100">${fmtMoney(pricing.roomSubtotal)}</dd>
+          </div>
+          ${pricing.extraGuestFee > 0 ? `
+            <div class="flex justify-between text-slate-400 text-xs">
+              <dt>Includes +$${pricing.extraGuestFee}/nt extra guest allowance</dt>
+              <dd class="font-mono">Included</dd>
+            </div>
+          ` : ''}
+          <div class="flex justify-between text-slate-300">
+            <dt>Occupancy Taxes (12%)</dt>
+            <dd class="font-mono text-slate-200">${fmtMoney(pricing.occupancyTax)}</dd>
+          </div>
+          <div class="flex justify-between text-slate-300">
+            <dt>Municipal Hospitality Levy ($${hotel.cityTaxPerNight}/nt)</dt>
+            <dd class="font-mono text-slate-200">${fmtMoney(pricing.municipalLevy)}</dd>
+          </div>
+          <div class="pt-3 border-t border-white/10 flex items-baseline justify-between">
+            <dt class="text-sm font-bold text-slate-100">All-In Stay Total</dt>
+            <dd class="text-xl font-mono font-extrabold text-amber-300">${fmtMoney(pricing.allInTotal)}</dd>
+          </div>
+        `;
+
+        els.folioCancelText.textContent = hotel.cancelPolicy;
+        els.folioCancelBox.className = `rounded-xl p-3 border flex items-center gap-2 text-xs ${
+          hotel.freeCancel
+            ? 'bg-emerald-500/10 border-emerald-400/25 text-emerald-200'
+            : 'bg-amber-500/10 border-amber-400/25 text-amber-200'
+        }`;
+
+        els.btnReserveLabel.textContent = `Reserve Stay · ${fmtMoney(pricing.allInTotal)} Total`;
+      }
+
+      function renderAll() {
+        const list = getFilteredHotels();
+        renderControls();
+        renderStaysFeed(list);
+        renderCompare();
+        renderRightFolio();
+      }
+
+      function openBookingModal() {
+        const hotel = HOTELS.find((h) => h.id === state.selectedHotelId) || HOTELS[0];
+        const pricing = computePricing(hotel, state.selectedRoomId, state.addBreakfast);
+        state.lastFocusBeforeModal = document.activeElement;
+
+        els.modalItineraryBox.innerHTML = `
+          <div class="flex justify-between text-slate-200"><span>Property</span><span class="font-bold text-white">${escapeHTML(hotel.name)}</span></div>
+          <div class="flex justify-between text-slate-300"><span>Location</span><span>${escapeHTML(hotel.city)}</span></div>
+          <div class="flex justify-between text-slate-300"><span>Room Tier</span><span class="text-amber-200">${escapeHTML(pricing.room.name)}</span></div>
+          <div class="flex justify-between text-slate-300"><span>Duration &amp; Party</span><span>${state.nights} nights · ${state.guests} guests</span></div>
+          <div class="flex justify-between text-slate-300"><span>Cancellation</span><span class="${hotel.freeCancel ? 'text-emerald-300' : 'text-amber-300'}">${hotel.freeCancel ? 'Free Cancel Eligible' : 'Flexible Credit Rate'}</span></div>
+          <div class="pt-2 border-t border-white/10 flex justify-between text-sm font-bold text-amber-300">
+            <span>All-In Charged</span>
+            <span>${fmtMoney(pricing.allInTotal)}</span>
+          </div>
+        `;
+        els.bookingModal.classList.remove('hidden');
+        els.btnCloseModal.focus();
+        playTone(760, 0.08);
+      }
+
+      function closeBookingModal() {
+        els.bookingModal.classList.add('hidden');
+        if (state.lastFocusBeforeModal && typeof state.lastFocusBeforeModal.focus === 'function') {
+          state.lastFocusBeforeModal.focus();
+        }
+      }
+
+      // ---- Event Listeners ----
+      els.searchStays.addEventListener('input', (e) => {
+        state.query = e.target.value;
+        renderAll();
+      });
+
+      els.btnNightsDec.addEventListener('click', () => {
+        if (state.nights > 1) {
+          state.nights -= 1;
+          playTone(480, 0.04);
+          renderAll();
+        }
+      });
+
+      els.btnNightsInc.addEventListener('click', () => {
+        if (state.nights < 14) {
+          state.nights += 1;
+          playTone(620, 0.04);
+          renderAll();
+        }
+      });
+
+      els.btnGuestsDec.addEventListener('click', () => {
+        if (state.guests > 1) {
+          state.guests -= 1;
+          playTone(480, 0.04);
+          renderAll();
+        }
+      });
+
+      els.btnGuestsInc.addEventListener('click', () => {
+        if (state.guests < 4) {
+          state.guests += 1;
+          playTone(620, 0.04);
+          renderAll();
+        }
+      });
+
+      els.selectSort.addEventListener('change', (e) => {
+        state.sort = e.target.value;
+        playTone(540, 0.04);
+        renderAll();
+      });
+
+      els.amenityFilters.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-filter-id]');
+        if (!btn) return;
+        const id = btn.dataset.filterId;
+        if (state.filters.has(id)) state.filters.delete(id);
+        else state.filters.add(id);
+        playTone(580, 0.04);
+        renderAll();
+      });
+
+      els.btnToggleAllin.addEventListener('click', () => {
+        state.showAllIn = !state.showAllIn;
+        playTone(state.showAllIn ? 660 : 480, 0.045);
+        renderAll();
+        showToast(state.showAllIn ? 'Showing All-In Totals incl. taxes' : 'Showing nightly base rates');
+      });
+
+      els.staysFeed.addEventListener('click', (e) => {
+        if (e.target.closest('#btn-empty-reset')) {
+          state.query = '';
+          els.searchStays.value = '';
+          state.filters.clear();
+          renderAll();
+          return;
+        }
+        const cmpBtn = e.target.closest('.compare-stay-btn');
+        if (cmpBtn) {
+          const id = cmpBtn.dataset.compareId;
+          if (state.compareIds.includes(id)) {
+            state.compareIds = state.compareIds.filter((c) => c !== id);
+          } else {
+            if (state.compareIds.length >= 2) state.compareIds.shift();
+            state.compareIds.push(id);
+          }
+          playTone(600, 0.04);
+          renderAll();
+          return;
+        }
+        const selBtn = e.target.closest('.select-stay-btn');
+        if (selBtn) {
+          state.selectedHotelId = selBtn.dataset.selectHotel;
+          playTone(640, 0.045);
+          renderAll();
+          const h = HOTELS.find((item) => item.id === state.selectedHotelId);
+          if (h) showToast(`Configuring rooms at ${h.name}`);
+        }
+      });
+
+      els.btnClearCompare.addEventListener('click', () => {
+        state.compareIds = [];
+        playTone(440, 0.04);
+        renderCompare();
+        renderStaysFeed(getFilteredHotels());
+      });
+
+      els.roomTierList.addEventListener('click', (e) => {
+        const tier = e.target.closest('.room-tier-btn');
+        if (!tier) return;
+        state.selectedRoomId = tier.dataset.roomId;
+        playTone(600, 0.04);
+        renderRightFolio();
+      });
+
+      els.btnBreakfastBundle.addEventListener('click', () => {
+        const hotel = HOTELS.find((h) => h.id === state.selectedHotelId) || HOTELS[0];
+        if (hotel.breakfastIncluded) return;
+        state.addBreakfast = !state.addBreakfast;
+        playTone(state.addBreakfast ? 660 : 460, 0.04);
+        renderRightFolio();
+      });
+
+      els.btnReserveStay.addEventListener('click', openBookingModal);
+      els.btnCloseModal.addEventListener('click', closeBookingModal);
+      els.btnModalDone.addEventListener('click', closeBookingModal);
+      els.bookingModal.addEventListener('click', (e) => {
+        if (e.target === els.bookingModal) closeBookingModal();
+      });
+
+      els.btnCopyItinerary.addEventListener('click', async () => {
+        const hotel = HOTELS.find((h) => h.id === state.selectedHotelId) || HOTELS[0];
+        const pricing = computePricing(hotel, state.selectedRoomId, state.addBreakfast);
+        const payload = JSON.stringify({
+          confirmationCode: 'STAY-067-4920',
+          property: hotel.name,
+          location: hotel.city,
+          roomTier: pricing.room.name,
+          nights: state.nights,
+          guests: state.guests,
+          allInTotalUsd: Number(pricing.allInTotal.toFixed(2)),
+          taxesAndLeviesUsd: Number((pricing.occupancyTax + pricing.municipalLevy).toFixed(2)),
+          cancellationPolicy: hotel.cancelPolicy
+        }, null, 2);
+        try { await navigator.clipboard.writeText(payload); } catch (_) {}
+        playTone(680, 0.05);
+        showToast('Itinerary JSON copied to clipboard');
+      });
+
+      els.btnReset.addEventListener('click', () => {
+        state.query = '';
+        els.searchStays.value = '';
+        state.nights = 3;
+        state.guests = 2;
+        state.sort = 'recommended';
+        els.selectSort.value = 'recommended';
+        state.showAllIn = true;
+        state.filters.clear();
+        state.selectedHotelId = 'kamo-ryokan';
+        state.selectedRoomId = 'standard';
+        state.addBreakfast = false;
+        state.compareIds = ['kamo-ryokan', 'alfama-lisbon'];
+        playTone(480, 0.045);
+        renderAll();
+        showToast('Stay search and room options reset');
+      });
+
+      els.soundToggleBtn.addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        els.soundToggleBtn.setAttribute('aria-pressed', String(state.soundEnabled));
+        els.soundIconWrap.innerHTML = `<i data-lucide="${state.soundEnabled ? 'volume-2' : 'volume-x'}" class="w-4 h-4" aria-hidden="true"></i>`;
+        if (window.lucide) {
+          window.lucide.createIcons({ nodes: [els.soundIconWrap] });
+        }
+        if (state.soundEnabled) playTone(620, 0.05);
+      });
+
+      // Global Keyboard Shortcuts
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !els.bookingModal.classList.contains('hidden')) {
+          e.preventDefault();
+          closeBookingModal();
+          return;
+        }
+        if (e.key === 'Escape' && document.activeElement === els.searchStays) {
+          els.searchStays.blur();
+          return;
+        }
+        const tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : '';
+        if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.metaKey || e.ctrlKey || e.altKey) {
+          return;
+        }
+        if (e.key === '/') {
+          e.preventDefault();
+          els.searchStays.focus();
+        } else if (e.key.toLowerCase() === 't') {
+          e.preventDefault();
+          els.btnToggleAllin.click();
+        }
+      });
+
+      if (window.lucide) {
+        window.lucide.createIcons();
+      }
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
