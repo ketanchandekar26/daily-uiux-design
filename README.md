@@ -85,7 +85,8 @@ Every daily challenge is executed under four core engineering pillars:
 | **064** | **Select User Type & Role Onboarding Studio** | Onboarding / Access | [Day 064 Prototype](./day-064-select-user-type/index.html) | ✅ Completed |
 | **065** | **Notes Widget & Quick Capture Studio** | Productivity / Writing | [Day 065 Prototype](./day-065-notes-widget/index.html) | ✅ Completed |
 | **066** | **Statistics & Performance Telemetry Studio** | Data Visualization / Analytics | [Day 066 Prototype](./day-066-statistics/index.html) | ✅ Completed |
-| **067** | Hotel Booking & Stay Comparison Studio | Travel / Reservation | *Upcoming* | ⏳ Queued |
+| **067** | **Hotel Booking & Stay Comparison Studio** | Travel / Reservation | [Day 067 Prototype](./day-067-hotel-booking/index.html) | ✅ Completed |
+| **068** | Flight Search & Route Comparison Studio | Travel / Mobility | *Upcoming* | ⏳ Queued |
 
 ---
 
