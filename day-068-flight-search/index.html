@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Day 068 — Flight Search &amp; Route Comparison Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
+    :root {
+      color-scheme: dark;
+    }
+
+    body {
+      background-color: #070a12;
+      color: #f8fafc;
+      font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.4);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.25);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.45);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-sky-400/30 selection:text-sky-100">
+  <!-- Skip Link -->
+  <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-sky-400 focus:text-slate-950 focus:font-semibold focus:shadow-lg">
+    Skip to Flight Search &amp; Route Studio
+  </a>
+
+  <!-- Live Screen Reader Announcer -->
+  <div id="sr-announcer" aria-live="polite" aria-atomic="true" class="sr-only"></div>
+
+  <!-- Sticky Header -->
+  <header class="sticky top-0 z-30 border-b border-white/10 bg-slate-950/90 backdrop-blur-xl">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-400/20 to-indigo-500/20 border border-sky-400/35 flex items-center justify-center shrink-0">
+          <i data-lucide="plane" class="w-4 h-4 text-sky-300" aria-hidden="true"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-sky-400/15 text-sky-300 border border-sky-400/25 shrink-0">
+              Day 068
+            </span>
+            <h1 class="text-sm sm:text-base font-bold text-slate-100 truncate">
+              Flight Search &amp; Route Comparison Studio
+            </h1>
+          </div>
+          <p class="hidden sm:block text-xs text-slate-400 truncate">
+            Connection Buffer Telemetry, True Baggage Transparency &amp; Fare Family Matrix
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs tabular-nums">
+          <span id="header-corridor-pill" class="font-mono font-bold text-sky-300">SFO &rarr; NRT</span>
+          <span class="text-white/20">|</span>
+          <span id="header-pax-pill" class="font-mono text-slate-200">1 Adult · Economy</span>
+        </div>
+
+        <button
+          id="btn-swap-route"
+          type="button"
+          title="Reverse origin and destination direction (Shortcut: S)"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-sky-400/15 hover:bg-sky-400/25 text-sky-200 border border-sky-400/30 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+        >
+          <i data-lucide="arrow-left-right" class="w-3.5 h-3.5" aria-hidden="true"></i>
+          <span class="hidden sm:inline">Swap</span>
+          <kbd class="hidden sm:inline-block px-1 py-0.5 text-[10px] font-mono rounded bg-sky-950/60 text-sky-300">S</kbd>
+        </button>
+
+        <button
+          id="btn-reset"
+          type="button"
+          title="Reset route filters and fare selection (Shortcut: R)"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+        >
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5" aria-hidden="true"></i>
+          <span class="sr-only sm:not-sr-only">Reset</span>
+        </button>
+
+        <button
+          id="sound-toggle-btn"
+          type="button"
+          aria-pressed="true"
+          title="Toggle subtle tactile audio feedback"
+          class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+        >
+          <span id="sound-icon-wrap" class="flex items-center justify-center">
+            <i data-lucide="volume-2" class="w-4 h-4" aria-hidden="true"></i>
+          </span>
+          <span class="sr-only">Toggle tactile sound</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main id="main-content" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <!-- Route Controls & Filters -->
+    <section aria-label="Flight route search and filters" class="rounded-2xl bg-slate-900/90 border border-white/10 p-4 sm:p-5 shadow-xl space-y-4">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-end">
+        <!-- Route Corridor Tabs -->
+        <div class="md:col-span-5 space-y-1.5">
+          <span class="block text-xs font-medium text-slate-300">Flight Corridor</span>
+          <div id="corridor-tabs" role="tablist" aria-label="Route Corridors" class="grid grid-cols-3 gap-1.5 bg-white/5 p-1 rounded-xl border border-white/10">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Passengers Stepper -->
+        <div class="md:col-span-2 space-y-1.5">
+          <span class="block text-xs font-medium text-slate-300">Passengers</span>
+          <div class="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-slate-950/90 border border-white/15 tabular-nums">
+            <button id="btn-pax-dec" type="button" aria-label="Decrease passengers" class="w-6 h-6 rounded-lg bg-white/5 hover:bg-white/15 text-slate-200 font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">&minus;</button>
+            <span id="val-pax" class="text-xs sm:text-sm font-mono font-bold text-sky-300">1 pax</span>
+            <button id="btn-pax-inc" type="button" aria-label="Increase passengers" class="w-6 h-6 rounded-lg bg-white/5 hover:bg-white/15 text-slate-200 font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">+</button>
+          </div>
+        </div>
+
+        <!-- Cabin Class -->
+        <div class="md:col-span-2 space-y-1.5">
+          <label for="select-cabin" class="block text-xs font-medium text-slate-300">Cabin Class</label>
+          <select
+            id="select-cabin"
+            class="w-full px-3 py-2 rounded-xl bg-slate-950/90 border border-white/15 text-xs sm:text-sm font-medium text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+          >
+            <option value="economy">Economy</option>
+            <option value="premium">Premium Eco</option>
+            <option value="business">Business</option>
+          </select>
+        </div>
+
+        <!-- Sort Select -->
+        <div class="md:col-span-3 space-y-1.5">
+          <label for="select-sort" class="block text-xs font-medium text-slate-300">Sort Flights</label>
+          <select
+            id="select-sort"
+            class="w-full px-3 py-2 rounded-xl bg-slate-950/90 border border-white/15 text-xs sm:text-sm font-medium text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+          >
+            <option value="best">Best Balance (Score)</option>
+            <option value="price">Lowest True Total</option>
+            <option value="duration">Shortest Flight Time</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Stops & Carry-On Transparency Filters -->
+      <div class="pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <div role="radiogroup" aria-label="Stops Filter" class="inline-flex items-center gap-1 bg-white/5 p-1 rounded-xl border border-white/10">
+            <button role="radio" data-stops="all" aria-checked="true" type="button" class="stops-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-sky-400/20 text-sky-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">Any Stops</button>
+            <button role="radio" data-stops="0" aria-checked="false" type="button" class="stops-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">Nonstop Only</button>
+            <button role="radio" data-stops="1" aria-checked="false" type="button" class="stops-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">Max 1 Stop</button>
+          </div>
+
+          <button
+            id="btn-bag-filter"
+            type="button"
+            aria-pressed="false"
+            title="Show only flights with overhead carry-on included natively (Shortcut: B)"
+            class="px-3 py-1.5 rounded-xl text-xs font-medium border bg-white/5 hover:bg-white/10 text-slate-300 border-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+          >
+            Carry-On Included (B)
+          </button>
+        </div>
+
+        <span id="flights-count-label" class="text-xs font-mono text-slate-400 tabular-nums">Showing 4 itineraries</span>
+      </div>
+    </section>
+
+    <!-- Two-Column Flight List + True-Cost Fare Configurator -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Left: Flight Itinerary Cards -->
+      <section aria-label="Matching flight itineraries" id="flights-list" class="lg:col-span-7 space-y-3.5">
+        <!-- Populated dynamically -->
+      </section>
+
+      <!-- Right: Fare Family Transparency Inspector & Booking Summary -->
+      <aside aria-label="Selected flight fare tiers and price breakdown" class="lg:col-span-5 lg:sticky lg:top-20 space-y-5">
+        <div class="rounded-2xl bg-slate-900/90 border border-white/10 p-4 sm:p-5 shadow-2xl space-y-4">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <div id="detail-carrier" class="text-[11px] font-mono uppercase tracking-wider text-sky-300">ANA · NH007 · Boeing 777-300ER</div>
+              <h2 id="detail-route" class="text-lg font-bold text-slate-100 mt-0.5 tabular-nums">SFO 11:15 &rarr; NRT 15:20 (+1)</h2>
+            </div>
+            <span id="detail-stops-badge" class="px-2.5 py-1 rounded-xl text-xs font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 shrink-0">
+              Nonstop
+            </span>
+          </div>
+
+          <!-- Anti-Basic-Economy Trap Fare Tier Selector -->
+          <div class="space-y-2 pt-2 border-t border-white/10">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">1. Fare Family &amp; Baggage Rules</span>
+              <span class="text-[10px] font-mono text-emerald-300">Transparent bag check</span>
+            </div>
+            <div id="fare-tier-list" role="radiogroup" aria-label="Fare Tier Selection" class="space-y-2">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+
+          <!-- Luggage & Flexibility Verification Strip -->
+          <div id="perks-check-grid" class="grid grid-cols-2 gap-2 pt-2 border-t border-white/10 text-xs">
+            <!-- Populated dynamically -->
+          </div>
+
+          <!-- Itemized True Fare Ledger -->
+          <dl id="fare-ledger" class="pt-3 border-t border-white/10 space-y-2 text-xs sm:text-sm tabular-nums">
+            <!-- Populated dynamically -->
+          </dl>
+
+          <button
+            id="btn-book-flight"
+            type="button"
+            class="w-full py-3 px-4 rounded-xl text-sm font-bold bg-sky-400 hover:bg-sky-300 text-slate-950 shadow-lg shadow-sky-500/10 transition-colors flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
+          >
+            <i data-lucide="ticket" class="w-4 h-4" aria-hidden="true"></i>
+            <span id="btn-book-label">Issue Boarding Pass · $0.00</span>
+          </button>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- E-Boarding Pass & Confirmation Dialog -->
+  <div
+    id="boarding-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="boarding-modal-title"
+    class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md"
+  >
+    <div class="w-full max-w-md rounded-2xl bg-slate-900 border border-sky-400/35 p-6 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-sky-400/15 border border-sky-400/35 flex items-center justify-center shrink-0">
+            <i data-lucide="plane-takeoff" class="w-5 h-5 text-sky-300" aria-hidden="true"></i>
+          </div>
+          <div>
+            <h2 id="boarding-modal-title" class="text-base font-bold text-slate-100">Itinerary &amp; E-Ticket Issued</h2>
+            <p class="text-xs text-slate-400 font-mono">PNR #FLT-068-8392</p>
+          </div>
+        </div>
+        <button
+          id="btn-close-modal"
+          type="button"
+          aria-label="Close boarding pass dialog"
+          class="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+        >&times;</button>
+      </div>
+
+      <div id="modal-pass-box" class="rounded-xl bg-slate-950/90 border border-white/10 p-4 space-y-2 text-xs font-mono tabular-nums">
+        <!-- Populated dynamically -->
+      </div>
+
+      <div class="flex items-center gap-2.5 pt-1">
+        <button
+          id="btn-copy-flight"
+          type="button"
+          class="flex-1 py-2 px-3 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/15 text-slate-100 border border-white/15 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+        >
+          Copy Itinerary JSON
+        </button>
+        <button
+          id="btn-modal-done"
+          type="button"
+          class="flex-1 py-2 px-3 rounded-xl text-xs font-semibold bg-sky-400 hover:bg-sky-300 text-slate-950 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
+        >
+          Search Another Route
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900/95 border border-sky-400/40 text-xs font-medium text-slate-100 shadow-2xl backdrop-blur-md"
+  >
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-sky-300 shrink-0" aria-hidden="true"></i>
+    <span id="toast-message">Route updated</span>
+  </div>
+
+  <!-- Footer -->
+  <footer class="border-t border-white/10 bg-slate-950/80 backdrop-blur-md mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
+      <div class="flex items-center gap-2">
+        <span class="font-semibold text-slate-300">Day 068</span>
+        <span>&middot;</span>
+        <span>Transparent Aviation Scheduling, Connection Buffer &amp; Fare Family UX</span>
+      </div>
+      <div class="flex items-center gap-3 font-mono text-[11px]">
+        <span>Keys: <kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-300">S</kbd> Swap Route</span>
+        <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-300">B</kbd> Carry-On Filter</span>
+        <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-300">R</kbd> Reset</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      'use strict';
+
+      function escapeHTML(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function fmtMoney(n) {
+        return `$${Math.round(n).toLocaleString('en-US')}`;
+      }
+
+      function formatDuration(mins) {
+        const h = Math.floor(mins / 60);
+        const m = mins % 60;
+        return `${h}h ${String(m).padStart(2, '0')}m`;
+      }
+
+      // Tactile Web Audio
+      let audioCtx = null;
+      function playTone(freq = 560, duration = 0.045, level = 0.022) {
+        if (!state.soundEnabled) return;
+        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reduced) return;
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            audioCtx = new Ctx();
+          }
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+          gain.gain.setValueAtTime(level, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + duration);
+        } catch (_) {}
+      }
+
+      const CORRIDORS = [
+        {
+          id: 'sfo-nrt',
+          from: 'SFO',
+          to: 'NRT',
+          fromCity: 'San Francisco',
+          toCity: 'Tokyo Narita',
+          flights: [
+            { id: 'nh7', airline: 'ANA', code: 'NH 007', aircraft: 'Boeing 777-300ER', dep: '11:15', arr: '15:20', dayPlus: 1, durationMin: 665, stops: 0, layover: null, baseFare: 742, carryOnNative: true, co2Delta: -14, score: 96 },
+            { id: 'jl1', airline: 'Japan Airlines', code: 'JL 001', aircraft: 'Airbus A350-1000', dep: '13:05', arr: '16:55', dayPlus: 1, durationMin: 650, stops: 0, layover: null, baseFare: 785, carryOnNative: true, co2Delta: -18, score: 98 },
+            { id: 'ac3', airline: 'Air Canada', code: 'AC 003', aircraft: 'Boeing 787-9', dep: '08:20', arr: '16:40', dayPlus: 1, durationMin: 860, stops: 1, layover: { hub: 'YVR', mins: 110, tight: false }, baseFare: 568, carryOnNative: false, co2Delta: +4, score: 82 },
+            { id: 'ua837', airline: 'United', code: 'UA 837', aircraft: 'Boeing 777-200', dep: '10:35', arr: '17:50', dayPlus: 1, durationMin: 795, stops: 1, layover: { hub: 'LAX', mins: 52, tight: true }, baseFare: 612, carryOnNative: false, co2Delta: +7, score: 77 }
+          ]
+        },
+        {
+          id: 'jfk-lhr',
+          from: 'JFK',
+          to: 'LHR',
+          fromCity: 'New York JFK',
+          toCity: 'London Heathrow',
+          flights: [
+            { id: 'vs4', airline: 'Virgin Atlantic', code: 'VS 004', aircraft: 'Airbus A350-1000', dep: '18:30', arr: '06:35', dayPlus: 1, durationMin: 425, stops: 0, layover: null, baseFare: 545, carryOnNative: true, co2Delta: -12, score: 95 },
+            { id: 'ba178', airline: 'British Airways', code: 'BA 178', aircraft: 'Boeing 777-300ER', dep: '08:15', arr: '20:10', dayPlus: 0, durationMin: 415, stops: 0, layover: null, baseFare: 590, carryOnNative: true, co2Delta: -6, score: 92 },
+            { id: 'fi614', airline: 'Icelandair', code: 'FI 614', aircraft: 'Boeing 737 MAX 9', dep: '20:40', arr: '12:15', dayPlus: 1, durationMin: 575, stops: 1, layover: { hub: 'KEF', mins: 85, tight: false }, baseFare: 410, carryOnNative: false, co2Delta: -2, score: 85 },
+            { id: 'tp204', airline: 'TAP Air', code: 'TP 204', aircraft: 'Airbus A321LR', dep: '17:50', arr: '11:45', dayPlus: 1, durationMin: 715, stops: 1, layover: { hub: 'LIS', mins: 48, tight: true }, baseFare: 392, carryOnNative: false, co2Delta: +6, score: 74 }
+          ]
+        },
+        {
+          id: 'sin-zrh',
+          from: 'SIN',
+          to: 'ZRH',
+          fromCity: 'Singapore',
+          toCity: 'Zurich',
+          flights: [
+            { id: 'sq346', airline: 'Singapore Airlines', code: 'SQ 346', aircraft: 'Airbus A350-900', dep: '01:25', arr: '08:15', dayPlus: 0, durationMin: 770, stops: 0, layover: null, baseFare: 820, carryOnNative: true, co2Delta: -15, score: 97 },
+            { id: 'lx177', airline: 'SWISS', code: 'LX 177', aircraft: 'Boeing 777-300ER', dep: '23:30', arr: '06:10', dayPlus: 1, durationMin: 760, stops: 0, layover: null, baseFare: 845, carryOnNative: true, co2Delta: -10, score: 94 },
+            { id: 'qr945', airline: 'Qatar Airways', code: 'QR 945', aircraft: 'Airbus A350-900', dep: '02:15', arr: '13:30', dayPlus: 0, durationMin: 975, stops: 1, layover: { hub: 'DOH', mins: 125, tight: false }, baseFare: 640, carryOnNative: true, co2Delta: +3, score: 88 },
+            { id: 'lh779', airline: 'Lufthansa', code: 'LH 779', aircraft: 'Boeing 747-8', dep: '23:55', arr: '10:35', dayPlus: 1, durationMin: 940, stops: 1, layover: { hub: 'FRA', mins: 50, tight: true }, baseFare: 675, carryOnNative: false, co2Delta: +11, score: 78 }
+          ]
+        }
+      ];
+
+      const FARE_FAMILIES = [
+        { id: 'lite', name: 'Basic Lite', upgradePerPax: 0, carryOnIncluded: false, checkedBag: false, seatSelect: false, refundable: false, note: 'Personal underseat bag only on Eco' },
+        { id: 'main', name: 'Standard Main', upgradePerPax: 65, carryOnIncluded: true, checkedBag: false, seatSelect: true, refundable: false, note: 'Full overhead carry-on + free seat pick' },
+        { id: 'flex', name: 'Flex Priority', upgradePerPax: 145, carryOnIncluded: true, checkedBag: true, seatSelect: true, refundable: true, note: '23kg checked bag + 100% refundable' }
+      ];
+
+      const CABIN_MULT = { economy: 1.0, premium: 1.55, business: 2.85 };
+      const CABIN_LABEL = { economy: 'Economy', premium: 'Premium Eco', business: 'Business' };
+      const TAXES_PER_PAX = 68;
+
+      const state = {
+        corridorId: 'sfo-nrt',
+        reversed: false,
+        passengers: 1,
+        cabin: 'economy',
+        sort: 'best',
+        stopsFilter: 'all',
+        carryOnOnly: false,
+        selectedFlightId: 'nh7',
+        selectedFareId: 'main',
+        soundEnabled: true,
+        lastFocusBeforeModal: null
+      };
+
+      const els = {
+        headerCorridorPill: document.getElementById('header-corridor-pill'),
+        headerPaxPill: document.getElementById('header-pax-pill'),
+        btnSwapRoute: document.getElementById('btn-swap-route'),
+        btnReset: document.getElementById('btn-reset'),
+        corridorTabs: document.getElementById('corridor-tabs'),
+        btnPaxDec: document.getElementById('btn-pax-dec'),
+        btnPaxInc: document.getElementById('btn-pax-inc'),
+        valPax: document.getElementById('val-pax'),
+        selectCabin: document.getElementById('select-cabin'),
+        selectSort: document.getElementById('select-sort'),
+        btnBagFilter: document.getElementById('btn-bag-filter'),
+        flightsCountLabel: document.getElementById('flights-count-label'),
+        flightsList: document.getElementById('flights-list'),
+        detailCarrier: document.getElementById('detail-carrier'),
+        detailRoute: document.getElementById('detail-route'),
+        detailStopsBadge: document.getElementById('detail-stops-badge'),
+        fareTierList: document.getElementById('fare-tier-list'),
+        perksCheckGrid: document.getElementById('perks-check-grid'),
+        fareLedger: document.getElementById('fare-ledger'),
+        btnBookFlight: document.getElementById('btn-book-flight'),
+        btnBookLabel: document.getElementById('btn-book-label'),
+        boardingModal: document.getElementById('boarding-modal'),
+        modalPassBox: document.getElementById('modal-pass-box'),
+        btnCloseModal: document.getElementById('btn-close-modal'),
+        btnCopyFlight: document.getElementById('btn-copy-flight'),
+        btnModalDone: document.getElementById('btn-modal-done'),
+        soundToggleBtn: document.getElementById('sound-toggle-btn'),
+        soundIconWrap: document.getElementById('sound-icon-wrap'),
+        srAnnouncer: document.getElementById('sr-announcer'),
+        toast: document.getElementById('toast'),
+        toastMessage: document.getElementById('toast-message')
+      };
+
+      let toastTimer = null;
+      function showToast(msg) {
+        els.toastMessage.textContent = msg;
+        els.srAnnouncer.textContent = msg;
+        els.toast.classList.remove('opacity-0', 'translate-y-2');
+        els.toast.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          els.toast.classList.remove('opacity-100', 'translate-y-0');
+          els.toast.classList.add('opacity-0', 'translate-y-2');
+        }, 2100);
+      }
+
+      function getActiveCorridor() {
+        const c = CORRIDORS.find((item) => item.id === state.corridorId) || CORRIDORS[0];
+        return {
+          ...c,
+          depCode: state.reversed ? c.to : c.from,
+          arrCode: state.reversed ? c.from : c.to,
+          depCity: state.reversed ? c.toCity : c.fromCity,
+          arrCity: state.reversed ? c.fromCity : c.toCity
+        };
+      }
+
+      function computeFlightPricing(flight, fareId = state.selectedFareId) {
+        const mult = CABIN_MULT[state.cabin] || 1.0;
+        const fare = FARE_FAMILIES.find((f) => f.id === fareId) || FARE_FAMILIES[1];
+        const basePerPax = Math.round(flight.baseFare * mult);
+        const tierUpgrade = state.cabin === 'economy' ? fare.upgradePerPax : Math.round(fare.upgradePerPax * 0.6);
+        const ticketSubtotal = (basePerPax + tierUpgrade) * state.passengers;
+        const taxesTotal = TAXES_PER_PAX * state.passengers;
+        const grandTotal = ticketSubtotal + taxesTotal;
+
+        const hasCarryOn = state.cabin !== 'economy' || flight.carryOnNative || fare.carryOnIncluded;
+        const hasChecked = state.cabin === 'business' || fare.checkedBag;
+        const hasSeat = state.cabin !== 'economy' || fare.seatSelect;
+        const isRefundable = fare.refundable;
+
+        return {
+          fare,
+          basePerPax,
+          tierUpgrade,
+          perPaxAllIn: basePerPax + tierUpgrade + TAXES_PER_PAX,
+          ticketSubtotal,
+          taxesTotal,
+          grandTotal,
+          hasCarryOn,
+          hasChecked,
+          hasSeat,
+          isRefundable
+        };
+      }
+
+      function getFilteredFlights(corridor) {
+        const list = corridor.flights
+          .map((f) => ({
+            ...f,
+            adjDuration: state.reversed ? Math.max(360, f.durationMin - 35) : f.durationMin,
+            pricingPreview: computeFlightPricing(f, state.selectedFareId)
+          }))
+          .filter((f) => {
+            if (state.stopsFilter === '0' && f.stops > 0) return false;
+            if (state.stopsFilter === '1' && f.stops > 1) return false;
+            if (state.carryOnOnly && !f.carryOnNative && state.cabin === 'economy') return false;
+            return true;
+          });
+
+        if (state.sort === 'price') {
+          list.sort((a, b) => a.pricingPreview.grandTotal - b.pricingPreview.grandTotal);
+        } else if (state.sort === 'duration') {
+          list.sort((a, b) => a.adjDuration - b.adjDuration);
+        } else {
+          list.sort((a, b) => b.score - a.score);
+        }
+        return list;
+      }
+
+      function renderControls(corridor) {
+        els.headerCorridorPill.textContent = `${corridor.depCode} → ${corridor.arrCode}`;
+        els.headerPaxPill.textContent = `${state.passengers} Adult${state.passengers === 1 ? '' : 's'} · ${CABIN_LABEL[state.cabin]}`;
+        els.valPax.textContent = `${state.passengers} pax`;
+
+        els.corridorTabs.innerHTML = CORRIDORS.map((c) => {
+          const active = c.id === corridor.id;
+          const label = state.reversed ? `${c.to} → ${c.from}` : `${c.from} → ${c.to}`;
+          return `
+            <button
+              type="button"
+              role="tab"
+              aria-selected="${active}"
+              data-corridor-id="${escapeHTML(c.id)}"
+              class="corridor-tab py-1.5 px-2 rounded-lg text-xs font-mono font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+                active ? 'bg-sky-400 text-slate-950' : 'text-slate-300 hover:bg-white/10'
+              }"
+            >${escapeHTML(label)}</button>
+          `;
+        }).join('');
+
+        document.querySelectorAll('.stops-btn').forEach((btn) => {
+          const active = btn.dataset.stops === state.stopsFilter;
+          btn.setAttribute('aria-checked', String(active));
+          btn.className = `stops-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+            active ? 'bg-sky-400/20 text-sky-200' : 'text-slate-400 hover:text-slate-200'
+          }`;
+        });
+
+        els.btnBagFilter.setAttribute('aria-pressed', String(state.carryOnOnly));
+        els.btnBagFilter.className = `px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+          state.carryOnOnly
+            ? 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40'
+            : 'bg-white/5 hover:bg-white/10 text-slate-300 border-white/10'
+        }`;
+      }
+
+      function renderFlightsList(corridor, list) {
+        els.flightsCountLabel.textContent = `Showing ${list.length} itinerary option${list.length === 1 ? '' : 's'}`;
+
+        if (list.length === 0) {
+          els.flightsList.innerHTML = `
+            <div class="rounded-2xl p-8 border border-dashed border-white/15 bg-slate-900/50 text-center space-y-2.5">
+              <p class="text-sm font-medium text-slate-300">No routes match your stop or baggage constraints.</p>
+              <button id="btn-clear-flight-filters" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-sky-400/20 text-sky-200 border border-sky-400/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">
+                Reset Route Filters
+              </button>
+            </div>
+          `;
+          return;
+        }
+
+        if (!list.some((f) => f.id === state.selectedFlightId)) {
+          state.selectedFlightId = list[0].id;
+        }
+
+        els.flightsList.innerHTML = list.map((f) => {
+          const isSelected = f.id === state.selectedFlightId;
+          const p = f.pricingPreview;
+          const co2Text = f.co2Delta <= 0 ? `${f.co2Delta}% CO₂ vs avg` : `+${f.co2Delta}% CO₂`;
+
+          return `
+            <article class="rounded-2xl p-4 sm:p-5 border transition-all ${
+              isSelected
+                ? 'bg-slate-900 border-sky-400/50 ring-2 ring-sky-400/35 shadow-xl'
+                : 'bg-slate-900/80 hover:bg-slate-900 border-white/10'
+            }">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <!-- Route Timeline -->
+                <div class="flex-1 space-y-3 min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="px-2 py-0.5 rounded-md text-[11px] font-mono font-bold bg-white/10 text-slate-100">
+                      ${escapeHTML(f.code)}
+                    </span>
+                    <span class="text-xs font-semibold text-slate-200">${escapeHTML(f.airline)}</span>
+                    <span class="text-[11px] font-mono text-slate-400">&middot; ${escapeHTML(f.aircraft)}</span>
+                  </div>
+
+                  <!-- Visual Flight Leg Bar -->
+                  <div class="flex items-center gap-3 tabular-nums">
+                    <div>
+                      <div class="text-lg font-mono font-extrabold text-slate-100">${escapeHTML(f.dep)}</div>
+                      <div class="text-[11px] font-mono text-slate-400">${escapeHTML(corridor.depCode)}</div>
+                    </div>
+
+                    <div class="flex-1 flex flex-col items-center min-w-[110px]">
+                      <div class="text-[10px] font-mono text-slate-300 mb-1">${formatDuration(f.adjDuration)}</div>
+                      <div class="w-full h-0.5 bg-white/15 relative flex items-center justify-center">
+                        <span class="w-2 h-2 rounded-full ${f.stops === 0 ? 'bg-emerald-400' : f.layover && f.layover.tight ? 'bg-amber-400' : 'bg-sky-400'}"></span>
+                      </div>
+                      <div class="text-[10px] font-mono mt-1 ${f.stops === 0 ? 'text-emerald-300' : f.layover && f.layover.tight ? 'text-amber-300 font-semibold' : 'text-sky-300'}">
+                        ${f.stops === 0
+                          ? 'Nonstop'
+                          : `1 stop (${escapeHTML(f.layover.hub)} · ${f.layover.mins}m${f.layover.tight ? ' Tight!' : ' Safe'})`}
+                      </div>
+                    </div>
+
+                    <div class="text-right">
+                      <div class="text-lg font-mono font-extrabold text-slate-100">
+                        ${escapeHTML(f.arr)}${f.dayPlus > 0 ? `<sup class="text-[10px] text-sky-300 ml-0.5">+${f.dayPlus}</sup>` : ''}
+                      </div>
+                      <div class="text-[11px] font-mono text-slate-400">${escapeHTML(corridor.arrCode)}</div>
+                    </div>
+                  </div>
+
+                  <!-- Baggage & Sustainability Badges -->
+                  <div class="flex flex-wrap gap-1.5 text-[10px] font-mono">
+                    <span class="px-2 py-0.5 rounded border ${
+                      p.hasCarryOn
+                        ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/25'
+                        : 'bg-amber-500/15 text-amber-300 border-amber-400/25'
+                    }">${p.hasCarryOn ? 'Carry-On Included ✓' : 'Personal Item Only ⚠'}</span>
+
+                    <span class="px-2 py-0.5 rounded border ${
+                      f.co2Delta <= 0
+                        ? 'bg-teal-500/15 text-teal-300 border-teal-400/25'
+                        : 'bg-white/5 text-slate-400 border-white/10'
+                    }">${escapeHTML(co2Text)}</span>
+                  </div>
+                </div>
+
+                <!-- Right Fare & Select CTA -->
+                <div class="sm:w-40 sm:text-right flex sm:flex-col items-end justify-between gap-2 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-white/10">
+                  <div class="tabular-nums">
+                    <div class="text-xl font-mono font-extrabold text-slate-100">${fmtMoney(p.grandTotal)}</div>
+                    <div class="text-[10px] font-mono text-slate-400">
+                      ${state.passengers > 1 ? `${fmtMoney(p.perPaxAllIn)}/pax total` : 'Total incl. taxes'}
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    data-select-flight="${escapeHTML(f.id)}"
+                    class="select-flight-btn px-3.5 py-2 rounded-xl text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+                      isSelected
+                        ? 'bg-sky-400 text-slate-950'
+                        : 'bg-white/10 hover:bg-white/15 text-slate-100 border border-white/15'
+                    }"
+                  >${isSelected ? 'Inspecting ✓' : 'Select Flight'}</button>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+
+      function renderRightFareDetails(corridor) {
+        const flight = corridor.flights.find((f) => f.id === state.selectedFlightId) || corridor.flights[0];
+        const p = computeFlightPricing(flight, state.selectedFareId);
+
+        els.detailCarrier.textContent = `${flight.airline} · ${flight.code} · ${flight.aircraft}`;
+        els.detailRoute.textContent = `${corridor.depCode} ${flight.dep} → ${corridor.arrCode} ${flight.arr}${flight.dayPlus > 0 ? ` (+${flight.dayPlus})` : ''}`;
+        els.detailStopsBadge.textContent = flight.stops === 0 ? 'Nonstop' : `1 Stop (${flight.layover.hub})`;
+        els.detailStopsBadge.className = `px-2.5 py-1 rounded-xl text-xs font-mono font-bold border shrink-0 ${
+          flight.stops === 0
+            ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/30'
+            : 'bg-amber-500/15 text-amber-300 border-amber-400/30'
+        }`;
+
+        els.fareTierList.innerHTML = FARE_FAMILIES.map((tier) => {
+          const active = tier.id === state.selectedFareId;
+          const tierPrice = computeFlightPricing(flight, tier.id);
+          return `
+            <button
+              type="button"
+              role="radio"
+              aria-checked="${active}"
+              data-fare-id="${escapeHTML(tier.id)}"
+              class="fare-tier-btn w-full text-left p-3 rounded-xl border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 flex items-center justify-between gap-2 ${
+                active
+                  ? 'bg-sky-400/15 border-sky-400/45'
+                  : 'bg-slate-950/75 hover:bg-slate-950 border-white/10'
+              }"
+            >
+              <div class="min-w-0">
+                <div class="text-xs font-bold ${active ? 'text-sky-200' : 'text-slate-100'}">${escapeHTML(tier.name)}</div>
+                <div class="text-[11px] text-slate-400 truncate">${escapeHTML(tier.note)}</div>
+              </div>
+              <span class="font-mono text-xs font-bold shrink-0 tabular-nums ${active ? 'text-sky-300' : 'text-slate-200'}">
+                ${fmtMoney(tierPrice.grandTotal)}
+              </span>
+            </button>
+          `;
+        }).join('');
+
+        const perks = [
+          { label: 'Carry-On Bag', ok: p.hasCarryOn },
+          { label: '23kg Checked Bag', ok: p.hasChecked },
+          { label: 'Advance Seat Pick', ok: p.hasSeat },
+          { label: '100% Refundable', ok: p.isRefundable }
+        ];
+
+        els.perksCheckGrid.innerHTML = perks.map((pk) => `
+          <div class="px-2.5 py-2 rounded-lg border ${pk.ok ? 'bg-emerald-500/10 border-emerald-400/25 text-emerald-200' : 'bg-white/5 border-white/10 text-slate-400'}">
+            <span class="font-bold mr-1">${pk.ok ? '✓' : '✕'}</span>${escapeHTML(pk.label)}
+          </div>
+        `).join('');
+
+        els.fareLedger.innerHTML = `
+          <div class="flex justify-between text-slate-300">
+            <dt>${escapeHTML(CABIN_LABEL[state.cabin])} · ${escapeHTML(p.fare.name)} (&times;${state.passengers})</dt>
+            <dd class="font-mono text-slate-100">${fmtMoney(p.ticketSubtotal)}</dd>
+          </div>
+          <div class="flex justify-between text-slate-300">
+            <dt>Airport, Security &amp; Fuel Taxes ($${TAXES_PER_PAX}/pax)</dt>
+            <dd class="font-mono text-slate-200">${fmtMoney(p.taxesTotal)}</dd>
+          </div>
+          <div class="pt-3 border-t border-white/10 flex items-baseline justify-between">
+            <dt class="text-sm font-bold text-slate-100">Total Flight Fare</dt>
+            <dd class="text-xl font-mono font-extrabold text-sky-300">${fmtMoney(p.grandTotal)}</dd>
+          </div>
+        `;
+
+        els.btnBookLabel.textContent = `Issue Boarding Pass · ${fmtMoney(p.grandTotal)}`;
+      }
+
+      function renderAll() {
+        const corridor = getActiveCorridor();
+        const filtered = getFilteredFlights(corridor);
+        renderControls(corridor);
+        renderFlightsList(corridor, filtered);
+        renderRightFareDetails(corridor);
+      }
+
+      function openBoardingModal() {
+        const corridor = getActiveCorridor();
+        const flight = corridor.flights.find((f) => f.id === state.selectedFlightId) || corridor.flights[0];
+        const p = computeFlightPricing(flight, state.selectedFareId);
+        state.lastFocusBeforeModal = document.activeElement;
+
+        els.modalPassBox.innerHTML = `
+          <div class="flex justify-between text-slate-100 font-bold text-sm">
+            <span>${escapeHTML(corridor.depCode)} &rarr; ${escapeHTML(corridor.arrCode)}</span>
+            <span>${escapeHTML(flight.code)}</span>
+          </div>
+          <div class="flex justify-between text-slate-300"><span>Carrier</span><span>${escapeHTML(flight.airline)} (${escapeHTML(flight.aircraft)})</span></div>
+          <div class="flex justify-between text-slate-300"><span>Departure</span><span>${escapeHTML(flight.dep)} ${escapeHTML(corridor.depCode)}</span></div>
+          <div class="flex justify-between text-slate-300"><span>Cabin &amp; Fare</span><span class="text-sky-300">${escapeHTML(CABIN_LABEL[state.cabin])} · ${escapeHTML(p.fare.name)}</span></div>
+          <div class="flex justify-between text-slate-300"><span>Passengers</span><span>${state.passengers} Adult${state.passengers === 1 ? '' : 's'}</span></div>
+          <div class="flex justify-between text-slate-300"><span>Carry-On / Checked</span><span>${p.hasCarryOn ? 'Yes' : 'No'} / ${p.hasChecked ? '23kg' : 'Fee applies'}</span></div>
+          <div class="pt-2 border-t border-white/10 flex justify-between text-sm font-bold text-sky-300">
+            <span>Total Paid</span>
+            <span>${fmtMoney(p.grandTotal)}</span>
+          </div>
+        `;
+        els.boardingModal.classList.remove('hidden');
+        els.btnCloseModal.focus();
+        playTone(760, 0.08);
+      }
+
+      function closeBoardingModal() {
+        els.boardingModal.classList.add('hidden');
+        if (state.lastFocusBeforeModal && typeof state.lastFocusBeforeModal.focus === 'function') {
+          state.lastFocusBeforeModal.focus();
+        }
+      }
+
+      // ---- Event Listeners ----
+      els.corridorTabs.addEventListener('click', (e) => {
+        const tab = e.target.closest('[data-corridor-id]');
+        if (!tab) return;
+        state.corridorId = tab.dataset.corridorId;
+        const c = getActiveCorridor();
+        state.selectedFlightId = c.flights[0].id;
+        playTone(600, 0.045);
+        renderAll();
+        showToast(`Switched corridor to ${c.depCode} → ${c.arrCode}`);
+      });
+
+      els.btnSwapRoute.addEventListener('click', () => {
+        state.reversed = !state.reversed;
+        const c = getActiveCorridor();
+        playTone(640, 0.045);
+        renderAll();
+        showToast(`Reversed direction: ${c.depCode} → ${c.arrCode}`);
+      });
+
+      els.btnPaxDec.addEventListener('click', () => {
+        if (state.passengers > 1) {
+          state.passengers -= 1;
+          playTone(480, 0.04);
+          renderAll();
+        }
+      });
+
+      els.btnPaxInc.addEventListener('click', () => {
+        if (state.passengers < 4) {
+          state.passengers += 1;
+          playTone(620, 0.04);
+          renderAll();
+        }
+      });
+
+      els.selectCabin.addEventListener('change', (e) => {
+        state.cabin = e.target.value;
+        playTone(580, 0.04);
+        renderAll();
+      });
+
+      els.selectSort.addEventListener('change', (e) => {
+        state.sort = e.target.value;
+        playTone(540, 0.04);
+        renderAll();
+      });
+
+      document.querySelectorAll('.stops-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.stopsFilter = btn.dataset.stops;
+          playTone(540, 0.04);
+          renderAll();
+        });
+      });
+
+      els.btnBagFilter.addEventListener('click', () => {
+        state.carryOnOnly = !state.carryOnOnly;
+        playTone(state.carryOnOnly ? 660 : 460, 0.04);
+        renderAll();
+      });
+
+      els.flightsList.addEventListener('click', (e) => {
+        if (e.target.closest('#btn-clear-flight-filters')) {
+          state.stopsFilter = 'all';
+          state.carryOnOnly = false;
+          renderAll();
+          return;
+        }
+        const btn = e.target.closest('.select-flight-btn');
+        if (!btn) return;
+        state.selectedFlightId = btn.dataset.selectFlight;
+        playTone(620, 0.045);
+        renderAll();
+      });
+
+      els.fareTierList.addEventListener('click', (e) => {
+        const btn = e.target.closest('.fare-tier-btn');
+        if (!btn) return;
+        state.selectedFareId = btn.dataset.fareId;
+        playTone(600, 0.04);
+        renderAll();
+      });
+
+      els.btnBookFlight.addEventListener('click', openBoardingModal);
+      els.btnCloseModal.addEventListener('click', closeBoardingModal);
+      els.btnModalDone.addEventListener('click', closeBoardingModal);
+      els.boardingModal.addEventListener('click', (e) => {
+        if (e.target === els.boardingModal) closeBoardingModal();
+      });
+
+      els.btnCopyFlight.addEventListener('click', async () => {
+        const corridor = getActiveCorridor();
+        const flight = corridor.flights.find((f) => f.id === state.selectedFlightId) || corridor.flights[0];
+        const p = computeFlightPricing(flight, state.selectedFareId);
+        const payload = JSON.stringify({
+          pnr: 'FLT-068-8392',
+          route: `${corridor.depCode} -> ${corridor.arrCode}`,
+          flight: `${flight.airline} ${flight.code}`,
+          departure: flight.dep,
+          arrival: `${flight.arr}${flight.dayPlus ? ` (+${flight.dayPlus})` : ''}`,
+          cabin: CABIN_LABEL[state.cabin],
+          fareFamily: p.fare.name,
+          passengers: state.passengers,
+          totalUsd: p.grandTotal
+        }, null, 2);
+        try { await navigator.clipboard.writeText(payload); } catch (_) {}
+        playTone(680, 0.05);
+        showToast('Flight itinerary JSON copied');
+      });
+
+      function resetFlights() {
+        state.corridorId = 'sfo-nrt';
+        state.reversed = false;
+        state.passengers = 1;
+        state.cabin = 'economy';
+        els.selectCabin.value = 'economy';
+        state.sort = 'best';
+        els.selectSort.value = 'best';
+        state.stopsFilter = 'all';
+        state.carryOnOnly = false;
+        state.selectedFlightId = 'nh7';
+        state.selectedFareId = 'main';
+        playTone(480, 0.045);
+        renderAll();
+        showToast('Flight search reset');
+      }
+
+      els.btnReset.addEventListener('click', resetFlights);
+
+      els.soundToggleBtn.addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        els.soundToggleBtn.setAttribute('aria-pressed', String(state.soundEnabled));
+        els.soundIconWrap.innerHTML = `<i data-lucide="${state.soundEnabled ? 'volume-2' : 'volume-x'}" class="w-4 h-4" aria-hidden="true"></i>`;
+        if (window.lucide) {
+          window.lucide.createIcons({ nodes: [els.soundIconWrap] });
+        }
+        if (state.soundEnabled) playTone(620, 0.05);
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !els.boardingModal.classList.contains('hidden')) {
+          e.preventDefault();
+          closeBoardingModal();
+          return;
+        }
+        const tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : '';
+        if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.metaKey || e.ctrlKey || e.altKey) {
+          return;
+        }
+        if (e.key.toLowerCase() === 's') {
+          e.preventDefault();
+          els.btnSwapRoute.click();
+        } else if (e.key.toLowerCase() === 'b') {
+          e.preventDefault();
+          els.btnBagFilter.click();
+        } else if (e.key.toLowerCase() === 'r') {
+          e.preventDefault();
+          resetFlights();
+        }
+      });
+
+      if (window.lucide) {
+        window.lucide.createIcons();
+      }
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
