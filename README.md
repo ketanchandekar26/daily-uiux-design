@@ -87,7 +87,8 @@ Every daily challenge is executed under four core engineering pillars:
 | **066** | **Statistics & Performance Telemetry Studio** | Data Visualization / Analytics | [Day 066 Prototype](./day-066-statistics/index.html) | ✅ Completed |
 | **067** | **Hotel Booking & Stay Comparison Studio** | Travel / Reservation | [Day 067 Prototype](./day-067-hotel-booking/index.html) | ✅ Completed |
 | **068** | **Flight Search & Route Comparison Studio** | Travel / Mobility | [Day 068 Prototype](./day-068-flight-search/index.html) | ✅ Completed |
-| **069** | Trending & Momentum Pulse Studio | Social / Discovery | *Upcoming* | ⏳ Queued |
+| **069** | **Trending & Momentum Pulse Studio** | Social / Discovery | [Day 069 Prototype](./day-069-trending/index.html) | ✅ Completed |
+| **070** | Event Listing & Conference Schedule Studio | Events / Discovery | *Upcoming* | ⏳ Queued |
 
 ---
 
