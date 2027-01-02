@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Day 069 — Trending &amp; Momentum Pulse Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
+    :root {
+      color-scheme: dark;
+    }
+
+    body {
+      background-color: #070a12;
+      color: #f8fafc;
+      font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.4);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.25);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.45);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-rose-400/30 selection:text-rose-100">
+  <!-- Skip Link -->
+  <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-rose-400 focus:text-slate-950 focus:font-semibold focus:shadow-lg">
+    Skip to Trending Pulse Studio
+  </a>
+
+  <!-- Live Screen Reader Announcer -->
+  <div id="sr-announcer" aria-live="polite" aria-atomic="true" class="sr-only"></div>
+
+  <!-- Sticky Header -->
+  <header class="sticky top-0 z-30 border-b border-white/10 bg-slate-950/90 backdrop-blur-xl">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-rose-400/20 to-amber-400/20 border border-rose-400/35 flex items-center justify-center shrink-0">
+          <i data-lucide="flame" class="w-4 h-4 text-rose-300" aria-hidden="true"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-rose-400/15 text-rose-300 border border-rose-400/25 shrink-0">
+              Day 069
+            </span>
+            <h1 class="text-sm sm:text-base font-bold text-slate-100 truncate">
+              Trending &amp; Momentum Pulse Studio
+            </h1>
+          </div>
+          <p class="hidden sm:block text-xs text-slate-400 truncate">
+            Velocity-Based Discovery, Catalyst Attribution &amp; Multi-Horizon Rank Shifts
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs tabular-nums">
+          <span id="live-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span id="header-pulse-label" class="font-mono text-slate-300">Live Stream</span>
+          <span class="text-white/20">|</span>
+          <span class="text-slate-400">Saved:</span>
+          <span id="header-saved-count" class="font-mono font-bold text-rose-300">2</span>
+        </div>
+
+        <button
+          id="btn-live-toggle"
+          type="button"
+          aria-pressed="true"
+          title="Toggle simulated live mention velocity stream (Shortcut: L)"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-500/15 text-emerald-200 border border-emerald-400/35 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
+        >
+          <i data-lucide="activity" class="w-3.5 h-3.5" aria-hidden="true"></i>
+          <span class="hidden sm:inline" id="live-toggle-text">Live Pulse</span>
+          <kbd class="hidden sm:inline-block px-1 py-0.5 text-[10px] font-mono rounded bg-black/30 text-emerald-300">L</kbd>
+        </button>
+
+        <button
+          id="btn-copy-digest"
+          type="button"
+          title="Copy saved trending digest as Markdown (Shortcut: C)"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-rose-400/15 hover:bg-rose-400/25 text-rose-200 border border-rose-400/30 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
+        >
+          <i data-lucide="clipboard-list" class="w-3.5 h-3.5" aria-hidden="true"></i>
+          <span class="hidden md:inline">Copy Digest</span>
+          <kbd class="hidden sm:inline-block px-1 py-0.5 text-[10px] font-mono rounded bg-rose-950/60 text-rose-300">C</kbd>
+        </button>
+
+        <button
+          id="btn-reset"
+          type="button"
+          title="Reset horizon, topic filter, and boosts (Shortcut: R)"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
+        >
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5" aria-hidden="true"></i>
+          <span class="sr-only sm:not-sr-only">Reset</span>
+        </button>
+
+        <button
+          id="sound-toggle-btn"
+          type="button"
+          aria-pressed="true"
+          title="Toggle subtle tactile audio feedback"
+          class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
+        >
+          <span id="sound-icon-wrap" class="flex items-center justify-center">
+            <i data-lucide="volume-2" class="w-4 h-4" aria-hidden="true"></i>
+          </span>
+          <span class="sr-only">Toggle tactile sound</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main id="main-content" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <!-- Horizon Selector & Topic Filter Strip -->
+    <section aria-label="Trending horizon and category filters" class="rounded-2xl bg-slate-900/90 border border-white/10 p-4 sm:p-5 shadow-xl space-y-4">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <!-- Time Horizon Tabs -->
+        <div class="space-y-1.5">
+          <div class="text-xs font-semibold uppercase tracking-wider text-slate-300 flex items-center gap-2">
+            <span>Momentum Window (Dynamic Rank Shift)</span>
+            <span class="text-[11px] font-mono text-slate-400">Keys 1–3</span>
+          </div>
+          <div id="horizon-tabs" role="tablist" aria-label="Trending Time Horizon" class="inline-flex flex-wrap gap-1.5 bg-white/5 p-1 rounded-xl border border-white/10">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Search Input -->
+        <div class="w-full lg:w-80 space-y-1.5">
+          <div class="flex items-center justify-between text-xs">
+            <label for="search-topics" class="font-medium text-slate-300">Filter Topics</label>
+            <kbd class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-white/5 text-slate-400 border border-white/10">/ to search</kbd>
+          </div>
+          <input
+            id="search-topics"
+            type="search"
+            placeholder="Search catalyst, tag, or engineering topic..."
+            autocomplete="off"
+            class="w-full px-3.5 py-2 rounded-xl bg-slate-950/90 border border-white/15 text-xs sm:text-sm text-slate-100 placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
+          >
+        </div>
+      </div>
+
+      <!-- Category Chips -->
+      <div class="pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
+        <div id="category-chips" role="tablist" aria-label="Topic Categories" class="flex flex-wrap gap-1.5">
+          <!-- Populated dynamically -->
+        </div>
+        <span id="visible-topics-count" class="text-xs font-mono text-slate-400 tabular-nums">Showing 8 trending topics</span>
+      </div>
+    </section>
+
+    <!-- Two-Column Trending Stream + Signal Deep-Dive Inspector -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Left: Ranked Momentum Stream -->
+      <section aria-label="Ranked trending topics stream" id="trend-feed" class="lg:col-span-7 space-y-3">
+        <!-- Populated dynamically -->
+      </section>
+
+      <!-- Right: Catalyst Attribution, Signal Breakdown & Saved Digest -->
+      <aside aria-label="Topic catalyst signal inspector and saved digest" class="lg:col-span-5 lg:sticky lg:top-20 space-y-5">
+        <div id="signal-inspector" class="rounded-2xl bg-slate-900/90 border border-white/10 p-5 shadow-2xl space-y-4">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- Saved Trending Digest Card -->
+        <div class="rounded-2xl bg-slate-900/85 border border-white/10 p-4 sm:p-5 shadow-xl space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-rose-200 flex items-center gap-1.5">
+              <i data-lucide="bookmark-check" class="w-3.5 h-3.5" aria-hidden="true"></i>
+              Saved Digest Queue
+            </h2>
+            <button
+              id="btn-download-digest"
+              type="button"
+              class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white/5 hover:bg-white/10 text-slate-200 border border-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
+            >
+              Download .MD
+            </button>
+          </div>
+          <div id="saved-digest-chips" class="flex flex-wrap gap-2">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- Toast Notification -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900/95 border border-rose-400/40 text-xs font-medium text-slate-100 shadow-2xl backdrop-blur-md"
+  >
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-rose-300 shrink-0" aria-hidden="true"></i>
+    <span id="toast-message">Pulse updated</span>
+  </div>
+
+  <!-- Footer -->
+  <footer class="border-t border-white/10 bg-slate-950/80 backdrop-blur-md mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
+      <div class="flex items-center gap-2">
+        <span class="font-semibold text-slate-300">Day 069</span>
+        <span>&middot;</span>
+        <span>Velocity-Weighted Discovery &amp; Catalyst Transparency Engine</span>
+      </div>
+      <div class="flex items-center gap-3 font-mono text-[11px]">
+        <span>Keys: <kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-300">1–3</kbd> Horizon</span>
+        <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-300">/</kbd> Search</span>
+        <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-300">L</kbd> Live</span>
+        <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-300">C</kbd> Digest</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      'use strict';
+
+      function escapeHTML(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      // Tactile Web Audio
+      let audioCtx = null;
+      function playTone(freq = 560, duration = 0.045, level = 0.022) {
+        if (!state.soundEnabled) return;
+        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reduced) return;
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            audioCtx = new Ctx();
+          }
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+          gain.gain.setValueAtTime(level, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + duration);
+        } catch (_) {}
+      }
+
+      const HORIZONS = [
+        { id: '6h', label: '6h Breakout', key: '1' },
+        { id: '24h', label: '24h Momentum', key: '2' },
+        { id: '7d', label: '7d Sustained', key: '3' }
+      ];
+
+      const CATEGORIES = ['All', 'UI Engineering', 'Design Systems', 'AI Interfaces', 'Accessibility'];
+
+      const TOPICS = [
+        {
+          id: 'css-anchor-popovers',
+          title: 'Zero-JS Popovers via CSS Anchor & Top-Layer API',
+          category: 'UI Engineering',
+          catalyst: 'Spec Baseline',
+          velocityPct: { '6h': 342, '24h': 218, '7d': 112 },
+          scoreByHorizon: { '6h': 98, '24h': 94, '7d': 84 },
+          baseline7dRank: 4,
+          mentions: 1840,
+          spark: [12, 18, 26, 44, 68, 84, 98],
+          tags: ['css-anchor', 'top-layer', 'zero-js'],
+          signals: { discussion: 94, activity: 91, shares: 96, citations: 78 },
+          takeaways: [
+            'Eliminates third-party Popper/Floating-UI runtime calculations on tooltips and dropdown menus.',
+            'Native popover="auto" handles Escape key dismissal and outside light-dismiss cleanly.',
+            'Fallback @supports rules stay compact at under 15 lines of CSS.'
+          ]
+        },
+        {
+          id: 'oklch-auto-contrast',
+          title: 'Automated OKLCH Contrast Repair in Token Pipelines',
+          category: 'Design Systems',
+          catalyst: 'Release Drop',
+          velocityPct: { '6h': 286, '24h': 265, '7d': 148 },
+          scoreByHorizon: { '6h': 95, '24h': 97, '7d': 91 },
+          baseline7dRank: 2,
+          mentions: 2390,
+          spark: [24, 30, 42, 55, 74, 88, 95],
+          tags: ['oklch', 'wcag', 'design-tokens'],
+          signals: { discussion: 90, activity: 95, shares: 92, citations: 88 },
+          takeaways: [
+            'Adjusts Oklab Lightness L symmetrically without distorting brand Hue or Chroma perceived saturation.',
+            'Catches failing AA/AAA UI chip pairs directly at design-token build time.',
+            'Generates 50–950 tonal scales without muddy mid-tone yellow shifts.'
+          ]
+        },
+        {
+          id: 'agentic-generative-ui',
+          title: 'Streaming Structured UI Components in Chat Canvas',
+          category: 'AI Interfaces',
+          catalyst: 'Architecture Paper',
+          velocityPct: { '6h': 244, '24h': 230, '7d': 195 },
+          scoreByHorizon: { '6h': 91, '24h': 95, '7d': 97 },
+          baseline7dRank: 1,
+          mentions: 4120,
+          spark: [45, 52, 60, 71, 79, 86, 91],
+          tags: ['generative-ui', 'streaming', 'patterns'],
+          signals: { discussion: 98, activity: 88, shares: 90, citations: 94 },
+          takeaways: [
+            'Replaces walls of unstructured Markdown with interactive schema-validated widgets.',
+            'Requires explicit skeleton height reservation to eliminate layout shift during streaming.',
+            'Pairs confirmation guards gracefully before state-mutating tool actions.'
+          ]
+        },
+        {
+          id: 'wcag-apca-adoption',
+          title: 'WCAG 2.1 AA + Reduced-Motion Hygiene Benchmarks',
+          category: 'Accessibility',
+          catalyst: 'Policy Audit',
+          velocityPct: { '6h': 210, '24h': 185, '7d': 164 },
+          scoreByHorizon: { '6h': 88, '24h': 89, '7d': 93 },
+          baseline7dRank: 3,
+          mentions: 2760,
+          spark: [34, 39, 46, 58, 66, 78, 88],
+          tags: ['a11y', 'wcag', 'reduced-motion'],
+          signals: { discussion: 86, activity: 82, shares: 88, citations: 96 },
+          takeaways: [
+            'Highlights why animation-duration and Web Audio cues must honor prefers-reduced-motion cleanly.',
+            'Focus-restoration checks on modal Escape dismissal are now part of top frontend QA suites.',
+            'Tabular-nums adoption across live dashboards surged +64% YoY.'
+          ]
+        },
+        {
+          id: 'view-transitions-mpa',
+          title: 'Cross-Document View Transitions Without SPA Hydration',
+          category: 'UI Engineering',
+          catalyst: 'Browser Benchmark',
+          velocityPct: { '6h': 194, '24h': 170, '7d': 130 },
+          scoreByHorizon: { '6h': 86, '24h': 84, '7d': 80 },
+          baseline7dRank: 6,
+          mentions: 1520,
+          spark: [15, 22, 28, 39, 54, 72, 86],
+          tags: ['view-transitions', 'performance', 'mpa'],
+          signals: { discussion: 82, activity: 87, shares: 85, citations: 72 },
+          takeaways: [
+            'Shared-element hero morphs now run smoothly across standard HTML document navigations.',
+            'Slashes JS bundle size by avoiding client-side routers on editorial sites.'
+          ]
+        },
+        {
+          id: 'svg-data-uri-patterns',
+          title: 'Zero-HTTP Encoded SVG Pattern Tiles Under 400 Bytes',
+          category: 'Design Systems',
+          catalyst: 'Viral Guide',
+          velocityPct: { '6h': 268, '24h': 162, '7d': 92 },
+          scoreByHorizon: { '6h': 93, '24h': 82, '7d': 74 },
+          baseline7dRank: 8,
+          mentions: 1180,
+          spark: [8, 12, 20, 38, 61, 80, 93],
+          tags: ['svg', 'patterns', 'css'],
+          signals: { discussion: 85, activity: 79, shares: 94, citations: 69 },
+          takeaways: [
+            'UTF-8 URI escaping avoids Base64’s 33% bloat while keeping repeating grids pixel-sharp at 4K.',
+            'Capping backdrop opacity below 18% maintains strong figure-ground card legibility.'
+          ]
+        },
+        {
+          id: 'container-query-cards',
+          title: 'Intrinsic Responsive Grids via CSS Container Queries',
+          category: 'UI Engineering',
+          catalyst: 'Component Survey',
+          velocityPct: { '6h': 142, '24h': 158, '7d': 154 },
+          scoreByHorizon: { '6h': 79, '24h': 85, '7d': 89 },
+          baseline7dRank: 5,
+          mentions: 2040,
+          spark: [50, 54, 59, 64, 70, 74, 79],
+          tags: ['container-queries', 'responsive', 'layout'],
+          signals: { discussion: 78, activity: 84, shares: 80, citations: 87 },
+          takeaways: [
+            'Widgets adapt cleanly between sidebars and full-width panels without viewport breakpoint hacks.',
+            'Pairs seamlessly with fluid clamp() typography tokens.'
+          ]
+        },
+        {
+          id: 'anti-drip-checkout-ux',
+          title: 'Upfront All-In Pricing & Diagnostic Coupon Vaults',
+          category: 'Accessibility',
+          catalyst: 'Conversion Study',
+          velocityPct: { '6h': 176, '24h': 168, '7d': 138 },
+          scoreByHorizon: { '6h': 83, '24h': 86, '7d': 82 },
+          baseline7dRank: 7,
+          mentions: 1410,
+          spark: [20, 28, 36, 48, 60, 74, 83],
+          tags: ['ecommerce', 'ux-trust', 'pricing'],
+          signals: { discussion: 84, activity: 74, shares: 83, citations: 81 },
+          takeaways: [
+            'Exposing taxes and levies upfront reduces final-step checkout abandonment by 21%.',
+            'In-context offer vaults stop users from abandoning tabs to hunt coupon aggregators.'
+          ]
+        }
+      ];
+
+      const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      const state = {
+        horizon: '6h',
+        category: 'All',
+        query: '',
+        selectedTopicId: 'css-anchor-popovers',
+        savedIds: new Set(['css-anchor-popovers', 'oklch-auto-contrast']),
+        boostedIds: new Set(),
+        mentionOffsets: {},
+        liveStream: !prefersReduced,
+        soundEnabled: true
+      };
+
+      const els = {
+        liveDot: document.getElementById('live-dot'),
+        headerPulseLabel: document.getElementById('header-pulse-label'),
+        headerSavedCount: document.getElementById('header-saved-count'),
+        btnLiveToggle: document.getElementById('btn-live-toggle'),
+        liveToggleText: document.getElementById('live-toggle-text'),
+        btnCopyDigest: document.getElementById('btn-copy-digest'),
+        btnReset: document.getElementById('btn-reset'),
+        horizonTabs: document.getElementById('horizon-tabs'),
+        searchTopics: document.getElementById('search-topics'),
+        categoryChips: document.getElementById('category-chips'),
+        visibleTopicsCount: document.getElementById('visible-topics-count'),
+        trendFeed: document.getElementById('trend-feed'),
+        signalInspector: document.getElementById('signal-inspector'),
+        savedDigestChips: document.getElementById('saved-digest-chips'),
+        btnDownloadDigest: document.getElementById('btn-download-digest'),
+        soundToggleBtn: document.getElementById('sound-toggle-btn'),
+        soundIconWrap: document.getElementById('sound-icon-wrap'),
+        srAnnouncer: document.getElementById('sr-announcer'),
+        toast: document.getElementById('toast'),
+        toastMessage: document.getElementById('toast-message')
+      };
+
+      let toastTimer = null;
+      function showToast(msg) {
+        els.toastMessage.textContent = msg;
+        els.srAnnouncer.textContent = msg;
+        els.toast.classList.remove('opacity-0', 'translate-y-2');
+        els.toast.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          els.toast.classList.remove('opacity-100', 'translate-y-0');
+          els.toast.classList.add('opacity-0', 'translate-y-2');
+        }, 2100);
+      }
+
+      function buildMiniSpark(points, strokeColor) {
+        const w = 78, h = 24;
+        const min = Math.min(...points);
+        const max = Math.max(...points);
+        const span = Math.max(1, max - min);
+        const pts = points.map((v, idx) => {
+          const x = (idx / Math.max(1, points.length - 1)) * w;
+          const y = h - 3 - ((v - min) / span) * (h - 6);
+          return `${x.toFixed(1)},${y.toFixed(1)}`;
+        }).join(' ');
+        return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true" class="shrink-0"><polyline fill="none" stroke="${strokeColor}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${pts}" /></svg>`;
+      }
+
+      function getRankedTopics() {
+        const q = state.query.trim().toLowerCase();
+        const allRanked = TOPICS
+          .map((t) => ({
+            ...t,
+            score: t.scoreByHorizon[state.horizon] + (state.boostedIds.has(t.id) ? 1 : 0),
+            vel: t.velocityPct[state.horizon],
+            liveMentions: t.mentions + (state.mentionOffsets[t.id] || 0) + (state.boostedIds.has(t.id) ? 1 : 0)
+          }))
+          .sort((a, b) => b.score - a.score || b.vel - a.vel)
+          .map((t, idx) => ({
+            ...t,
+            rank: idx + 1,
+            rankDelta: t.baseline7dRank - (idx + 1)
+          }));
+
+        const filtered = allRanked.filter((t) => {
+          const catOk = state.category === 'All' || t.category === state.category;
+          const qOk = !q ||
+            t.title.toLowerCase().includes(q) ||
+            t.catalyst.toLowerCase().includes(q) ||
+            t.category.toLowerCase().includes(q) ||
+            t.tags.some((tag) => tag.toLowerCase().includes(q));
+          return catOk && qOk;
+        });
+
+        return { allRanked, filtered };
+      }
+
+      function renderControls(filtered) {
+        els.headerSavedCount.textContent = String(state.savedIds.size);
+        els.liveDot.className = `w-2 h-2 rounded-full ${state.liveStream ? 'bg-emerald-400 animate-pulse' : 'bg-slate-500'}`;
+        els.headerPulseLabel.textContent = state.liveStream ? 'Live Pulse' : 'Paused';
+        els.btnLiveToggle.setAttribute('aria-pressed', String(state.liveStream));
+        els.liveToggleText.textContent = state.liveStream ? 'Live Pulse' : 'Paused';
+        els.btnLiveToggle.className = `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 ${
+          state.liveStream
+            ? 'bg-emerald-500/15 text-emerald-200 border-emerald-400/35'
+            : 'bg-white/5 hover:bg-white/10 text-slate-300 border-white/10'
+        }`;
+
+        els.horizonTabs.innerHTML = HORIZONS.map((h) => {
+          const active = h.id === state.horizon;
+          return `
+            <button
+              type="button"
+              role="tab"
+              aria-selected="${active}"
+              data-horizon="${escapeHTML(h.id)}"
+              class="horizon-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 ${
+                active ? 'bg-rose-400 text-slate-950' : 'text-slate-300 hover:bg-white/10'
+              }"
+            >
+              ${escapeHTML(h.label)}
+              <kbd class="ml-1 text-[10px] font-mono opacity-65">${escapeHTML(h.key)}</kbd>
+            </button>
+          `;
+        }).join('');
+
+        els.categoryChips.innerHTML = CATEGORIES.map((cat) => {
+          const active = cat === state.category;
+          const count = cat === 'All' ? TOPICS.length : TOPICS.filter((t) => t.category === cat).length;
+          return `
+            <button
+              type="button"
+              role="tab"
+              aria-selected="${active}"
+              data-cat="${escapeHTML(cat)}"
+              class="cat-chip px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 ${
+                active
+                  ? 'bg-rose-400/20 text-rose-200 border-rose-400/45 font-semibold'
+                  : 'bg-white/5 hover:bg-white/10 text-slate-300 border-white/10'
+              }"
+            >${escapeHTML(cat)} <span class="font-mono text-[10px] opacity-75">(${count})</span></button>
+          `;
+        }).join('');
+
+        els.visibleTopicsCount.textContent = `Showing ${filtered.length} of ${TOPICS.length} topics`;
+      }
+
+      function renderFeed(filtered) {
+        if (filtered.length === 0) {
+          els.trendFeed.innerHTML = `
+            <div class="rounded-2xl p-8 border border-dashed border-white/15 bg-slate-900/50 text-center space-y-2">
+              <p class="text-sm font-medium text-slate-300">No trending topics match your filter.</p>
+              <button id="btn-empty-clear" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-400/20 text-rose-200 border border-rose-400/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400">
+                Show All Topics
+              </button>
+            </div>
+          `;
+          return;
+        }
+
+        els.trendFeed.innerHTML = filtered.map((t) => {
+          const isSelected = t.id === state.selectedTopicId;
+          const isSaved = state.savedIds.has(t.id);
+          const isBoosted = state.boostedIds.has(t.id);
+          const deltaText = t.rankDelta > 0
+            ? `▲ +${t.rankDelta}`
+            : t.rankDelta < 0
+              ? `▼ ${t.rankDelta}`
+              : '• Steady';
+          const deltaClass = t.rankDelta > 0
+            ? 'text-emerald-300 bg-emerald-500/15 border-emerald-400/25'
+            : t.rankDelta < 0
+              ? 'text-slate-400 bg-white/5 border-white/10'
+              : 'text-sky-300 bg-sky-500/15 border-sky-400/25';
+
+          return `
+            <article class="rounded-2xl p-4 border transition-all ${
+              isSelected
+                ? 'bg-slate-900 border-rose-400/50 ring-2 ring-rose-400/35 shadow-xl'
+                : 'bg-slate-900/80 hover:bg-slate-900 border-white/10'
+            }">
+              <div class="flex flex-wrap sm:flex-nowrap items-start justify-between gap-3.5">
+                <!-- Left Rank + Content -->
+                <button
+                  type="button"
+                  data-topic-id="${escapeHTML(t.id)}"
+                  class="select-topic-btn text-left flex items-start gap-3 min-w-0 flex-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 rounded-lg"
+                >
+                  <div class="flex flex-col items-center gap-1 shrink-0">
+                    <span class="w-8 h-8 rounded-xl flex items-center justify-center font-mono text-xs font-extrabold tabular-nums ${
+                      t.rank === 1 ? 'bg-rose-400 text-slate-950' : t.rank <= 3 ? 'bg-white/15 text-rose-200 border border-rose-400/30' : 'bg-white/5 text-slate-400 border border-white/10'
+                    }">#${t.rank}</span>
+                    <span class="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold border tabular-nums ${deltaClass}">
+                      ${deltaText}
+                    </span>
+                  </div>
+
+                  <div class="min-w-0 flex-1 space-y-1.5">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-amber-400/15 text-amber-200 border border-amber-400/25">
+                        ${escapeHTML(t.catalyst)}
+                      </span>
+                      <span class="px-2 py-0.5 rounded text-[10px] font-mono bg-white/5 text-slate-300 border border-white/10">
+                        ${escapeHTML(t.category)}
+                      </span>
+                    </div>
+
+                    <h2 class="text-sm sm:text-base font-bold text-slate-100 leading-snug">
+                      ${escapeHTML(t.title)}
+                    </h2>
+
+                    <div class="flex items-center gap-3 text-[11px] font-mono text-slate-400 tabular-nums flex-wrap">
+                      <span class="text-emerald-300 font-semibold">+${t.vel}% velocity</span>
+                      <span>&middot;</span>
+                      <span data-mentions-id="${escapeHTML(t.id)}">${t.liveMentions.toLocaleString()} mentions</span>
+                    </div>
+                  </div>
+                </button>
+
+                <!-- Right Sparkline & Quick Controls -->
+                <div class="flex sm:flex-col items-center sm:items-end justify-between w-full sm:w-auto gap-2.5 shrink-0">
+                  ${buildMiniSpark(t.spark, t.rank <= 3 ? '#fb7185' : '#38bdf8')}
+
+                  <div class="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      data-boost-id="${escapeHTML(t.id)}"
+                      aria-pressed="${isBoosted}"
+                      title="Boost topic momentum"
+                      class="boost-btn px-2.5 py-1 rounded-lg text-[11px] font-mono border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 ${
+                        isBoosted
+                          ? 'bg-rose-400/20 text-rose-200 border-rose-400/45'
+                          : 'bg-white/5 hover:bg-white/10 text-slate-300 border-white/10'
+                      }"
+                    >▲ Boost</button>
+
+                    <button
+                      type="button"
+                      data-save-id="${escapeHTML(t.id)}"
+                      aria-pressed="${isSaved}"
+                      title="${isSaved ? 'Remove from digest' : 'Save to reading digest'}"
+                      class="save-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 ${
+                        isSaved
+                          ? 'bg-rose-400 text-slate-950 border-rose-300'
+                          : 'bg-white/5 hover:bg-white/10 text-slate-300 border-white/10'
+                      }"
+                    >${isSaved ? 'Saved ✓' : 'Save'}</button>
+                  </div>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+
+      function renderInspector(allRanked) {
+        const topic = allRanked.find((t) => t.id === state.selectedTopicId) || allRanked[0];
+        if (!topic) return;
+
+        const channels = [
+          { label: 'Discussion Velocity', val: topic.signals.discussion, bar: 'bg-rose-400' },
+          { label: 'Repo / Kit Commits', val: topic.signals.activity, bar: 'bg-sky-400' },
+          { label: 'Design Community Shares', val: topic.signals.shares, bar: 'bg-amber-400' },
+          { label: 'Spec & Article Citations', val: topic.signals.citations, bar: 'bg-emerald-400' }
+        ];
+
+        els.signalInspector.innerHTML = `
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-rose-400/20 text-rose-200 border border-rose-400/35">
+                  Rank #${topic.rank}
+                </span>
+                <span class="text-xs font-mono text-amber-300">${escapeHTML(topic.catalyst)}</span>
+              </div>
+              <h2 class="text-base sm:text-lg font-bold text-slate-100 mt-1.5 leading-snug">${escapeHTML(topic.title)}</h2>
+            </div>
+            <div class="text-right tabular-nums shrink-0">
+              <div class="text-2xl font-mono font-extrabold text-emerald-300">+${topic.vel}%</div>
+              <div class="text-[10px] font-mono uppercase text-slate-400">Growth Rate</div>
+            </div>
+          </div>
+
+          <!-- Multi-Channel Signal Attribution -->
+          <div class="space-y-2.5 pt-3 border-t border-white/10">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Why It Is Trending</div>
+            ${channels.map((ch) => `
+              <div class="space-y-1">
+                <div class="flex justify-between text-xs tabular-nums">
+                  <span class="text-slate-300">${escapeHTML(ch.label)}</span>
+                  <span class="font-mono font-semibold text-slate-100">${ch.val}/100</span>
+                </div>
+                <div class="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
+                  <div class="h-full rounded-full ${ch.bar} transition-all duration-300" style="width: ${ch.val}%;"></div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          <!-- Key Takeaways -->
+          <div class="pt-3 border-t border-white/10 space-y-2">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Practitioner Takeaways</div>
+            <ul class="space-y-1.5 text-xs text-slate-200 leading-relaxed">
+              ${topic.takeaways.map((tk) => `
+                <li class="flex items-start gap-2">
+                  <span class="text-rose-300 font-bold shrink-0">&bull;</span>
+                  <span>${escapeHTML(tk)}</span>
+                </li>
+              `).join('')}
+            </ul>
+          </div>
+
+          <!-- Clickable Filter Tags -->
+          <div class="pt-2 flex flex-wrap gap-1.5">
+            ${topic.tags.map((tg) => `
+              <button
+                type="button"
+                data-tag-search="${escapeHTML(tg)}"
+                class="tag-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-mono bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
+              >#${escapeHTML(tg)}</button>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      function renderDigest(allRanked) {
+        const saved = allRanked.filter((t) => state.savedIds.has(t.id));
+        if (saved.length === 0) {
+          els.savedDigestChips.innerHTML = `<span class="text-xs text-slate-500 italic">No topics saved yet — click Save on any card.</span>`;
+          return;
+        }
+        els.savedDigestChips.innerHTML = saved.map((t) => `
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-400/15 border border-rose-400/35 text-xs text-rose-100 max-w-full">
+            <button type="button" data-topic-id="${escapeHTML(t.id)}" class="select-topic-btn font-medium truncate hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-rose-400 rounded">
+              #${t.rank} ${escapeHTML(t.title)}
+            </button>
+            <button
+              type="button"
+              data-save-id="${escapeHTML(t.id)}"
+              aria-label="Remove ${escapeHTML(t.title)} from digest"
+              class="save-btn ml-0.5 w-4 h-4 rounded hover:bg-white/15 flex items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-rose-400"
+            >&times;</button>
+          </div>
+        `).join('');
+      }
+
+      function renderAll() {
+        const { allRanked, filtered } = getRankedTopics();
+        renderControls(filtered);
+        renderFeed(filtered);
+        renderInspector(allRanked);
+        renderDigest(allRanked);
+      }
+
+      function buildDigestMarkdown() {
+        const { allRanked } = getRankedTopics();
+        const saved = allRanked.filter((t) => state.savedIds.has(t.id));
+        const targets = saved.length > 0 ? saved : allRanked.slice(0, 3);
+        const hObj = HORIZONS.find((h) => h.id === state.horizon) || HORIZONS[0];
+        return [
+          `# Trending Engineering & Design Digest (${hObj.label})`,
+          '',
+          ...targets.map((t) => `- **#${t.rank} ${t.title}** (+${t.vel}% · ${t.catalyst}) — ${t.takeaways[0]}`)
+        ].join('\n');
+      }
+
+      // Live Pulse Ticker: updates live mention numbers in-place without rebuilding DOM (never steals focus!)
+      setInterval(() => {
+        if (!state.liveStream) return;
+        const randTopic = TOPICS[Math.floor(Math.random() * TOPICS.length)];
+        const inc = Math.floor(1 + Math.random() * 4);
+        state.mentionOffsets[randTopic.id] = (state.mentionOffsets[randTopic.id] || 0) + inc;
+        const span = els.trendFeed.querySelector(`[data-mentions-id="${randTopic.id}"]`);
+        if (span) {
+          const total = randTopic.mentions + state.mentionOffsets[randTopic.id] + (state.boostedIds.has(randTopic.id) ? 1 : 0);
+          span.textContent = `${total.toLocaleString()} mentions`;
+        }
+      }, 3600);
+
+      // ---- Event Listeners ----
+      els.horizonTabs.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-horizon]');
+        if (!btn) return;
+        state.horizon = btn.dataset.horizon;
+        playTone(620, 0.045);
+        renderAll();
+      });
+
+      els.categoryChips.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-cat]');
+        if (!btn) return;
+        state.category = btn.dataset.cat;
+        playTone(540, 0.04);
+        renderAll();
+      });
+
+      els.searchTopics.addEventListener('input', (e) => {
+        state.query = e.target.value;
+        renderAll();
+      });
+
+      document.addEventListener('click', (e) => {
+        if (e.target.closest('#btn-empty-clear')) {
+          state.category = 'All';
+          state.query = '';
+          els.searchTopics.value = '';
+          renderAll();
+          return;
+        }
+        const topicBtn = e.target.closest('.select-topic-btn');
+        if (topicBtn) {
+          state.selectedTopicId = topicBtn.dataset.topicId;
+          playTone(560, 0.04);
+          renderAll();
+          return;
+        }
+        const boostBtn = e.target.closest('.boost-btn');
+        if (boostBtn) {
+          const id = boostBtn.dataset.boostId;
+          if (state.boostedIds.has(id)) state.boostedIds.delete(id);
+          else state.boostedIds.add(id);
+          playTone(state.boostedIds.has(id) ? 720 : 440, 0.045);
+          renderAll();
+          return;
+        }
+        const saveBtn = e.target.closest('.save-btn');
+        if (saveBtn) {
+          const id = saveBtn.dataset.saveId;
+          if (state.savedIds.has(id)) {
+            state.savedIds.delete(id);
+            showToast('Removed from digest');
+          } else {
+            state.savedIds.add(id);
+            showToast('Saved to reading digest');
+          }
+          playTone(state.savedIds.has(id) ? 680 : 450, 0.045);
+          renderAll();
+          return;
+        }
+        const tagBtn = e.target.closest('.tag-filter-btn');
+        if (tagBtn) {
+          state.query = tagBtn.dataset.tagSearch;
+          els.searchTopics.value = state.query;
+          playTone(580, 0.04);
+          renderAll();
+        }
+      });
+
+      els.btnLiveToggle.addEventListener('click', () => {
+        state.liveStream = !state.liveStream;
+        playTone(state.liveStream ? 640 : 460, 0.045);
+        renderAll();
+        showToast(state.liveStream ? 'Live pulse enabled' : 'Live pulse paused');
+      });
+
+      els.btnCopyDigest.addEventListener('click', async () => {
+        const md = buildDigestMarkdown();
+        try { await navigator.clipboard.writeText(md); } catch (_) {}
+        playTone(700, 0.055);
+        showToast('Trending digest Markdown copied');
+      });
+
+      els.btnDownloadDigest.addEventListener('click', () => {
+        const md = buildDigestMarkdown();
+        const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `trending-digest-${state.horizon}.md`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        playTone(740, 0.06);
+        showToast(`Downloaded trending-digest-${state.horizon}.md`);
+      });
+
+      function resetTrends() {
+        state.horizon = '6h';
+        state.category = 'All';
+        state.query = '';
+        els.searchTopics.value = '';
+        state.selectedTopicId = 'css-anchor-popovers';
+        playTone(480, 0.045);
+        renderAll();
+        showToast('Horizon and topic filters reset');
+      }
+      els.btnReset.addEventListener('click', resetTrends);
+
+      els.soundToggleBtn.addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        els.soundToggleBtn.setAttribute('aria-pressed', String(state.soundEnabled));
+        els.soundIconWrap.innerHTML = `<i data-lucide="${state.soundEnabled ? 'volume-2' : 'volume-x'}" class="w-4 h-4" aria-hidden="true"></i>`;
+        if (window.lucide) {
+          window.lucide.createIcons({ nodes: [els.soundIconWrap] });
+        }
+        if (state.soundEnabled) playTone(620, 0.05);
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && document.activeElement === els.searchTopics) {
+          els.searchTopics.blur();
+          return;
+        }
+        const tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : '';
+        if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.metaKey || e.ctrlKey || e.altKey) {
+          return;
+        }
+        if (e.key === '/') {
+          e.preventDefault();
+          els.searchTopics.focus();
+        } else if (e.key >= '1' && e.key <= '3') {
+          const h = HORIZONS[Number(e.key) - 1];
+          if (h) {
+            state.horizon = h.id;
+            playTone(620, 0.045);
+            renderAll();
+          }
+        } else if (e.key.toLowerCase() === 'l') {
+          e.preventDefault();
+          els.btnLiveToggle.click();
+        } else if (e.key.toLowerCase() === 'c') {
+          const sel = window.getSelection ? window.getSelection().toString() : '';
+          if (!sel) {
+            e.preventDefault();
+            els.btnCopyDigest.click();
+          }
+        } else if (e.key.toLowerCase() === 'r') {
+          e.preventDefault();
+          resetTrends();
+        }
+      });
+
+      if (window.lucide) {
+        window.lucide.createIcons();
+      }
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
